@@ -98,11 +98,17 @@ routine, trivial) go:
 |---|---|---|---|---|---|
 | ahead | more than 5 points under the budget line | tier 1 | tier 1 | tier 1 | tier 1 |
 | on pace | within 5 points under the budget line | tier 1 | tier 1 | tier 2 | tier 1 |
-| over | up to 5 points over the budget line | tier 1 | tier 2 | tier 2 | tier 1 |
+| over | up to 5 points over the budget line | tier 1 | tier 1 | tier 2 | tier 1 |
 | throttle | more than 5 points over | tier 2, the session itself only for what tier 2 would get wrong | tier 2 | tier 2 | tier 2 |
 | stop | the weekly meter at 95 % or more | wrap up | | | |
 | Fable held (or whichever model the per-model meter belongs to) | that meter more than 5 points over the budget line, or its trend past 115 %, while Fable runs tier 1 | the fallback tier (Opus 5.5 high) takes tier 1 and Fable is kept for one contained hard task at a time; the weekly meter's level still decides the routing | | | |
 | Fable out | that meter at 100 %, on top of any level | the model drops out of the ladder and the fallback tier takes tier 1; the weekly meter's level still decides the routing | | | |
+
+Work steps down only once the weekly meter itself is more than 5 points
+over its line: "over" routes as "on pace", and a trend that raises the
+level to "throttle" changes the level's colour and words, not where work
+goes. The session itself is recommended a step down only from 20 points
+over, or at "stop".
 
 **The per-model meter.** A session on Fable draws on two meters at once.
 Fable's meter can drain fast while the weekly meter still reads "ahead":

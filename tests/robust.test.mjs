@@ -168,8 +168,8 @@ describe('fewer calls, fewer lines', () => {
     assert.deepEqual(brief.trim().split(/\r?\n/), [
       'Weekly used 22 %, delta +2, Fable 5.2 10 % -> over',
       'Fable 5.2 used 10 %, delta -10 -> ahead',
-      'route: judgment, trivial -> Fable 5.2 high (the session); medium, routine -> Opus 5.5 medium; bulky -> Sonnet 5.5 medium; reader -> Haiku 5.5 medium; verifier -> Haiku 5.5 medium (plain runs; checks to judge -> Sonnet 5.5 medium)',
-      'do: medium tasks leave the session\'s model too',
+      'route: judgment, medium, trivial -> Fable 5.2 high (the session); routine -> Opus 5.5 medium; bulky -> Sonnet 5.5 medium; reader -> Haiku 5.5 medium; verifier -> Haiku 5.5 medium (plain runs; checks to judge -> Sonnet 5.5 medium)',
+      'do: the default split',
       'next session: Fable 5.2 high',
     ]);
     assert.ok(brief.length * 4 < full.length * 1.2, brief.length + ' against ' + full.length);

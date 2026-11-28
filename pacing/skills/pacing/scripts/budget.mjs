@@ -246,7 +246,7 @@ if (auto || opt.brief) console.log = (...a) => { said.push(a.join(' ')); };
 const P = pace({ settings, entries: readLog(), used, prem, premAt: premFrom ? Date.parse(premFrom.at) : now.getTime(), reset, now });
 const { left, elapsed, endOfToday, dayNo, dayCount, todayAllowance } = P.line;
 const { budget, delta, level, levelBefore, levelBy, trend, unused, weekLog, premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept,
-  premHeldLine, premAway, ladder, readerTier, verifierTier, bulkyWhat, route, pick, sessionTier } = P;
+  premHeldLine, premAway, ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier } = P;
 // --session takes a short name (opus) or a full model id (claude-opus-5-5)
 const sessionModel = opt.session ? (modelOf(opt.session) || opt.session) : null;
 const session = sessionModel ? tiers.find(t => t.model === sessionModel) : null;
@@ -331,7 +331,7 @@ ladder.forEach((t, i) => {
   const takes = level === 'stop' ? (i === 0 ? 'the session: wrap up, the week is nearly used' : 'nothing: wrap up')
     : work.length ? where + work.join(', ') + ' work' + (bulky ? '; ' + bulky : '')
       : bulky ? where + bulky
-        : i === 0 && level === 'throttle' ? where + 'only what ' + name(pick(2)) + ' would get wrong'
+        : i === 0 && routeLevel === 'throttle' ? where + 'only what ' + name(pick(2)) + ' would get wrong'
           : 'nothing at this level';
   sheet.push([String(i + 1), name(t), takes]);
 });
@@ -358,19 +358,28 @@ const premWhy = premLevel ? premLabel + '\'s meter at ' + Math.round(prem) + ' %
   + (premTrend && premTrend.bumped ? ', and its trend projects ' + Math.round(premTrend.projected) + ' % at the reset' : '') : '';
 const t1 = ladder[0] ? 'tier 1 ' + name(ladder[0]) : 'tier 1';
 const t2s = ladder[1] ? 'tier 2 ' + name(ladder[1]) + ' subagents' : 'tier 2 subagents';
-const because = {
-  'ahead': 'more than 5 points under the budget line is "ahead", so every class of work stays on ' + t1 + '.',
-  'on pace': 'within 5 points under the budget line is "on pace", so routine work goes to ' + t2s + '; judgment, medium and trivial work stay on ' + t1 + '.',
-  'over': 'up to 5 points over the budget line is "over", so medium and routine work go to ' + t2s + '; judgment and trivial work stay on ' + t1 + '.',
-  'throttle': 'more than 5 points over the budget line is "throttle", so every class of work goes to ' + t2s + ' and the session does only what they would get wrong.',
-  'stop': 'at 95 % or more the week is nearly used: "stop", wrap up.',
+// the level in words, then the routing it gives (routeLevel: within 5
+// points over the work routes as "on pace", and the trend raises the level
+// alone)
+const levelWords = {
+  'ahead': 'more than 5 points under the budget line is "ahead"',
+  'on pace': 'within 5 points under the budget line is "on pace"',
+  'over': 'up to 5 points over the budget line is "over"',
+  'throttle': delta > 5 ? 'more than 5 points over the budget line is "throttle"' : 'the level is "throttle"',
 };
+const routeWords = {
+  'ahead': 'every class of work stays on ' + t1 + '.',
+  'on pace': 'routine work goes to ' + t2s + '; judgment, medium and trivial work stay on ' + t1 + '.',
+  'throttle': 'every class of work goes to ' + t2s + ' and the session does only what they would get wrong.',
+};
+const because = level === 'stop' ? 'at 95 % or more the week is nearly used: "stop", wrap up.'
+  : levelWords[level] + (routeLevel !== level && routeLevel === 'on pace' ? ', but work routes as "on pace" until the week is more than 5 points over its line' : '') + ', so ' + routeWords[routeLevel];
 const allWhy = 'The weekly meter at ' + Math.round(used) + ' % is ' + compare + ' today\'s allowed ' + Math.round(budget) + ' %'
   + (trend && trend.bumped ? ', and the trend projects ' + Math.round(trend.projected) + ' % at the reset, which raises the level' : '');
 let why = (levelBy === 'premium'
   ? premWhy + ': "' + level + '", worse than the weekly meter alone ("' + levelBefore + '", ' + compare + '), and ' + premLabel + ' runs tier 1, so that meter sets the level: '
   : allWhy + ': ')
-  + because[level]
+  + because
   + (ladder.length > 1 && level !== 'stop' ? ' Bulky output goes to the lowest tier at every level' + (readerTier ? ', bulky reading to the reader on ' + name(readerTier) : '') + (verifierTier ? ', plain test runs to the verifier on ' + name(verifierTier) : '') + ', so it stays out of the session\'s context.' : '')
   // with every tier on the premium model and no fallback, nothing takes tier 1
   + (premOut ? ' ' + premLabel + '\'s meter is at 100 %, so it left the ladder until the reset'
@@ -482,7 +491,7 @@ if (!ladder.length) {
   for (const cls of ['judgment', 'medium', 'routine', 'trivial']) {
     const t = pick(route[cls]);
     const no = ladder.indexOf(t) + 1;
-    const only = level === 'throttle' && cls === 'judgment' ? ', the session itself only for what ' + name(t) + ' would get wrong' : '';
+    const only = routeLevel === 'throttle' && cls === 'judgment' ? ', the session itself only for what ' + name(t) + ' would get wrong' : '';
     console.log('  ' + cls.padEnd(9) + '-> tier ' + no + ' ' + name(t) + (no === 1 ? ' (the session)' : ' (subagent)') + only);
   }
   if (ladder.length > 1) {
@@ -508,16 +517,15 @@ if (!ladder.length) {
   const notes = {
     'ahead': 'the session\'s model does nearly everything',
     'on pace': 'the default split',
-    'over': 'medium tasks leave the session\'s model too',
     'throttle': 'no manual change now: the session dispatches everything to ' + name(t2) + ' subagents and does itself only what they would get wrong. The next session belongs on ' + name(sessionTier) + offered(sessionTier),
     'stop': extraOn ? 'the week is nearly used; from 100 % the work is charged to extra usage, so go on only with the user\'s word' : 'wrap up, the week is nearly used',
   };
   const switchNow = premOut ? premLabel + ' is out until the reset: this session belongs on ' + name(pick(1)) + ' now' + offered(pick(1)) + '. '
     : premHeld ? premLabel + (premKept ? ' stays held for now' : '\'s meter is at throttle') + ': this session belongs on ' + name(pick(1)) + ' now, and ' + premLabel + ' is kept for judgment work' + offered(pick(1)) + '. ' : '';
-  console.log('do: ' + switchNow + notes[level]);
+  console.log('do: ' + switchNow + notes[level === 'stop' ? 'stop' : routeLevel]);
   // No advice to lower the session's effort (the user's word: not just
-  // because the week is a little over); at "over" medium work moves down
-  // the tiers, and that is all.
+  // because the week is a little over); past 5 points over the work moves
+  // down the tiers, and that is all.
   // Room: the week ahead or on pace, and the per-model meter too (neither
   // out nor held). Then work a stronger model or more effort does better
   // may go above the session (the user's word: subagents on higher models
@@ -843,7 +851,7 @@ if (auto) {
       });
     } catch { /* each session keeps its own */ }
   }
-  print(JSON.stringify({ level, ...shared,
+  print(JSON.stringify({ level, routeLevel, ...shared,
     tierOf, agentTierOf, tierNames, prices,
     premium: prem === null ? null : r1(prem), premiumOut: premOut, premiumLabel: premLabel,
     premiumAt: premFrom ? premFrom.at : null, premiumLevel: premLevel, premiumHeld: premHeld, levelBy,

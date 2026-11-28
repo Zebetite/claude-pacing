@@ -255,7 +255,14 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
   // verifier took theirs
   const bulkyWhat = !readerTier && !verifierTier ? 'logs, test runs, many files' : !readerTier ? 'logs, many files, checks to judge'
     : !verifierTier ? 'test runs, builds, checks' : 'checks to judge against the task';
-  const route = ROUTES[level];
+  // The level the work is routed by (the user's word, 0.9.59: subagents
+  // wait until 5 points over). The weekly meter's own distance from its
+  // line, not the level its trend raised: within 5 points over ("over")
+  // work routes as "on pace", past them as "throttle". The per-model meter,
+  // where it sets the level, and "stop" route as they are.
+  const byDelta = paced(delta);
+  const routeLevel = level === 'stop' ? 'stop' : levelBy === 'premium' ? level : byDelta === 'over' ? 'on pace' : byDelta;
+  const route = ROUTES[routeLevel];
   const pick = r => { const i = r === 'L' ? ladder.length : Math.min(r, ladder.length); return ladder[i - 1]; };
   // The model a session should run on: tier 1, and tier 2 only once the
   // (exactly 20 is 20: a meter 20 points over a fractional line can come
@@ -270,7 +277,7 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,
     premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway,
-    ladder, readerTier, verifierTier, bulkyWhat, route, pick, sessionTier };
+    ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier };
 };
 
 // ---- the 5-hour window's pace: the oldest reading of this window, at least

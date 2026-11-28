@@ -5064,6 +5064,8 @@ test('a change of level is a short toast: the change and one step, never the who
   expect(text.endsWith('close to budget -> far over budget (Fable\'s meter). Fable 5.2 is kept for hard tasks; pick Opus 5.5 high in the model menu.')).toBe(true)
   expect(text.length).toBeLessThan(130)
   expect(levelStepText({ level: 'throttle', tierNames: { 2: 'Opus 5.5 medium' } })).toBe('Most work goes to Opus 5.5 medium subagents.')
+  // raised to throttle by a trend alone, the work routes as before: nothing said of it (0.9.59)
+  expect(levelStepText({ level: 'throttle', routeLevel: 'on pace', tierNames: { 2: 'Opus 5.5 medium' } })).toBe('')
   expect(levelStepText({ level: 'stop', do: 'the week is nearly used; from 100 % the work is charged to extra usage, so go on only with the user\'s word' })).toBe('The week is nearly used; past 100% it is charged to extra usage.')
   // below throttle no toast is due, so no step either
   expect(levelStepText({ level: 'ahead' })).toBe('')

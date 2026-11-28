@@ -242,7 +242,13 @@ describe('the routing', () => {
   test('each class at each level, on the default ladder', () => {
     const tierOf = (p, cls) => p.ladder.indexOf(p.pick(p.route[cls])) + 1;
     const routes = d => { const p = run(d === 'stop' ? 96 : L + d); return ['judgment', 'medium', 'routine', 'trivial'].map(c => tierOf(p, c)).join(''); };
-    assert.deepEqual([routes(-10), routes(-3), routes(3), routes(10), routes('stop')], ['1111', '1121', '1221', '2222', '3333']);
+    // within 5 points over: as on pace (0.9.59); past them, all to tier 2
+    assert.deepEqual([routes(-10), routes(-3), routes(3), routes(10), routes('stop')], ['1111', '1121', '1121', '2222', '3333']);
+    // a trend that raises the level to throttle at 3 over: the routing stays as on pace
+    const p = run(L + 3, { entries: [entry(-24, { all: L - 30 })] });
+    assert.deepEqual([p.level, p.trend.bumped, p.routeLevel], ['throttle', true, 'on pace']);
+    assert.equal(run(L + 3).routeLevel, 'on pace');
+    assert.equal(run(L + 6).routeLevel, 'throttle');
     assert.deepEqual(names(run(L).ladder), ['fable high', 'opus medium', 'sonnet medium']);
     // a session runs on tier 1, and on tier 2 only from SESSION_DOWN (20) points over the weekly line, or at stop
     assert.deepEqual([run(L - 10).sessionTier.model, run(L + 10).sessionTier.model, run(L + 19).sessionTier.model, run(L + 20).sessionTier.model, run(96).sessionTier.model], ['fable', 'fable', 'fable', 'opus', 'opus']);

@@ -51,7 +51,8 @@ describe('routing on the default ladder', () => {
   const table = {
     10: ['ahead', [fable, fable, fable, fable]],
     18: ['on pace', [fable, fable, opus, fable]],
-    22: ['over', [fable, opus, opus, fable]],
+    // within 5 points over the work routes as on pace (0.9.59)
+    22: ['over', [fable, fable, opus, fable]],
     30: ['throttle', [opus + ', the session itself only for what Opus 5.5 medium would get wrong', opus, opus, opus]],
     // 20 points over the line or more: the session itself belongs a tier down too
     45: ['throttle', [opus + ', the session itself only for what Opus 5.5 medium would get wrong', opus, opus, opus]],
@@ -105,8 +106,9 @@ describe('the bars and the tier sheet', () => {
     assert.match(sheet(10), /^2 +Opus 5.5 medium +nothing at this level$/m);
     assert.match(sheet(10), /^3 +Sonnet 5.5 medium +subagents: bulky output/m);
     assert.match(sheet(18), /^2 +Opus 5.5 medium +subagents: routine work$/m);
-    assert.match(sheet(22), /^2 +Opus 5.5 medium +subagents: medium, routine work$/m);
-    assert.match(sheet(22), /^1 +Fable 5.2 high +the session: judgment, trivial work$/m);
+    assert.match(sheet(22), /^2 +Opus 5.5 medium +subagents: routine work$/m);
+    assert.match(sheet(22), /^1 +Fable 5.2 high +the session: judgment, medium, trivial work$/m);
+    assert.match(sheet(25.5), /^2 +Opus 5.5 medium +subagents: judgment, medium, routine, trivial work$/m);
     assert.match(sheet(30), /^1 +Fable 5.2 high +the session: only what Opus 5.5 medium would get wrong$/m);
     assert.match(sheet(30), /^2 +Opus 5.5 medium +subagents: judgment, medium, routine, trivial work$/m);
     assert.match(sheet(96), /^1 +Fable 5.2 high +the session: wrap up/m);
@@ -605,7 +607,9 @@ describe('the per-model meter, paced on the same line', () => {
     // the all-models level still routes on the new ladder
     const over = dry(now, 22, '--premium', '30').out;
     assert.equal(levelOf(over), 'over');
-    assert.equal(routeOf(over, 'medium'), 'tier 2 Opus 5.5 medium (subagent)');
+    // (within 5 points over medium work stays on tier 1, 0.9.59)
+    assert.equal(routeOf(over, 'medium'), 'tier 1 Opus 5.5 high (the session)');
+    assert.equal(routeOf(over, 'routine'), 'tier 2 Opus 5.5 medium (subagent)');
     assert.equal(effort(over), null);
   });
   test('a reader on that model follows the lowest tier while it is held', () => {

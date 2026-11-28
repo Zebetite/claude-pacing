@@ -78,8 +78,9 @@ This session's model is the user's to set; the lever is delegation.
   one only when the session cannot be compacted or the user asks, with a
   handover.
 - In doubt, take the higher tier: a wrong result costs more.
-- **Over**: medium work goes to subagents too; say nothing about it.
-  Never suggest less effort for being over the line.
+- **Over**: the routing stays as on pace until the week is more than 5
+  points over; say nothing about it. Never suggest less effort for being
+  over the line.
 - **Throttle**: no manual change now: dispatch to tier 2 subagents and
   check results.
 - **Other sessions**: at throttle, or with the per-model meter out or

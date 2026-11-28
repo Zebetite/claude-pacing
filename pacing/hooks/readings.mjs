@@ -916,7 +916,8 @@ export const levelStepText = j => {
   if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'The week is nearly used; past 100% it is charged to extra usage.' : 'Wrap up: the week is nearly used.';
   if (j.premiumOut) return prem + ' is out until the reset' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   if (j.premiumHeld) return prem + ' is kept for hard tasks' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
-  if (j.level === 'throttle') { const t2 = j.tierNames && j.tierNames[2]; return 'Most work goes to ' + (t2 ? t2 + ' ' : '') + 'subagents.'; }
+  // (raised by a trend alone, the work still routes as before: no words on it)
+  if (j.level === 'throttle' && (j.routeLevel || 'throttle') === 'throttle') { const t2 = j.tierNames && j.tierNames[2]; return 'Most work goes to ' + (t2 ? t2 + ' ' : '') + 'subagents.'; }
   return '';
 };
 export const levelToastText = (was, j) => levelIcon(j) + ' ' + levelPhrase(was.level) + ' -> ' + levelPhrase(j.level)

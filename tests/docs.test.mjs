@@ -142,7 +142,7 @@ test('the plugin description fits the library: 500 characters at most, the same 
 // module runs it tells the user itself, and steps only where no module runs.
 test('a switch of this session is told by the hooks module; steps only without it', () => {
   const r = route.replace(/\s+/g, ' '), p = skill.replace(/\s+/g, ' ');
-  assert.match(r, /\*\*Over\*\*: medium work goes to subagents too; say nothing about it\. Never suggest less effort for being over the line\./);
+  assert.match(r, /\*\*Over\*\*: the routing stays as on pace until the week is more than 5 points over; say nothing about it\. Never suggest less effort for being over the line\./);
   const over = r.slice(r.indexOf('**Over**'), r.indexOf('**Other sessions**'));
   assert.doesNotMatch(over, /set_session|new sessions default/);
   assert.match(r, /`set_session_effort`; the app asks; other sessions only\)/);

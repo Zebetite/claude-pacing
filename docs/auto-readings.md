@@ -2032,3 +2032,24 @@ at all. "Stop" is now always said, and its words lead the toast's step
 before the held model's. At "throttle" the level toast still gives way:
 where the recommendation is held back, the user was told to pick the
 model within two hours, and nothing more is said.
+
+## Subagents wait until 5 points over (0.9.59)
+
+The user's word: subagents can wait until 5 points over. The level went to
+"over" at any point over the line, where medium work left the session for
+tier 2, and the trend alone could raise it to "throttle" at 3 points over
+(live: "throttle (raised by the trend)" at +3), where every class went to
+tier 2. `pace` now routes by `routeLevel`: the weekly meter's own distance
+from its line, not the level the trend raised. Within 5 points over the
+work routes as "on pace" (routine to tier 2, the rest on tier 1); past 5,
+as "throttle". The level itself, its colour, words and toasts, is as it
+was. Where the per-model meter sets the level, and at "stop", the routing
+goes by the level as before.
+
+`budget.mjs`'s sheet, its routing lines, its `do:` note and its
+explanation follow `routeLevel` (the explanation says "but work routes as
+on pace until the week is more than 5 points over its line" where the
+two differ), and the JSON carries it for the hooks module, whose level
+toast says nothing of where work goes when a trend alone raised it. With
+0.9.56's rule for the session itself (a step down only from 20 points
+over), a week a few points over changes neither.
