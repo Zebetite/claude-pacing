@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
+import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -458,6 +458,11 @@ test('a level toast is due only when the level gets worse to far over or stop, a
   expect(levelToastDue(was, { ...prem, level: 'throttle', premiumHeld: true, premium: 80 }, 'claude-fable-5-2')).toBe(true)
   // a session on another model: the toast
   expect(levelToastDue(was, { ...prem, level: 'throttle', premiumOut: true, premium: 100 }, 'claude-opus-5-5')).toBe(true)
+  // the week nearly used: said on the held model too, and it leads (0.9.58)
+  const stop = { ...prem, level: 'stop', premiumHeld: true, premium: 95, recommend: { label: 'Opus 5.5', effort: 'high' } }
+  expect(levelToastDue(was, stop, 'claude-fable-5-2')).toBe(true)
+  expect(levelToastDue(was, { ...stop, premiumHeld: false, premiumOut: true, premium: 100 }, 'claude-fable-5-2')).toBe(true)
+  expect(levelStepText(stop)).toBe('Wrap up: the week is nearly used.')
 })
 
 // ---- the warning after a pause ----
@@ -6078,4 +6083,24 @@ test('a precompute compacts nothing: a queued /compact still waits, and the toas
   done()
   await clock.advance(1)
   expect(toasts.slice(said)).toEqual([COMPACT_WAIT_TEXT, '🗜️ compacted.'])
+})
+
+// ---- two possible bugs, checked (0.9.58) ----
+
+test('Models this session: a model off the ladder in force is named by itself, not after the model that took its place', () => {
+  const prices = { 'claude-fable-5-2': [15, 75, 1.5, 18.75], 'claude-opus-5-5': [5, 25, 0.5, 6.25], 'claude-sonnet-5-5': [3, 15, 0.3, 3.75] }
+  // Fable held: the fallback Opus 5.5 high on top; Fable keeps its configured place, tier 1
+  const j = { tierOf: { 'claude-opus-5-5': 1, 'claude-sonnet-5-5': 3, 'claude-fable-5-2': 1 }, agentTierOf: { 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-fable-5-2': 1 },
+    tierNames: { 1: 'Opus 5.5 high', 2: 'Opus 5.5 medium', 3: 'Sonnet 5.5 medium' } }
+  const own = { 'claude-fable-5-2': { in: 100000, out: 10000, read: 1000000, write: 100000 } }
+  const agents = { 'claude-opus-5-5': { in: 100000, out: 10000, read: 0, write: 0 } }
+  const named = (mix: any[]) => mix.map(x => tierName(j, x.tier) + ' ' + x.share + '%')
+  expect(named(tierMix(own, j.tierOf, prices, agents, j.agentTierOf, j.tierNames))).toEqual(['Opus 5.5 medium 12%', 'Fable 5.2 88%'])
+  // the session's own turns on Opus 5.5 at tier 1: Opus 5.5 high, as before
+  expect(named(tierMix({ 'claude-opus-5-5': own['claude-fable-5-2'] }, j.tierOf, prices, {}, j.agentTierOf, j.tierNames))).toEqual(['Opus 5.5 high 100%'])
+  // Fable on the ladder (not held): its own place, its own name
+  const k = { tierOf: { 'claude-fable-5-2': 1, 'claude-opus-5-5': 2 }, tierNames: { 1: 'Fable 5.2 high', 2: 'Opus 5.5 medium' } }
+  expect(tierMix(own, k.tierOf, prices, {}, k.tierOf, k.tierNames).map(x => tierName(k, x.tier))).toEqual(['Fable 5.2 high'])
+  // without names (an older budget.mjs): by tier, as before
+  expect(tierMix(own, j.tierOf, prices, {}, j.agentTierOf).map(x => x.tier)).toEqual([1])
 })

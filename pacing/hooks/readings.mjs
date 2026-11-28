@@ -912,10 +912,11 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
 export const levelStepText = j => {
   const rec = j.recommend ? j.recommend.label + ' ' + j.recommend.effort : null;
   const prem = j.premiumLabel || 'The per-model meter\'s model';
+  // the week nearly used before what a held model says: it is the news
+  if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'The week is nearly used; past 100% it is charged to extra usage.' : 'Wrap up: the week is nearly used.';
   if (j.premiumOut) return prem + ' is out until the reset' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   if (j.premiumHeld) return prem + ' is kept for hard tasks' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   if (j.level === 'throttle') { const t2 = j.tierNames && j.tierNames[2]; return 'Most work goes to ' + (t2 ? t2 + ' ' : '') + 'subagents.'; }
-  if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'The week is nearly used; past 100% it is charged to extra usage.' : 'Wrap up: the week is nearly used.';
   return '';
 };
 export const levelToastText = (was, j) => levelIcon(j) + ' ' + levelPhrase(was.level) + ' -> ' + levelPhrase(j.level)
@@ -929,7 +930,14 @@ export const LEVEL_RANK = { 'ahead': 0, 'on pace': 1, 'over': 2, 'throttle': 3, 
 export const levelToastDue = (was, j, session = null) => {
   if (!was || was.fromLoad || !j) return false;
   if (!(LEVEL_RANK[j.level] >= LEVEL_RANK.throttle) || !(LEVEL_RANK[j.level] > (LEVEL_RANK[was.level] ?? -1))) return false;
-  // the toast that recommends another model is there for it
+  // the week nearly used is said whatever else is (0.9.58): the toast that
+  // recommends another model says nothing of it, and this one gave way to
+  // that one on Fable held, so a session on Fable heard of neither
+  if (j.level === 'stop') return true;
+  // the toast that recommends another model is there for it. Where that one
+  // is held back (said within MODEL_SAY_GAP, or this suggestion already
+  // said), the user was told to pick the model in the menu within two
+  // hours: nothing more (the user's word: not too often)
   return !((j.premiumOut || (j.premiumHeld && heldFar(j))) && j.premiumModelId && typeof session === 'string' && session.startsWith(j.premiumModelId));
 };
 function sayLevel($, was, j, session = null) {
@@ -961,7 +969,17 @@ const idOf = (model, prices) => Object.keys(prices).find(p => model.startsWith(p
 // model's tier for a subagent (agentTierOf; one model can hold two places,
 // the session's above, a subagent's below). An older budget.mjs sends no
 // agentTierOf: then both count by tierOf.
-export const tierMix = (tokens, tierOf, prices, agentTokens = {}, agentTierOf = tierOf) => {
+// A model whose place the ladder in force gave another model (`names`,
+// budget.mjs's tierNames, name a different one there) is a row of its own,
+// keyed 'm:<id>' and named by itself (tierName). Live: with Fable held, Fable
+// keeps its configured place, tier 1, while the ladder's tier 1 is the
+// fallback, so the pane's "Models this session" said "Opus 5.5 high 100%"
+// for a session whose every reply ran on Fable.
+const ownPlace = (id, tier, names) => {
+  const name = names && typeof names[tier] === 'string' ? names[tier] : null;
+  return !name || name.startsWith(modelLabel(id) + ' ') || name === modelLabel(id);
+};
+export const tierMix = (tokens, tierOf, prices, agentTokens = {}, agentTierOf = tierOf, names = null) => {
   const byTier = new Map();
   for (const [seen, map] of [[tokens, tierOf], [agentTokens, agentTierOf || tierOf]]) {
     for (const [model, t] of Object.entries(seen)) {
@@ -969,11 +987,14 @@ export const tierMix = (tokens, tierOf, prices, agentTokens = {}, agentTierOf = 
       if (!id) continue;
       const [pin, pout, pread, pwrite] = prices[id];
       const usd = (t.in * pin + t.out * pout + t.read * pread + t.write * pwrite) / 1e6;
-      const key = map[id] ?? tierOf[id] ?? 'Other';
+      const place = map[id] ?? tierOf[id] ?? 'Other';
+      const key = place === 'Other' || ownPlace(id, place, names) ? place : 'm:' + id;
       byTier.set(key, (byTier.get(key) || 0) + usd);
     }
   }
-  const keys = [...byTier.keys()].sort((a, b) => (a === 'Other' ? 1 : b === 'Other' ? -1 : a - b));
+  // the ladder's places in order, then models off it, then Other
+  const rank = k => (k === 'Other' ? 2 : typeof k === 'string' ? 1 : 0);
+  const keys = [...byTier.keys()].sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : a - b));
   const shares = percents(keys.map(k => byTier.get(k)));
   return keys.map((k, i) => ({ tier: k, share: shares[i] })).filter(x => x.share > 0);
 };
@@ -1003,7 +1024,7 @@ export const spentUsd = (tokens, agentTokens, prices, session) => {
 // white, orange, brown), then purple, red, blue and green for a longer
 // ladder; black for a model the ladder does not hold
 const CIRCLES = ['🟡', '⚪', '🟠', '🟤', '🟣', '🔴', '🔵', '🟢'];
-const square = tier => (tier === 'Other' ? '⚫' : CIRCLES[tier - 1] || '⚫');
+const square = tier => (typeof tier !== 'number' ? '⚫' : CIRCLES[tier - 1] || '⚫');
 
 // "45m", "15h", "3d": how old a carried figure is
 const ageText = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + 'm' : m < 48 * 60 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
@@ -1915,6 +1936,8 @@ export const statusText = (j, mix, self = null, now = Date.now(), agents = [], m
 // by tierOf; "Other" off the ladder
 export const tierName = (j, tier) => {
   if (tier === 'Other') return 'Other';
+  // a model off the ladder in force, by itself (tierMix)
+  if (typeof tier === 'string' && tier.startsWith('m:')) return modelLabel(tier.slice(2));
   const names = j && j.tierNames && typeof j.tierNames === 'object' ? j.tierNames : {};
   if (typeof names[tier] === 'string' && names[tier]) return names[tier];
   const ids = Object.entries((j && j.tierOf) || {}).filter(([, n]) => n === tier).map(([id]) => modelLabel(id));
@@ -1955,10 +1978,10 @@ export const lineOf = (j, model, tokens, agentTokens, now, full = false, agents 
   const child = j.spawned === true && typeof model === 'string' && model !== '';
   const id = child ? idOf(model, prices) : null;
   const self = child ? (id && tierOf[id]) || 'Other' : null;
-  if (full) return fullText(j, tierMix(tokens, tierOf, prices, agentTokens, j.agentTierOf), self, now, child ? model : null)
+  if (full) return fullText(j, tierMix(tokens, tierOf, prices, agentTokens, j.agentTierOf, j.tierNames), self, now, child ? model : null)
     + (agents.length ? '\nRunning: ' + agents.map(a => (a.kind === 'session' ? 'side session ' : '') + detail(a, now, { task: TASK_MAX, time: 1, est: 1, step: 1 }) + (runOn(a) ? ' (' + runOn(a) + ')' : '') + (a.kind === 'session' && a.description ? ', ' + a.description : '')).join('; ')
       + (agents.some(a => !partText(a) && estText(a, now)) ? '\n~ is a rough estimate from how long that kind of agent usually takes, not a measure of the work done.' : '') : '');
-  return statusText(j, tierMix(tokens, tierOf, prices, agentTokens, j.agentTierOf), self, now, agents, max);
+  return statusText(j, tierMix(tokens, tierOf, prices, agentTokens, j.agentTierOf, j.tierNames), self, now, agents, max);
 };
 
 // ---- a new version: the new-version row ----
@@ -2984,7 +3007,7 @@ export const register = on => {
     const j = reading ? liveLeft(reading, spend.total - liveFrom) : null;
     return paneModel({
       j,
-      mix: j ? tierMix(tokens, j.tierOf || {}, j.prices || {}, agentTokens, j.agentTierOf).map(x => ({ name: tierName(j, x.tier), share: x.share })) : [],
+      mix: j ? tierMix(tokens, j.tierOf || {}, j.prices || {}, agentTokens, j.agentTierOf, j.tierNames).map(x => ({ name: tierName(j, x.tier), share: x.share })) : [],
       // (an id only where the engine has a transcript to show: a subagent it
       // spawned; the model and effort go to the row's tag, the steps or the
       // time to its bar)

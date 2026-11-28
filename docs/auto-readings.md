@@ -2011,3 +2011,24 @@ came out a hair under 20 in floating point, so `sessionTier` stayed on
 tier 1. The rule allows for it (`delta >= SESSION_DOWN - 1e-9`). The
 symbolic-link test of `safe.test.mjs`, which Windows here skips, still
 read at 30 % and expected the step down; it reads at 45 %.
+
+## Two possible bugs, checked (0.9.58)
+
+"Models this session" named Fable's spend after Opus. With Fable held,
+the ladder in force puts the fallback, Opus 5.5 high, at tier 1, while
+`tierMaps` lets Fable keep its configured place, also tier 1; `tierMix`
+summed by tier number and `tierName` named tier 1 by the ladder. The pane
+said "Opus 5.5 high 100%" for a session whose every reply ran on Fable.
+`tierMix` now takes `tierNames`: a model whose place the ladder gave
+another model is a row of its own (`m:<id>`), named by itself, after the
+ladder's places and before Other. Without names (an older `budget.mjs`)
+it sums by tier as before.
+
+The level toast gave way, on the held or spent per-model model, to the
+toast that recommends another model. That one says nothing of the week:
+at "stop" a session on Fable held heard neither that the week was nearly
+used nor, where the two-hour gap held the recommendation back, anything
+at all. "Stop" is now always said, and its words lead the toast's step
+before the held model's. At "throttle" the level toast still gives way:
+where the recommendation is held back, the user was told to pick the
+model within two hours, and nothing more is said.
