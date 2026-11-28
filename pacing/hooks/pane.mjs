@@ -377,19 +377,23 @@ export const barText = (segments, cells = 24, marker = null) => {
 // An agent's progress right under its words (readings.mjs stepBarOf), the
 // most visible part of its row (the user's word: the bars matter more than
 // the text): a slanted segment a step, the steps done lit in `color`, the
-// one at work half lit, the rest a dim track edged in the colour; past
+// one at work a lit border, glowing, over the track (half lit, it
+// read as done: the user's word, 0.9.60), the rest a dim track edged in the colour; past
 // STEPS_MAX steps, or with no steps, one bar lit by the share done (the
 // time run against the estimate: `frac`). Twice the height it had (0.9.44).
 export const STEPS_MAX = 24;
 export const STEPS_H = 24;
 const TRACK = c => 'fill="' + c + '" fill-opacity="0.14" stroke="' + c + '" stroke-opacity="0.45" stroke-width="1"';
+const AT_WORK_CELL = (c, g) => 'fill="' + c + '" fill-opacity="0.08" stroke="' + c + '" stroke-width="2" filter="url(#' + g + ')"';
 export const stepsSvg = memo('steps', (bar, color = HUD, w = 480) => {
   const h = STEPS_H, slant = 6;
   let body = '';
   if (bar.total && bar.total <= STEPS_MAX) {
     const n = bar.total, gap = 6, sw = (w - slant - 1 - gap * (n - 1)) / n;
+    const g = 'glow-' + drawingId('steps', bar, color, w);
+    if (bar.done < n) body += '<defs>' + glow(g, -40, 180) + '</defs>';
     for (let i = 0; i < n; i++) {
-      const fill = i < bar.done ? 'fill="' + color + '"' : i === bar.done ? 'fill="' + color + '" fill-opacity="0.55"' : TRACK(color);
+      const fill = i < bar.done ? 'fill="' + color + '"' : i === bar.done ? AT_WORK_CELL(color, g) : TRACK(color);
       body += '<path d="M' + num(i * (sw + gap) + slant + 0.5) + ' 3h' + num(sw) + 'l' + (-slant) + ' 18h' + num(-sw) + 'z" ' + fill + '/>';
     }
   } else {

@@ -463,6 +463,20 @@ test('a level toast is due only when the level gets worse to far over or stop, a
   expect(levelToastDue(was, stop, 'claude-fable-5-2')).toBe(true)
   expect(levelToastDue(was, { ...stop, premiumHeld: false, premiumOut: true, premium: 100 }, 'claude-fable-5-2')).toBe(true)
   expect(levelStepText(stop)).toBe('Wrap up: the week is nearly used.')
+  // one piece of advice in two hours (0.9.60): short of stop, MODEL_SAY_GAP
+  // since the last advice toast (`saidAt`, by `now`)
+  const said = Date.parse('2026-11-15T10:00:00.000Z')
+  expect(levelToastDue(was, { level: 'throttle' }, null, said + MODEL_SAY_GAP - 1, said)).toBe(false)
+  expect(levelToastDue(was, { level: 'throttle' }, null, said + MODEL_SAY_GAP, said)).toBe(true)
+  expect(levelToastDue(was, { level: 'stop' }, null, said + 1, said)).toBe(true)
+  expect(levelToastDue(was, stop, 'claude-fable-5-2', said, said)).toBe(true)
+  // nothing said yet
+  expect(levelToastDue(was, { level: 'throttle' }, null, said)).toBe(true)
+  // without `now`: as before, whenever the last was said
+  expect(levelToastDue(was, { level: 'throttle' }, null, null, said)).toBe(true)
+  expect(levelToastDue(was, { level: 'throttle' }, null, undefined, said)).toBe(true)
+  // the gap comes after the rules before it: no rise is no toast after the gap too
+  expect(levelToastDue({ level: 'throttle' }, { level: 'throttle' }, null, said + MODEL_SAY_GAP, said)).toBe(false)
 })
 
 // ---- the warning after a pause ----
@@ -1672,6 +1686,40 @@ test('several agents: counted in the line; a progress toast every 5 minutes and 
   expect(status.at(-1)).toBe('⏳ 1 Subagent running · Budget: 10% · usage: Weekly 10% Fable 40%')
 })
 
+// (0.9.53) the progress toast reads the list after the tick's awaits:
+// emptied meanwhile, it read "⏳ still running: ."
+test('the last agent ends while the refresh waits to say it still runs: no "still running" toast with nobody in it', async ($, on) => {
+  engine(on)
+  big(on)
+  const clock = mock.clock(on, { now: T0 })
+  const live = new Set(['ag1'])
+  const seen = agentEngine(on, { list: () => [...live].map(id => ({ id, status: 'running' })) })
+  // the pane's state: held while `gate` is set
+  let gate: Promise<any[]> | null = null
+  let open = (_: any[]) => {}
+  let held = 0
+  on('ui.panes', () => {
+    if (!gate) return { value: [] }
+    held++
+    return gate.then(value => ({ value }))
+  })
+  await $.session.measure(measure(10))
+  await spawn($, 'pacing:reader')
+  gate = new Promise(r => { open = r })
+  await clock.advance(5 * 60000)
+  // the refresh is due to say it, and waits on the pane
+  expect(held).toBe(1)
+  gate = null
+  live.delete('ag1')
+  await $.turn.complete(turn('claude-haiku-5-5', 1, 'ag1'))
+  await clock.settle()
+  expect(seen.toasts.at(-1)).toMatch(/^✅ reader is done with "a task" after 5m, \d+k tokens; nothing else is running\.$/)
+  open([])
+  await clock.settle()
+  expect(seen.toasts.filter(t => t.startsWith('⏳ still running'))).toEqual([])
+  expect(seen.toasts.filter(t => t.endsWith(': .'))).toEqual([])
+})
+
 test('the count never sticks: the main turn ends its foreground agents, the engine\'s list ends the rest, a new session starts with none', async ($, on) => {
   const status = engine(on)
   big(on)
@@ -2019,10 +2067,11 @@ const REC_OPUS_HIGH = { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'hi
 const switchReading = (extra: Record<string, unknown> = {}) => answer('ahead', 10, { premiumModelId: 'claude-fable-5-2', recommend: { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'high' }, ...extra })
 // the engine beneath for a switch: the commands run, what the session runs
 // on (it follows /model and /effort), the box filled, the toasts, the config
-const switchEngine = (on: any, opts: { model?: string; effort?: string; config?: string; failRun?: boolean; sticky?: boolean; busy?: Promise<void> } = {}) => {
+// (`read`: what the session read answers instead; `failRun` may change as the test goes)
+const switchEngine = (on: any, opts: { model?: string; effort?: string; config?: string; failRun?: boolean | (() => boolean); sticky?: boolean; busy?: Promise<void>; read?: () => string | undefined } = {}) => {
   const seen = { runs: [] as string[], fills: [] as string[], toasts: [] as string[], ms: [] as (number | undefined)[], model: opts.model ?? 'claude-fable-5-2', effort: opts.effort ?? 'high' }
   on('command.run', async (_: unknown, e: any) => {
-    if (opts.failRun) throw new Error('no such command here')
+    if (typeof opts.failRun === 'function' ? opts.failRun() : opts.failRun) throw new Error('no such command here')
     seen.runs.push('/' + e.command + ' ' + e.args)
     // a busy session runs a queued command only once it is free
     if (opts.busy) await opts.busy
@@ -2030,7 +2079,7 @@ const switchEngine = (on: any, opts: { model?: string; effort?: string; config?:
     if (!opts.sticky && e.command === 'effort') seen.effort = e.args
     return { text: 'ok' }
   })
-  on('session.model', () => ({ value: seen.model }))
+  on('session.model', () => ({ value: opts.read ? opts.read() : seen.model }))
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_EFFORT' ? seen.effort : e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', (_: unknown, e: any) => ({ value: opts.config !== undefined && /[\\/]\.claude[\\/]pacing[\\/]config\.json$/.test(String(e.path)) ? opts.config : '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
@@ -2121,6 +2170,46 @@ test('Fable held far, after Fable out: another suggestion, said only once MODEL_
   expect(seen.runs).toEqual([])
 })
 
+// One piece of advice in two hours (0.9.60): the toast that recommends a
+// model and the level's keep one MODEL_SAY_GAP between them; the week nearly
+// used waits for neither
+test('one advice toast in MODEL_SAY_GAP: after a model is recommended a level risen to far over is no toast, after the gap it is and holds the next model toast back; the week nearly used always is', async ($, on) => {
+  engine(on)
+  const clock = mock.clock(on, { now: T0 })
+  let next = switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH })
+  on('process.run', () => ({ value: next }))
+  const seen = switchEngine(on, { effort: 'medium' })
+  // a reading at `pct`, `after` the last
+  const reading = async (pct: number, extra: Record<string, unknown>, after = 31 * 60000) => {
+    next = switchReading(extra)
+    await clock.advance(after)
+    await $.session.measure(measure(pct))
+  }
+  await $.prompt.submit({ text: 'work on', asUser: true })
+  await $.session.measure(measure(10))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  const model = '🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.'
+  expect(seen.toasts).toEqual([model])
+  // within two hours: far over is no toast; nor is a fall
+  await reading(11, { level: 'throttle' })
+  await reading(12, { level: 'over' })
+  expect(seen.toasts).toEqual([model])
+  // two hours after the model toast, far over again: the toast
+  await reading(13, { level: 'throttle' }, MODEL_SAY_GAP - 62 * 60000)
+  expect(seen.toasts).toEqual([model, '⚠️ close to budget -> far over budget. Most work goes to Opus 5.5 medium subagents.'])
+  // which holds a new model suggestion back for two hours
+  await reading(14, { level: 'throttle', premiumHeld: true, recommend: REC_OPUS_HIGH })
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  // and a rise again within them
+  await reading(15, { level: 'over' })
+  await reading(16, { level: 'throttle' })
+  expect(seen.toasts.length).toBe(2)
+  // the week nearly used: said inside the gap
+  await reading(17, { level: 'stop' }, 60000)
+  expect(seen.toasts.slice(2)).toEqual(['🔴 far over budget -> stop. Wrap up: the week is nearly used.'])
+  expect(seen.runs).toEqual([])
+})
+
 test('Fable out or held is nothing for a session the turns show on another model, whatever the session read says', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
@@ -2160,6 +2249,46 @@ test('Switch runs only what differs from what the session runs on: a model alrea
   expect(seen.runs).toEqual(['/effort medium'])
   expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 medium.')
   expect(await switchText($)).toBe(undefined)
+})
+
+// The effort row keeps the model: its press never needs the session's model
+test('the effort row with the session\'s model not to be learned (no model on the request, a session read that fails or names none): the press runs /effort alone, and where it cannot run the box gets /effort', async ($, on) => {
+  engine(on)
+  const clock = mock.clock(on, { now: T0 })
+  let next = switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
+  on('process.run', () => ({ value: next }))
+  // no turn.step and no /model typed: only the turn's usage names Opus 5.5
+  let read: () => string | undefined = () => { throw new Error('no session read here') }
+  let fail = false
+  const seen = switchEngine(on, { effort: 'high', read: () => read(), failRun: () => fail })
+  await $.prompt.submit({ text: 'work on', asUser: true })
+  await $.session.measure(measure(10))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
+  const ui = await $.ui.mount(BAND)
+  await ui.press({ key: 'pacing-switch' })
+  await clock.advance(1)
+  await ui.unmount()
+  expect(seen.runs).toEqual(['/effort medium'])
+  // no read-back: the commands are trusted
+  await clock.advance(READ_BACK_LAG)
+  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 medium.')
+  // a new recommendation; the session read names nothing, and the command cannot run
+  next = switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'low' } })
+  read = () => undefined
+  fail = true
+  await clock.advance(31 * 60000)
+  await $.session.measure(measure(11))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(await switchText($)).toBe('🔁 Switch to low effort: the reading recommends it.')
+  const again = await $.ui.mount(BAND)
+  await again.press({ key: 'pacing-switch' })
+  await clock.advance(1)
+  await again.unmount()
+  expect(seen.fills).toEqual(['/effort low'])
+  expect(seen.toasts.at(-1)).toBe('🔁 press Enter to switch to low effort.')
+  expect(seen.runs).toEqual(['/effort medium'])
+  expect([...seen.runs, ...seen.fills].filter(c => c.startsWith('/model'))).toEqual([])
 })
 
 test('what the main thread\'s last request carried counts as what the session runs on; a subagent\'s does not', async ($, on) => {
@@ -2498,7 +2627,7 @@ const loadEngine = (on: any, opts: { limits?: any[]; state?: Record<string, unkn
     return { value: '{}' }
   })
   on('process.run', (_: unknown, e: any) => (seen.runs.push([...e.argv]), { value: opts.answers() }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   return seen
 }
 const start = ($: any) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
@@ -2675,7 +2804,7 @@ const sessionEngine = (on: any, rows: () => any[]) => {
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_CODE_HOST_SESSION_ID' ? 'local_main' : e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('agent.list', () => ({ value: [] }))
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'ag1' }))
   on('tool.call', (_: unknown, e: any) => {
@@ -2797,7 +2926,7 @@ const reloadEngine = (on: any, opts: { config?: string; store?: Record<string, u
   on('store.set', (_: unknown, e: any) => { seen.store[e.key] = e.value; return { value: undefined } })
   on('store.delete', (_: unknown, e: any) => { delete seen.store[e.key]; return { value: undefined } })
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('prompt.fill', (_: unknown, e: any) => (seen.fills.push(e.text), { isFilled: true }))
   on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
@@ -3070,7 +3199,7 @@ const usageEngine = (on: any, opts: { usage?: () => unknown; config?: string; an
   })
   on('process.run', (_: unknown, e: any) => (seen.runs.push([...e.argv]), { value: opts.answers ? opts.answers([...e.argv]) : answer('ahead', 36, { premium: 41, needFull: null, full: true }) }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   return seen
 }
 
@@ -4194,7 +4323,7 @@ const countedFiles = (on: any, config: () => string) => {
     return { value: config() }
   })
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   return seen
 }
@@ -4541,7 +4670,7 @@ const taskEngine = (on: any) => {
   on('store.set', (_: unknown, e: any) => { seen.store[e.key] = JSON.parse(JSON.stringify(e.value)); return { value: undefined } })
   on('store.delete', (_: unknown, e: any) => { delete seen.store[e.key]; return { value: undefined } })
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('tool.call', (_: unknown, e: any) => ({
     text: '',
@@ -4665,7 +4794,7 @@ test('a press on an agent\'s row in the terminal\'s pane opens that agent\'s tra
   on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   // the pane is on show, so the agents' own toasts stay away
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
   const views: any[] = []
@@ -4707,7 +4836,7 @@ test('the agents\' rows on a desktop are text, no Button; after a "no main view 
   on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
   const views: any[] = []
   on('ui.view', (_: unknown, e: any) => (views.push(e), { value: { deny: 'no main view here.' } }))
@@ -4765,7 +4894,7 @@ const paneCompact = (on: any) => {
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('session.compact', async (_: unknown, e: any) => {
     seen.compacts.push(e.instructions)
@@ -5095,7 +5224,7 @@ const autoEngine = (on: any, opts: { store?: Record<string, unknown>; config?: (
   on('fs.read', (_: unknown, e: any) => ({ value: /config\.json$/.test(String(e.path)) && opts.config ? opts.config() : '{}' }))
   on('process.run', (_: unknown, e: any) => (seen.scripts.push([...e.argv]), { value: (opts.run && opts.run([...e.argv])) || answer('ahead', 10) }))
   on('command.run', (_: unknown, e: any) => (seen.runs.push('/' + e.command + ' ' + e.args), opts.answer ? opts.answer() : { text: '' }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   return seen
@@ -5361,14 +5490,15 @@ test('an agent\'s row: its model as a tag, ↑ or ↓ against the session\'s; a 
   // neither: none
   expect(stepBarOf({ startedAt: T0 }, T0 + 1000)).toBe(null)
   expect(stepBarOf({ startedAt: T0, runs: [60000, 60000, 60000] }, T0 + 120000)).toBe(null)
-  // drawn: a segment a step, done lit, the one at work half lit, the rest a
+  // drawn: a segment a step, done lit, the one at work a glowing border, the rest a
   // dim track edged in the colour; STEPS_H tall (twice what it was)
   const steps = stepsSvg({ done: 2, total: 4 }, '#a78bfa')
   expect(STEPS_H).toBe(24)
   expect(steps).toContain('height="24" viewBox="0 0 480 24"')
   expect(steps.split('<path').length - 1).toBe(4)
   expect(steps.split('fill="#a78bfa"/>').length - 1).toBe(2)
-  expect(steps.split('fill="#a78bfa" fill-opacity="0.55"/>').length - 1).toBe(1)
+  expect(steps.split('fill="#a78bfa" fill-opacity="0.08" stroke="#a78bfa" stroke-width="2" filter="url(#glow-steps-').length - 1).toBe(1)
+  expect(steps).toContain('<filter id="glow-steps-')
   expect(steps.split('fill="#a78bfa" fill-opacity="0.14" stroke="#a78bfa" stroke-opacity="0.45"').length - 1).toBe(1)
   // the time: one bar 15 high, lit by its share, on its track
   expect(stepsSvg({ frac: 0.25 }, '#a78bfa')).toContain('width="119.75" height="15" rx="4" fill="#a78bfa"')
@@ -5846,6 +5976,47 @@ test('review 0.9.53, small rules: a waiting agent is at work; an answer without 
   st.agents.set('a', {})
   expect(idleAt(st, 2000)).toBe(false)
   expect(idleAt({ agents: new Map() }, 0)).toBe(true)
+})
+
+// the tick stopped at the last agent's end lost a side session started just
+// before it: never polled for, it was never seen
+test('review 0.9.53: a side session started as the last agent ends is still seen: the refresh runs on while it is watched for, polls, and tells of it', async ($, on) => {
+  const status = engine(on)
+  big(on)
+  const clock = mock.clock(on, { now: T0 })
+  const toasts: string[] = []
+  const live = new Set(['ag1'])
+  let running = false
+  let polls = 0
+  on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'ag1' }))
+  on('agent.list', () => ({ value: [...live].map(id => ({ id, description: '', type: 'x', status: 'running' })) }))
+  on('fs.read', () => ({ value: '{}' }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
+  on('tool.call', (_: unknown, e: any) => {
+    if (e.tool === SESSIONS_TOOL) { polls++; return { result: {}, text: JSON.stringify([row('s1', running)]) } }
+    return { result: {} }
+  })
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_CODE_HOST_SESSION_ID' ? 'local_main' : e.name === 'USERPROFILE' ? '/home/test' : undefined }))
+  await $.session.measure(measure(10))
+  await spawn($, 'pacing:reader')
+  await clock.advance(60000)
+  expect(polls).toBe(0)
+  // the model starts a side session, and the agent ends at once
+  await $.tool.call({ tool: 'mcp__ccd_session__start_session', title: 'Task s1', initiation: 'user_asked' } as any)
+  live.delete('ag1')
+  await $.turn.complete(turn('claude-haiku-5-5', 1, 'ag1'))
+  await clock.settle()
+  expect(toasts.at(-1)).toMatch(/^✅ reader is done with "a task" after 1m, \d+k tokens; nothing else is running\.$/)
+  // it shows as running only after a while; the refresh polls on meanwhile
+  await clock.advance(20000)
+  const early = polls
+  expect(early).toBeGreaterThan(0)
+  running = true
+  await clock.advance(20000)
+  expect(polls).toBeGreaterThan(early)
+  expect(toasts.at(-1)).toBe('▶️ side session Task s1 is running.')
+  expect(status.at(-1)).toBe('⏳ 1 Subagent running · Budget: 10% · usage: Weekly 10% Fable 40%')
 })
 
 test('review 0.9.53: a background agent that waits, on its own background work or an agent it started, stays in the line', async ($, on) => {

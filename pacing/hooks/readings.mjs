@@ -417,7 +417,7 @@ async function takeReading($, rd, { at, week, five, lastFirst = false } = {}) {
     const j = await runReading($, week, five, rd.session(), rd.spend, rd.health);
     if (j) {
       rd.setLast({ pct: pct !== null ? pct : j.all, at });
-      sayLevel($, rd.held(), j, rd.session());
+      sayLevel($, rd.held(), j, rd.session(), typeof at === 'number' ? at : Date.now(), rd.said);
       rd.hold(j);
     }
     return j;
@@ -928,21 +928,28 @@ export const levelToastText = (was, j) => levelIcon(j) + ' ' + levelPhrase(was.l
 // alone; where the session runs on the held model, the toast that
 // recommends another model says it (switchOffer's `say`).
 export const LEVEL_RANK = { 'ahead': 0, 'on pace': 1, 'over': 2, 'throttle': 3, 'stop': 4 };
-export const levelToastDue = (was, j, session = null) => {
+export const levelToastDue = (was, j, session = null, now = null, saidAt = -Infinity) => {
   if (!was || was.fromLoad || !j) return false;
   if (!(LEVEL_RANK[j.level] >= LEVEL_RANK.throttle) || !(LEVEL_RANK[j.level] > (LEVEL_RANK[was.level] ?? -1))) return false;
   // the week nearly used is said whatever else is (0.9.58): the toast that
   // recommends another model says nothing of it, and this one gave way to
   // that one on Fable held, so a session on Fable heard of neither
   if (j.level === 'stop') return true;
+  // one piece of advice in two hours (the user's word, 0.9.60): the toast
+  // that recommends another model and this one keep one gap between them
+  if (typeof now === 'number' && now - saidAt < MODEL_SAY_GAP) return false;
   // the toast that recommends another model is there for it. Where that one
   // is held back (said within MODEL_SAY_GAP, or this suggestion already
   // said), the user was told to pick the model in the menu within two
   // hours: nothing more (the user's word: not too often)
   return !((j.premiumOut || (j.premiumHeld && heldFar(j))) && j.premiumModelId && typeof session === 'string' && session.startsWith(j.premiumModelId));
 };
-function sayLevel($, was, j, session = null) {
-  if (levelToastDue(was, j, session)) $.ui.toast(levelToastText(was, j), { timeoutMs: TOAST_LONG });
+// `said` ({ at }): when the last advice toast came (MODEL_SAY_GAP); the
+// week nearly used neither waits for it nor moves it
+function sayLevel($, was, j, session = null, now = Date.now(), said = null) {
+  if (!levelToastDue(was, j, session, now, said ? said.at : -Infinity)) return;
+  $.ui.toast(levelToastText(was, j), { timeoutMs: TOAST_LONG });
+  if (said && j.level !== 'stop') said.at = now;
 }
 
 // a redraw of the band; an engine without it has nothing to redraw
@@ -2429,7 +2436,8 @@ export const register = on => {
   const sh = { held: () => reading, take: j => { hold({ ...reading, ...j }); rd.health.fails = 0; }, lineNow: now => lineNow(now) };
   // what takeReading reads and writes: whether a reading runs now, and how
   // the readings go (see FAIL_SAY)
-  const rd = { running: false, loadFlight: null, health: { fails: 0, why: '', told: false }, spend, un,
+  // (said.at: when the last advice toast came, a level or a model: MODEL_SAY_GAP)
+  const rd = { running: false, loadFlight: null, health: { fails: 0, why: '', told: false }, spend, un, said: { at: -Infinity },
     session: () => sessionModel, held: () => reading, hold: j => hold(j), setLast: v => { last = v; } };
   // the status line with the mark in front while the readings fail
   const marked = text => (text && readingsFail(rd.health) ? staleLine(text, st.max) : text);
@@ -2498,8 +2506,6 @@ export const register = on => {
   // the switch the band offers now, and every suggestion offered already
   let sw = null;
   const switchSeen = new Set();
-  // when a model was last recommended in a toast (MODEL_SAY_GAP)
-  let modelSaidAt = -Infinity;
   // the session's own subagents and side sessions now running, by id; the
   // effort each Agent call asked for, by its tool call. `st` holds what the
   // refresh (top-level tick) reads and writes: the timer, when the agents were
@@ -3330,11 +3336,12 @@ export const register = on => {
         const o = (await switchOn($)) ? switchOffer(reading, model, here.effort || await effortNow($, ss), contextTokens) : null;
         if (!o || o.say || (sw && sw.key !== o.key)) { if (sw) { sw = null; redraw($); } }
         if (o && o.say) {
-          // once per suggestion, and no two within MODEL_SAY_GAP
+          // once per suggestion, and no two advice toasts (this one or
+          // the level's) within MODEL_SAY_GAP
           const t = lastTurnAt ?? Date.now();
-          if (!switchSeen.has(o.key) && t - modelSaidAt >= MODEL_SAY_GAP) {
+          if (!switchSeen.has(o.key) && t - rd.said.at >= MODEL_SAY_GAP) {
             switchSeen.add(o.key);
-            modelSaidAt = t;
+            rd.said.at = t;
             $.ui.toast(o.icon + ' ' + o.text, { timeoutMs: TOAST_LONG });
           }
         } else if (o && !switchSeen.has(o.key)) { switchSeen.add(o.key); sw = o; redraw($); }

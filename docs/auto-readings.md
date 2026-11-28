@@ -2053,3 +2053,23 @@ two differ), and the JSON carries it for the hooks module, whose level
 toast says nothing of where work goes when a trend alone raised it. With
 0.9.56's rule for the session itself (a step down only from 20 points
 over), a week a few points over changes neither.
+
+## One piece of advice in two hours (0.9.60)
+
+The user's word: hold back the level toast as well. 0.9.56 kept the toast
+that recommends another model to one in two hours (`MODEL_SAY_GAP`), but
+the level toast ("over -> throttle") had no gap of its own, and where it
+gave way to a model recommendation that the gap held back, neither came.
+Both now keep one gap (`rd.said.at`): a level toast to "throttle" is held
+back within two hours of either toast, and sets the time when said; the
+model toast reads and sets the same time. "stop" is said at once and does
+not move the gap. The pane and the status line show the level meanwhile.
+
+The agent row's step at work is a lit border with a glow over the dim
+track (`stepsSvg`); half filled, it read as a step done (the user: "looks
+like 1/4?" at 0/4). Four tests the earlier releases lacked: an effort
+press where the session's model cannot be learned runs `/effort` alone and
+fills `/effort` where it cannot run; no "still running" toast for a list
+that emptied while the tick waited; the tick runs on while a side session
+just started is watched for; and the shared gap, driven through the
+module. The test helpers no longer throw in their toast handlers.

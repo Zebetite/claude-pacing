@@ -359,7 +359,8 @@ A level toast comes only when the level gets worse, to far over budget
 or to stop. Going just over, coming back under, and Fable held or let
 back bring no toast: the status line and the pane show them. Where the
 session runs on Fable, the toast that recommends another model says it
-instead. What goes unused at the reset shows in the pane and in
+instead. A level toast and a model recommendation keep two hours between
+them, whichever came first; only "stop" is said at once. What goes unused at the reset shows in the pane and in
 `/pacing-status` only.
 
 ### The Switch row
