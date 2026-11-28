@@ -162,8 +162,9 @@ the model menu (setup step 2). The plugin steers in three ways. It
 delegates work to subagents on the lower tiers. It writes the recommended
 model into settings.json for the terminal CLI and into the desktop app's
 built-in preset for new local sessions. And when Fable is out, or held
-far over its line, it offers to switch this session: the Switch row
-above the prompt, or without the hooks module one line from the session.
+far over its line, it recommends another model for this session: a toast
+that names the model menu, or without the hooks module one line from the
+session.
 Otherwise you switch nothing: changes of model and effort go to the
 subagents.
 
@@ -351,39 +352,43 @@ or held first, then the offer to compact, then the new-version row.
 A level toast comes only when the level gets worse, to far over budget
 or to stop. Going just over, coming back under, and Fable held or let
 back bring no toast: the status line and the pane show them. Where the
-session runs on Fable while the Switch row shows, that row says it
+session runs on Fable, the toast that recommends another model says it
 instead. What goes unused at the reset shows in the pane and in
 `/pacing-status` only.
 
 ### The Switch row
 
 The plugin moves work to subagents on the right models by itself, so you
-seldom switch anything. A row above the prompt offers a switch only when
-the session runs on Fable and Fable is out, or held 20 points or more
-over its budget line. It has **Switch** and **Not now**, in the warning
-colour, as in `🔴 Switch this session to Opus 5.5 high: Fable 5.2 is out
-until the reset.` (`⚠️` when Fable is held). A session on another
-model or effort than the reading recommends gets no row. The row goes by
-what the session's last request ran on, which the model menu can lag
-behind after a `/model`.
+seldom switch anything.
 
-Switch runs `/model`, `/effort` or both, for this session only, and only
-what differs. A toast then says what the session runs on; the model menu
-may still show the old model for a while. Where the command cannot run,
+**Another model is recommended in a toast**, never switched by a press:
+in the desktop app the model menu alone sets a session's model. It comes
+only when the session runs on Fable and Fable is out, or held 20 points
+or more over its budget line, as in `🔴 Pick Opus 5.5 high in the model
+menu: Fable 5.2 is out until the reset.` (`⚠️` when Fable is held). Each
+recommendation is said once, and no two within two hours.
+
+**Less effort is offered in a row above the prompt**, with **Switch** and
+**Not now**: when the session runs on the recommended model at more
+effort than recommended, as in `🔁 Switch to medium effort: the week is
+22 points over its budget line.` The plugin recommends a step down for
+the session itself only from 20 points over the weekly line, or when the
+week is nearly used; a week a little over changes where delegated work
+goes, not your session. Switch runs `/effort` for this session only, and
+a toast then says what the session runs on. Where the command cannot run,
 the prompt box is filled with it for you to send. The plugin remembers
-the model and effort last set by `/model` and `/effort`, pressed or
-typed, so a switch already made is not offered again. It never switches
-without your press, it offers each suggestion once, and Not now holds
-until the recommendation changes.
+the effort last set, pressed or typed, so a switch already made is not
+offered again. It never switches without your press, it offers each
+suggestion once, and Not now holds until the recommendation changes.
 
 In a session of 200 000 tokens or more, a change of model is expensive:
 each model keeps its own cache, so the next turn stores the whole session
-again at the new model's price. The row then says so, with what it costs
-of the budget (`A switch stores this session's 400k tokens again (about
-20m of the budget): compact first.`), and has **Compact, then switch**
-before Switch, so that the switch stores only the summary. Pressed while
-the session is busy, a switch or a compaction runs as soon as the session
-is free, and a toast says so. `/pacing switch off` turns the row off.
+again at the new model's price. The toast then says so, with what it
+costs of the budget (`A switch stores this session's 400k tokens again
+(about 20m of the budget): compact first.`), so that the switch stores
+only the summary. Pressed while the session is busy, a switch of effort
+or a compaction runs as soon as the session is free, and a toast says so.
+`/pacing switch off` turns both the toast and the row off.
 
 ## The role agents and delegation
 

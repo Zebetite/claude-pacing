@@ -139,14 +139,14 @@ test('the plugin description fits the library: 500 characters at most, the same 
 // The session tools refuse the calling session, and the plugin moves work to
 // subagents itself: the session suggests no switch and no less effort. Only
 // a per-model model out, or held far over its line, is said: where the hooks
-// module runs its Switch row offers it, and steps only where no module runs.
-test('a switch of this session is offered by the Switch row; steps only without the hooks module', () => {
+// module runs it tells the user itself, and steps only where no module runs.
+test('a switch of this session is told by the hooks module; steps only without it', () => {
   const r = route.replace(/\s+/g, ' '), p = skill.replace(/\s+/g, ' ');
   assert.match(r, /\*\*Over\*\*: medium work goes to subagents too; say nothing about it\. Never suggest less effort for being over the line\./);
   const over = r.slice(r.indexOf('**Over**'), r.indexOf('**Other sessions**'));
   assert.doesNotMatch(over, /set_session|new sessions default/);
   assert.match(r, /`set_session_effort`; the app asks; other sessions only\)/);
-  assert.match(p, /\*\*This session's model or effort\*\*: the plugin handles them by handing work to subagents on the right models; never suggest a switch or less effort\. Only when the per-model meter's model is out, or held 20 points or more over its line, name the fact in a few words, as above: where the hooks module runs \(a pacing status line shows\), its Switch row is the offer, so give no steps and ask nothing; without it \(as in a terminal\), the line starts "switch the session to <model> <effort>", in the model menu's words\./);
+  assert.match(p, /\*\*This session's model or effort\*\*: the plugin handles them by handing work to subagents on the right models; never suggest a switch or less effort\. Only when the per-model meter's model is out, or held 20 points or more over its line, name the fact in a few words, as above: where the hooks module runs \(a pacing status line shows\), it tells the user itself, so give no steps and ask nothing; without it \(as in a terminal\), the line starts "switch the session to <model> <effort>", in the model menu's words\./);
   assert.doesNotMatch(p, /first reply starts with one short line telling the user to switch/);
   // the report's examples name facts, never steps
   const examples = skill.slice(skill.indexOf('## 2. Report')).split('```')[1];

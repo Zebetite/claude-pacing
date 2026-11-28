@@ -53,15 +53,17 @@ describe('routing on the default ladder', () => {
     18: ['on pace', [fable, fable, opus, fable]],
     22: ['over', [fable, opus, opus, fable]],
     30: ['throttle', [opus + ', the session itself only for what Opus 5.5 medium would get wrong', opus, opus, opus]],
+    // 20 points over the line or more: the session itself belongs a tier down too
+    45: ['throttle', [opus + ', the session itself only for what Opus 5.5 medium would get wrong', opus, opus, opus]],
     96: ['stop', [sonnet, sonnet, sonnet, sonnet]],
   };
   for (const [all, [level, want]] of Object.entries(table)) {
-    test(level, () => {
+    test(level + ' at ' + all, () => {
       const out = dry(now, all).out;
       assert.equal(levelOf(out), level);
       ['judgment', 'medium', 'routine', 'trivial'].forEach((cls, i) => assert.equal(routeOf(out, cls), want[i], cls));
       assert.match(out, /^ {2}bulky {4}-> tier 3 Sonnet 5.5 medium \(subagent\) at any level/m);
-      assert.match(out, new RegExp('^next session: ' + (level === 'throttle' || level === 'stop' ? 'Opus 5.5 medium' : 'Fable 5.2 high') + '$', 'm'));
+      assert.match(out, new RegExp('^next session: ' + (level === 'stop' || all - 20 >= 20 ? 'Opus 5.5 medium' : 'Fable 5.2 high') + '$', 'm'));
     });
   }
 });
@@ -127,7 +129,7 @@ describe('the premium meter', () => {
     assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
     assert.equal(routeOf(out, 'medium'), 'tier 1 Opus 5.5 high (the session)');
     assert.match(sheetRows(out).join('\n'), /^- +Fable 5.2 high +out until the reset: its meter is at 100 %$/m);
-    assert.match(out, /^do: Fable 5\.2 is out until the reset: this session belongs on Opus 5\.5 high now; the Switch row offers it \(without the hooks module: model menu Opus 5\.5, effort high\)\. /m);
+    assert.match(out, /^do: Fable 5\.2 is out until the reset: this session belongs on Opus 5\.5 high now; a toast tells the user \(without the hooks module: model menu Opus 5\.5, effort high\)\. /m);
     assert.match(out, /^next session: Opus 5.5 high$/m);
   });
   test('the old --fable flag still reads the meter', () => {
@@ -277,20 +279,20 @@ describe('a reading that is not dry', () => {
       // a desktop app preset to be updated
       const preset = { byAccount: { a: { builtIns: { local: { settings: { modelId: 'claude-sonnet-5-5', effort: 'low' } } } } } };
       s.write('../../AppData/Local/Claude-Data/acct/ccd-session-presets.json', JSON.stringify(preset));
-      const r = s.budget(['--all', '30', '--reset', RESET, '--now', '2026-11-13T12:00:00Z']);
+      const r = s.budget(['--all', '45', '--reset', RESET, '--now', '2026-11-13T12:00:00Z']);
       assert.equal(r.code, 0, r.out);
       const log = s.read('log.jsonl').trim().split('\n').map(l => JSON.parse(l));
       assert.equal(log.length, 1);
       assert.equal(log[0].level, 'throttle');
       const state = JSON.parse(s.read('state.json'));
       assert.equal(state.next.label, 'Opus 5.5');
-      assert.equal(state.delta, 10);
+      assert.equal(state.delta, 25);
       const settings = JSON.parse(s.read('../settings.json'));
       assert.deepEqual([settings.model, settings.effortLevel], ['opus', 'medium']);
       const p = JSON.parse(s.read('../../AppData/Local/Claude-Data/acct/ccd-session-presets.json'));
       assert.deepEqual(p.byAccount.a.builtIns.local.settings, { modelId: 'claude-opus-5-5', effort: 'medium' });
       // `log` lists it
-      assert.match(s.budget(['log']).out, /all {4}30 % {2}line {4}20 % {2}throttle/);
+      assert.match(s.budget(['log']).out, /all {4}45 % {2}line {4}20 % {2}throttle/);
     } finally { s.cleanup(); }
   });
   test('next off leaves settings.json alone', () => {
@@ -314,17 +316,17 @@ describe('a reading that is not dry', () => {
     try {
       // a folder in the file's place: every write of it fails
       fs.mkdirSync(s.file('state.json'), { recursive: true });
-      const r = s.budget(['--all', '30', '--reset', RESET, '--now', '2026-11-13T12:00:00Z']);
+      const r = s.budget(['--all', '45', '--reset', RESET, '--now', '2026-11-13T12:00:00Z']);
       assert.equal(r.code, 0, r.out + r.err);
       assert.equal(r.err, '');
       assert.match(r.out, /^settings\.json: the terminal CLI now defaults to Opus 5\.5 medium/m);
       assert.deepEqual([JSON.parse(s.read('../settings.json')).model, s.read('log.jsonl').trim().split('\n').length], ['opus', 1]);
-      const h = s.budget(['--all', '32', '--reset', RESET, '--now', '2026-11-13T12:10:00Z', '--source', 'hook']);
+      const h = s.budget(['--all', '47', '--reset', RESET, '--now', '2026-11-13T12:10:00Z', '--source', 'hook']);
       assert.equal(h.code, 0, h.out + h.err);
       const j = JSON.parse(h.out.trim());
-      assert.deepEqual([j.all, j.level, j.logged], [32, 'throttle', true]);
+      assert.deepEqual([j.all, j.level, j.logged], [47, 'throttle', true]);
       assert.equal(s.read('log.jsonl').trim().split('\n').length, 2);
-      assert.equal(JSON.parse(s.read('line.json')).all, 32);
+      assert.equal(JSON.parse(s.read('line.json')).all, 47);
     } finally { s.cleanup(); }
   });
   test('a reset that has passed, or lies more than 7 days ahead, is refused: one line, and nothing is logged or set', () => {
@@ -596,7 +598,7 @@ describe('the per-model meter, paced on the same line', () => {
     assert.equal(premLine(out), 'Fable 5.2 used 30 %, delta +10 -> throttle: the session moves off it');
     assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
     assert.match(sheetRows(out).join('\n'), /^- +Fable 5.2 high +kept for judgment: one contained hard task at a time, as a subagent$/m);
-    assert.match(out, /^do: Fable 5\.2's meter is at throttle: this session belongs on Opus 5\.5 high now, and Fable 5\.2 is kept for judgment work; the Switch row offers it \(without the hooks module: model menu Opus 5\.5, effort high\)\. /m);
+    assert.match(out, /^do: Fable 5\.2's meter is at throttle: this session belongs on Opus 5\.5 high now, and Fable 5\.2 is kept for judgment work; a toast tells the user \(without the hooks module: model menu Opus 5\.5, effort high\)\. /m);
     assert.match(out, /^upward: Fable 5\.2 is kept for judgment work: one contained hard task with a clear deliverable may go to a Fable 5\.2 high subagent/m);
     assert.match(out, /^next session: Opus 5.5 high$/m);
     assert.equal(effort(out), null);

@@ -499,16 +499,17 @@ if (!ladder.length) {
   }
   const t2 = pick(2);
   // Which model or effort the session belongs on is said as a fact. Where
-  // the hooks module runs, its Switch row above the prompt is the one offer
-  // of the change: the session asks nothing and gives no steps. The steps
+  // the hooks module runs, it tells the user: another model in a toast that
+  // names the model menu, less effort in its Switch row. The session asks
+  // nothing and gives no steps. The steps
   // (the model menu's words) are for a session without that module, and are
   // left out of an automatic reading, which only the module reads.
-  const offered = t => '; the Switch row offers it' + (auto ? '' : ' (without the hooks module: model menu ' + t.label + ', effort ' + t.effort + ')');
+  const offered = t => '; a toast tells the user' + (auto ? '' : ' (without the hooks module: model menu ' + t.label + ', effort ' + t.effort + ')');
   const notes = {
     'ahead': 'the session\'s model does nearly everything',
     'on pace': 'the default split',
     'over': 'medium tasks leave the session\'s model too',
-    'throttle': 'no manual change now: the session dispatches everything to ' + name(t2) + ' subagents and does itself only what they would get wrong. The next session belongs on ' + name(t2) + offered(t2),
+    'throttle': 'no manual change now: the session dispatches everything to ' + name(t2) + ' subagents and does itself only what they would get wrong. The next session belongs on ' + name(sessionTier) + offered(sessionTier),
     'stop': extraOn ? 'the week is nearly used; from 100 % the work is charged to extra usage, so go on only with the user\'s word' : 'wrap up, the week is nearly used',
   };
   const switchNow = premOut ? premLabel + ' is out until the reset: this session belongs on ' + name(pick(1)) + ' now' + offered(pick(1)) + '. '

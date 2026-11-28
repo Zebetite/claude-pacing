@@ -118,9 +118,9 @@ const auto = s.source === 'hook' ? ', automatic' : '';
 // one. An hour old or more, it is said with its age, and before its first big
 // task the session asks for `usage`: the hooks module's own full readings
 // have usually renewed it by then, and only where none came is it measured.
-// Where the hooks module runs, its Switch row above the prompt is the one
-// place a change of this session's model or effort is offered, so neither
-// the user nor the session is given steps for it. It runs here when the last
+// Where the hooks module runs, it tells the user of a change of this
+// session's model (a toast that names the model menu) or effort (its Switch
+// row), so neither the user nor the session is given steps for it. It runs here when the last
 // reading, or any reading of the last 24 h, is one it took.
 const moduleRuns = s.source === 'hook' || recentHookReading() !== null;
 // The user is asked to switch only when the per-model meter's model is out
@@ -142,7 +142,7 @@ const context = stale
       + (!mustSwitch
         ? '. Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself (pacing:route).'
         : moduleRuns
-          ? '. ' + premLabel + ' is out until the reset: the Switch row above the prompt offers ' + next + '; do not give steps.'
+          ? '. ' + premLabel + ' is out until the reset: a toast tells the user to pick ' + next + '; do not give steps.'
           : '. ' + premLabel + ' is out until the reset: if you run on it, your first reply starts with one line telling the user to switch the model menu to ' + menu + ' (only the user can).')
       : none + '; your first reply starts with one line telling the user so.')
     + (carriedOld ? ' The weekly meter\'s figure is fresh, but ' + carried + ': before the first big task run the `pacing` skill with `usage` (it takes a reading only where no newer one came: no hooks module, as in a terminal).'

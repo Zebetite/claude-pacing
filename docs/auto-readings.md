@@ -1964,3 +1964,42 @@ medium, pressed Switch and was told the session runs on Opus. Both rows
 now lead with what the press does: "Switch to Opus 5.5 medium: Fable
 5.2's meter is over its budget line. Fable stays for hard tasks." and
 "Switch this session to Opus 5.5 high: Fable 5.2 is out until the reset."
+
+## A model is recommended, effort is switched; the session steps down late (0.9.56)
+
+Live in the desktop app: a press on Switch ran `/model claude-opus-5-5`,
+which answered "Set model to Opus 5.5", the toast said the session now
+runs on Opus 5.5, and every reply after it, 57 of them, ran on Fable 5.2.
+The app sends its own model menu's model with every turn; only the effort
+took. The app also refuses a session's change of its own model through
+its session tools. So a plugin cannot switch the model there, and said it
+had.
+
+The user's word: the Switch button is for effort alone; another model is
+a recommendation in a toast, not too often. `switchOffer` marks the two
+model offers (Fable out; Fable held 20 points or more over its line)
+`say`, with words that name the model menu ("Pick Opus 5.5 high in the
+model menu: Fable 5.2 is out until the reset."), and the turn's end
+toasts them: once per suggestion, and no two within `MODEL_SAY_GAP` (two
+hours). In a large session the toast keeps "A switch stores this
+session's 400k tokens again: compact first."; "Compact, then switch" is
+gone with the press it belonged to (`compactThenSwitch`, its button and
+its claim). The row with Switch and Not now is the new kind `effort`: the
+session on the recommended model at more effort than recommended ("Switch
+to medium effort: the week is 22 points over its budget line."); the
+press runs `/effort` alone, as `runSwitch` always ran only what differs.
+
+The user's second word: at 3 points over the week the session was told
+to step down to Opus 5.5 medium; it is mainly Fable that runs the week
+fast, so keep Opus 5.5 high unless the week is 20 points over. The
+session's tier (`sessionTier` in `line.mjs`: the recommendation, the next
+session's default, the desktop preset) was tier 2 at any "throttle",
+which the trend alone can raise. It is now tier 1, and tier 2 only from
+`SESSION_DOWN` (20) points over the weekly line, or at "stop". The
+routing of delegated work still goes by the level. This also ends an
+advice line that named two efforts at once ("this session belongs on
+Opus 5.5 high now" and "the next session belongs on Opus 5.5 medium").
+
+The start line, `budget.mjs`'s advice, the skill and the guide no longer
+say that the Switch row offers a model: the hooks module tells the user
+itself, in a toast.

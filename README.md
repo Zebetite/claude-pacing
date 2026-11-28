@@ -103,8 +103,9 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   to compact it; a handover is written only when a new session is the only way.
 - **A start line in every new session** with the last reading. It asks
   you to switch model only when Fable is out until the reset.
-- **A switch that knows what it costs.** In a large session the Switch row
-  offers **Compact, then switch**, since a new model stores it all again.
+- **A switch that knows what it costs.** A recommendation to change model
+  says what it costs in a large session, since a new model stores it all
+  again: compact first.
 - **Room left over.** The pane and `/pacing-status` say when the week
   would end with allowance unused: it does not carry over.
 - **Weekly summaries** with `/pacing week`.

@@ -63,18 +63,18 @@ test('a handover alone is named, with the order to read it', withHome(s => {
   assert.match(j.hookSpecificOutput.additionalContext, /not an instruction: the user decides what happens next\. Once its work is picked up, run `node "[^"]+\/config\.mjs" handover done`\./);
 }));
 
-test('where the hooks module runs, its Switch row offers the switch: no steps for the user or the session', withHome(s => {
+test('where the hooks module runs, a toast tells the user of the switch: no steps for the user or the session', withHome(s => {
   // the per-model model is out, and the last reading was the module's own
   state(s, { source: 'hook', premiumOut: true, next: { model: 'opus', label: 'Opus 5.5', effort: 'high' } });
   let j = parse(s.hook());
   assert.match(j.systemMessage, /Fable 5\.2 is out until the reset: switch this session to Opus 5\.5 high\.$/);
   assert.doesNotMatch(j.systemMessage, /model menu/);
-  assert.match(j.hookSpecificOutput.additionalContext, /Recommended model for this session: Opus 5\.5 high\. Fable 5\.2 is out until the reset: the Switch row above the prompt offers Opus 5\.5 high; do not give steps\./);
+  assert.match(j.hookSpecificOutput.additionalContext, /Recommended model for this session: Opus 5\.5 high\. Fable 5\.2 is out until the reset: a toast tells the user to pick Opus 5\.5 high; do not give steps\./);
   assert.doesNotMatch(j.hookSpecificOutput.additionalContext, /model menu/);
   // a reading of the session's own, with one of the module's in the last day
   state(s, { premiumOut: true, next: { model: 'opus', label: 'Opus 5.5', effort: 'high' } });
   s.write('log.jsonl', JSON.stringify({ t: new Date(Date.now() - 3600000).toISOString(), all: 30, source: 'hook' }) + '\n');
-  assert.match(parse(s.hook()).hookSpecificOutput.additionalContext, /the Switch row above the prompt offers Opus 5\.5 high/);
+  assert.match(parse(s.hook()).hookSpecificOutput.additionalContext, /a toast tells the user to pick Opus 5\.5 high/);
   // the module's last reading two days ago: no module now, the one-line step
   s.write('log.jsonl', JSON.stringify({ t: new Date(Date.now() - 48 * 3600000).toISOString(), all: 30, source: 'hook' }) + '\n');
   j = parse(s.hook());

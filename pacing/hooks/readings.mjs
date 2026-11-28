@@ -912,8 +912,8 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
 export const levelStepText = j => {
   const rec = j.recommend ? j.recommend.label + ' ' + j.recommend.effort : null;
   const prem = j.premiumLabel || 'The per-model meter\'s model';
-  if (j.premiumOut) return prem + ' is out until the reset' + (rec ? '; the Switch row offers ' + rec : '') + '.';
-  if (j.premiumHeld) return prem + ' is kept for hard tasks' + (rec ? '; the Switch row offers ' + rec : '') + '.';
+  if (j.premiumOut) return prem + ' is out until the reset' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
+  if (j.premiumHeld) return prem + ' is kept for hard tasks' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   if (j.level === 'throttle') { const t2 = j.tierNames && j.tierNames[2]; return 'Most work goes to ' + (t2 ? t2 + ' ' : '') + 'subagents.'; }
   if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'The week is nearly used; past 100% it is charged to extra usage.' : 'Wrap up: the week is nearly used.';
   return '';
@@ -923,12 +923,13 @@ export const levelToastText = (was, j) => levelIcon(j) + ' ' + levelPhrase(was.l
 // Only a level that got worse and calls for something is a toast (the user's
 // word: fewer messages): far over the line, or the week nearly used. A little
 // over, a level that got better, and Fable held or let back show in the pane
-// alone; where the session runs on the held model, the Switch row says it.
+// alone; where the session runs on the held model, the toast that
+// recommends another model says it (switchOffer's `say`).
 export const LEVEL_RANK = { 'ahead': 0, 'on pace': 1, 'over': 2, 'throttle': 3, 'stop': 4 };
 export const levelToastDue = (was, j, session = null) => {
   if (!was || was.fromLoad || !j) return false;
   if (!(LEVEL_RANK[j.level] >= LEVEL_RANK.throttle) || !(LEVEL_RANK[j.level] > (LEVEL_RANK[was.level] ?? -1))) return false;
-  // the Switch row is there for it
+  // the toast that recommends another model is there for it
   return !((j.premiumOut || (j.premiumHeld && heldFar(j))) && j.premiumModelId && typeof session === 'string' && session.startsWith(j.premiumModelId));
 };
 function sayLevel($, was, j, session = null) {
@@ -1753,15 +1754,15 @@ export const measureWhy = out => { const m = /^measure: (.*)$/m.exec(String(out 
 // the bars and the tier sheet (every line before "day N of M") in a code
 // block, and under it what to do now where that is the point: over the
 // budget line or worse, or a model the session should leave. The module
-// shows this, so its Switch row is there: the steps for a session without
-// the module are left out.
+// shows this, and tells the user of a switch itself: the steps for a
+// session without the module are left out.
 export const usageText = out => {
   const lines = String(out || '').replace(/\r/g, '').split('\n');
   const end = lines.findIndex(l => /^day \d+ of \d+/.test(l));
   const block = (end < 0 ? lines : lines.slice(0, end)).join('\n').trim();
   const level = (lines.find(l => /^(Weekly|All models) used /.test(l)) || '').split(' -> ')[1] || '';
   const now = (lines.find(l => l.startsWith('do: ')) || '').slice(4).replace(/ \(without the hooks module: [^)]*\)/g, '');
-  return '```\n' + block + '\n```' + (now && (/^(over|throttle|stop)/.test(level) || now.includes('Switch row')) ? '\nNow: ' + now : '');
+  return '```\n' + block + '\n```' + (now && (/^(over|throttle|stop)/.test(level) || now.includes('a toast tells the user')) ? '\nNow: ' + now : '');
 };
 
 // ---- an offer to switch the session's model or effort ----
@@ -1786,14 +1787,16 @@ const sameModel = (cur, id) => typeof cur === 'string' && typeof id === 'string'
 // price (400K tokens to Opus 5.5: $2, a third of a point of the week), where
 // staying reads it at a small fraction of that. So from SWITCH_LARGE tokens
 // (`ctx`, the session's size at the last measure) an offer that changes the
-// model says so, with what it costs in the status line's unit, and the row
-// gains "Compact, then switch": the compaction first, so the switch stores
-// the summary. Not where the model is out (compacting runs on it).
+// model says so, with what it costs in the status line's unit, and to
+// compact first, so the switch stores the summary. Not where the model is
+// out (compacting runs on it).
 export const SWITCH_LARGE = 200000;
 // A held per-model meter is a row only when it is far over its line, by
 // HELD_SWITCH_AT points or more (the user's word: a button to switch from
 // Fable when much over, 20+); short of that the subagents take the work.
 export const HELD_SWITCH_AT = 20;
+// no two toasts that recommend a model within this long
+export const MODEL_SAY_GAP = 2 * 60 * 60 * 1000;
 export const heldFar = j => typeof j.premium === 'number' && typeof j.line === 'number' && j.premium - j.line >= HELD_SWITCH_AT;
 export const switchOffer = (j, curModel, curEffort, ctx = null) => {
   if (!j || typeof curModel !== 'string' || !curModel) return null;
@@ -1805,19 +1808,35 @@ export const switchOffer = (j, curModel, curEffort, ctx = null) => {
     const price = j.prices && Array.isArray(j.prices[t.model]) ? j.prices[t.model][3] : 0;
     const cost = large ? costText(j, ctx * price / 1e6) : '';
     return { kind, from: curModel, model: t.model, label: t.label, effort: t.effort, urgent: kind === 'out' || kind === 'held', compactFirst: large,
+      // said in a toast, not offered in a row (see below)
+      say: kind === 'out' || kind === 'held',
       text: text + (large ? ' A switch stores this session\'s ' + kTok(ctx) + ' tokens again' + (cost ? ' (about ' + cost + ' of the budget)' : '') + ': compact first.' : ''),
       icon: kind === 'out' ? ICON.stop : kind === 'held' ? ICON.worse : ICON.switched, key: kind + ':' + t.model + ':' + t.effort };
   };
+  // Another model is recommended in a toast, never offered as a press (the
+  // user's word, 0.9.56). Live in the desktop app a press ran /model, which
+  // answered "Set model to Opus 5.5", the toast said the session runs on
+  // it, and all 57 replies after it ran on Fable: the app sends its own
+  // menu's model with every turn, and only the effort took. So the words
+  // name the model menu, and `say` marks the offer as a toast. The target
+  // leads (0.9.55: a row that began "Fable 5.2's meter…" read as an offer
+  // of Fable).
   if (rec && onPrem && !sameModel(rec.model, prem) && j.premiumOut)
-    return make('out', rec, 'Switch this session to ' + rec.label + ' ' + rec.effort + ': ' + name + ' is out until the reset.');
+    return make('out', rec, 'Pick ' + rec.label + ' ' + rec.effort + ' in the model menu: ' + name + ' is out until the reset.');
   if (rec && onPrem && !sameModel(rec.model, prem) && j.premiumHeld && heldFar(j))
-    // (the target leads, the user's word, 0.9.55: a row that began "Fable
-    // 5.2's meter…" and ended "Fable stays…" read as an offer of Fable)
-    return make('held', rec, 'Switch to ' + rec.label + ' ' + rec.effort + ': ' + name + '\'s meter is over its budget line. ' + name.split(' ')[0] + ' stays for hard tasks.');
+    return make('held', rec, 'Pick ' + rec.label + ' ' + rec.effort + ' in the model menu: ' + name + '\'s meter is over its budget line. ' + name.split(' ')[0] + ' stays for hard tasks.');
+  // The row with its Switch is for effort alone, which a press does set:
+  // the session on the recommended model at more effort than recommended
+  // (budget.mjs recommends a step down only from SESSION_DOWN points over
+  // the weekly line). Less effort than recommended is left alone.
+  if (rec && sameModel(curModel, rec.model) && EFFORT_ORDER.includes(curEffort) && EFFORT_ORDER.includes(rec.effort)
+    && EFFORT_ORDER.indexOf(curEffort) > EFFORT_ORDER.indexOf(rec.effort)) {
+    const over = typeof j.all === 'number' && typeof j.line === 'number' ? Math.round(j.all - j.line) : null;
+    return make('effort', rec, 'Switch to ' + rec.effort + ' effort: ' + (over !== null && over > 0 ? 'the week is ' + over + ' points over its budget line.' : 'the reading recommends it.'));
+  }
   // Nothing else: the plugin changes models and effort by itself, through
   // the subagents it starts (the user's word: the user switches only
-  // sometimes). A session on another model or effort than recommended is
-  // left alone; only a model it cannot go on with is a row.
+  // sometimes).
   return null;
 };
 // After a press. `was`: the model before it; where the model changed, the
@@ -2300,10 +2319,13 @@ async function runSwitch($, pr, target) {
     was = target.from || ss.model || (await $.session.model());
     // only the part that differs from what the session runs on (here);
     // with neither known to differ, /model all the same
-    const modelSame = sameModel(here.model, target.model);
+    // (an effort row is on the recommended model by what made it a row:
+    // its press runs no /model, known or not)
+    const effortOnly = target.kind === 'effort';
+    const modelSame = effortOnly || sameModel(here.model, target.model);
     // here is empty after a reload; the stored effort (ss) stands then
     const effortSame = !target.effort || (here.effort || ss.effort) === target.effort;
-    if (!modelSame || effortSame) {
+    if (!effortOnly && (!modelSame || effortSame)) {
       modelRan = await $.command.run({ command: 'model', args: target.model });
       if (commandFailed(modelRan)) throw new Error('refused');
     }
@@ -2318,6 +2340,11 @@ async function runSwitch($, pr, target) {
   waited();
   if (!ran) {
     // the command as text in the box, for the user to send
+    if (target.kind === 'effort') {
+      try { await $.prompt.fill({ text: '/effort ' + target.effort, mode: 'replace' }); } catch { /* the menu alone */ }
+      $.ui.toast(ICON.switched + ' press Enter to switch to ' + target.effort + ' effort.', { timeoutMs: TOAST_LONG });
+      return;
+    }
     try { await $.prompt.fill({ text: '/model ' + target.model, mode: 'replace' }); } catch { /* the menu alone */ }
     $.ui.toast(ICON.switched + ' press Enter to switch to ' + target.label + (target.effort ? '; then set effort ' + target.effort + ' in the model menu' : '') + '.', { timeoutMs: TOAST_LONG });
     return;
@@ -2340,29 +2367,6 @@ async function runSwitch($, pr, target) {
     });
   } catch { tell(nowModel); }
 }
-// "Compact, then switch", in a large session (switchOffer): the compaction
-// as the Compact now button runs it, then the switch; a compaction that did
-// not start leaves the session as it is
-// `pr.compacting` is set by the press (one compaction at a time, as Compact
-// now: the pane's Compact pressed meanwhile queued a second /compact) and
-// cleared here once the compaction has ended, before the switch.
-async function compactThenSwitch($, pr, target) {
-  try {
-    try {
-      const r = await $.session.compact({ instructions: COMPACT_INSTRUCTIONS });
-      // skipped (another plugin's hook answered): said, and no switch, as
-      // Compact now does; typed instead, the switch could run on the session
-      // as it was (0.9.53)
-      if (r && r.skip) { $.ui.toast(ICON.failed + ' the compaction did not run: ' + r.skip + '. Not switched.', { timeoutMs: TOAST_LONG }); return; }
-      pr.compacted((r && r.tokensAfter) || null);
-    } catch (err) {
-      if (!(await compactTyped($, pr, err))) return;
-      pr.compacted(null);
-    }
-  } finally { pr.compacting = false; redraw($); }
-  await runSwitch($, pr, target);
-}
-
 /** @type {import('claude-code').Register} */
 export const register = on => {
   // this module's memory, for this session; a reload starts it over, and
@@ -2455,7 +2459,7 @@ export const register = on => {
   // what a press's work reads and writes (see "what the band's buttons do");
   // `waited` calls off the toast that a queued /compact waits, set while one
   // is queued; `compacting`: a compaction the band's or the pane's button
-  // asked for is under way (claimCompact; compactNow and compactThenSwitch clear it)
+  // asked for is under way (claimCompact; compactNow clears it)
   const pr = { ss, here, waited: null, compacting: false,
     compacted: v => { offer = null; offered = {}; if (typeof v === 'number') { contextTokens = v; ctxNow = contextAt(ctxNow, v); } } };
   // Claude Code's auto-compact window (see "Claude Code's auto-compact
@@ -2470,6 +2474,8 @@ export const register = on => {
   // the switch the band offers now, and every suggestion offered already
   let sw = null;
   const switchSeen = new Set();
+  // when a model was last recommended in a toast (MODEL_SAY_GAP)
+  let modelSaidAt = -Infinity;
   // the session's own subagents and side sessions now running, by id; the
   // effort each Agent call asked for, by its tool call. `st` holds what the
   // refresh (top-level tick) reads and writes: the timer, when the agents were
@@ -2662,10 +2668,10 @@ export const register = on => {
   // the band above the prompt: the suggest, urge and now offers, and under
   // them a row for background agents still at work. Hidden while a turn
   // runs, under a survey, and over a subagent's transcript.
-  // One action row at a time, by urgency: a switch away from a model that is
-  // out or held, then the offer to compact, then a calm switch (another
-  // model, or one step less effort), then the new-version row (see "a new
-  // version"). The background agents' row goes under it.
+  // One action row at a time, by urgency: the offer to compact, then the
+  // switch row (less effort; another model is a toast, see switchOffer),
+  // then the new-version row (see "a new version"). The background agents'
+  // row goes under it.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const p = e.props || {};
     const background = runningAgents().filter(a => a.background);
@@ -2681,9 +2687,7 @@ export const register = on => {
       const target = sw;
       const switchRow = Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: [
         Text(target.urgent ? { color: 'warning', children: target.icon + ' ' + target.text } : { dimColor: true, children: target.icon + ' ' + target.text }),
-        ...(target.compactFirst ? [Button({ key: 'pacing-compact-switch', label: 'Compact, then switch', variant: target.urgent ? 'primary' : 'secondary',
-          onPress: () => { if (!claimCompact()) return; switchAnswered(); redraw($); later($, () => compactThenSwitch($, pr, target)); } })] : []),
-        Button({ key: 'pacing-switch', label: 'Switch', variant: target.urgent && !target.compactFirst ? 'primary' : 'secondary',
+        Button({ key: 'pacing-switch', label: 'Switch', variant: 'secondary',
           onPress: () => { switchAnswered(); redraw($); later($, () => runSwitch($, pr, target)); } }),
         Button({ key: 'pacing-switch-not-now', label: 'Not now', role: 'dismiss', dimColor: true, onPress: () => { switchAnswered(); redraw($); } }),
       ] });
@@ -2740,10 +2744,8 @@ export const register = on => {
       forget();
       // as at a compaction seen at a measure (0.9.53): the pause timers
       // held the old size and raised "this session is 450k tokens" an hour
-      // after "Compact, then switch", and a switch that said "compact
-      // first" came up at the old size once the compact offer was gone
+      // after it
       clearTimers();
-      if (sw && sw.compactFirst) { switchSeen.delete(sw.key); sw = null; }
       contextTokens = r.tokensAfter || null;
       // the pane's bar at the new size at once, not at the turn's end
       // The breakdown read here may still be the old conversation's: a hook
@@ -3302,8 +3304,16 @@ export const register = on => {
         let model = here.model || modelNow();
         if (!model) { try { model = await $.session.model(); } catch { /* not known */ } }
         const o = (await switchOn($)) ? switchOffer(reading, model, here.effort || await effortNow($, ss), contextTokens) : null;
-        if (!o || (sw && sw.key !== o.key)) { if (sw) { sw = null; redraw($); } }
-        if (o && !switchSeen.has(o.key)) { switchSeen.add(o.key); sw = o; redraw($); }
+        if (!o || o.say || (sw && sw.key !== o.key)) { if (sw) { sw = null; redraw($); } }
+        if (o && o.say) {
+          // once per suggestion, and no two within MODEL_SAY_GAP
+          const t = lastTurnAt ?? Date.now();
+          if (!switchSeen.has(o.key) && t - modelSaidAt >= MODEL_SAY_GAP) {
+            switchSeen.add(o.key);
+            modelSaidAt = t;
+            $.ui.toast(o.icon + ' ' + o.text, { timeoutMs: TOAST_LONG });
+          }
+        } else if (o && !switchSeen.has(o.key)) { switchSeen.add(o.key); sw = o; redraw($); }
       } catch { /* an engine without the band: the start line says it */ }
     }
     // A large session is offered a compaction in the band, once per level
@@ -3369,9 +3379,6 @@ export const register = on => {
       if (compacted) {
         forget();
         clearTimers();
-        // a switch that said "compact first" is offered again at the turn's
-        // end, at the new size
-        if (sw && sw.compactFirst) { switchSeen.delete(sw.key); sw = null; }
       }
       ctxNow = contextAt(ctxNow, contextTokens, e.context.window);
       if (compacted || shown !== Math.round(contextTokens / 1000)) redraw($);

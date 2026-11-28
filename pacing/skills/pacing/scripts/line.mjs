@@ -85,6 +85,8 @@ export const lineOf = ({ reset, now, lastDayWeight }) => {
 // ---- levels ----
 export const LEVELS = ['ahead', 'on pace', 'over', 'throttle'];
 // a meter's level by its distance to the line alone
+// from this many points over the weekly line a session belongs on tier 2
+export const SESSION_DOWN = 20;
 export const paced = delta => (delta > 5 ? 'throttle' : delta > 0 ? 'over' : delta >= -5 ? 'on pace' : 'ahead');
 // the weekly meter's: at 95 % the week is nearly used, wherever the line is
 export const levelOf = (used, budget) => (used >= 95 ? 'stop' : paced(used - budget));
@@ -255,8 +257,13 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
     : !verifierTier ? 'test runs, builds, checks' : 'checks to judge against the task';
   const route = ROUTES[level];
   const pick = r => { const i = r === 'L' ? ladder.length : Math.min(r, ladder.length); return ladder[i - 1]; };
-  // the model a session should run on at this level
-  const sessionTier = !ladder.length ? null : level === 'throttle' || level === 'stop' ? pick(2) : pick(1);
+  // The model a session should run on: tier 1, and tier 2 only once the
+  // weekly meter itself is SESSION_DOWN points over its line, or the week is
+  // nearly used. Not at "throttle" as such (the user's word, 0.9.56: the
+  // week was 3 points over, raised to throttle by its trend while the
+  // per-model meter was what ran fast, and the session was sent a step
+  // down). The routing of delegated work still goes by the level.
+  const sessionTier = !ladder.length ? null : level === 'stop' || delta >= SESSION_DOWN ? pick(2) : pick(1);
   const unused = trend && !trend.short && level === 'ahead' && 100 - trend.projected >= UNUSED_MIN ? Math.round(100 - trend.projected) : null;
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,

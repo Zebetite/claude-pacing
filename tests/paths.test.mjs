@@ -14,7 +14,7 @@ import { installOf, readJsonl, isReading } from '../pacing/skills/pacing/scripts
 
 const NOW = '2026-11-13T12:00:00.000Z';
 // 30 % against a line of 20 %: throttle, so new sessions belong on Opus 5.5 medium
-const READING = ['--all', '30', '--reset', RESET, '--now', NOW];
+const READING = ['--all', '45', '--reset', RESET, '--now', NOW];
 const withHome = fn => () => { const s = sandbox(); try { fn(s); } finally { s.cleanup(); } };
 const doctorLine = (s, name, opts, now = NOW) => {
   const l = s.run('doctor.mjs', ['--now', now], opts).lines.find(x => x.slice(6, 16).trim() === name);
@@ -37,15 +37,15 @@ describe('CLAUDE_CONFIG_DIR: Claude Code\'s folder somewhere else', () => {
     assert.ok(fs.existsSync(data('config.json')));
     const r = s.budget(READING, there);
     assert.equal(r.code, 0, r.out + r.err);
-    assert.equal(JSON.parse(fs.readFileSync(data('state.json'), 'utf8')).all, 30);
+    assert.equal(JSON.parse(fs.readFileSync(data('state.json'), 'utf8')).all, 45);
     assert.equal(fs.readFileSync(data('log.jsonl'), 'utf8').trim().split('\n').length, 1);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')), { model: 'opus', effortLevel: 'medium' });
     // the rate's first estimate, made at that reading: the million input
-    // tokens of the transcript there, over its 30 points
-    const j = JSON.parse(s.budget(['--all', '31', '--reset', RESET, '--now', '2026-11-13T12:10:00.000Z', '--source', 'hook'], there).out.trim());
-    assert.deepEqual([j.rateFrom, j.usdPerPoint], ['estimate', Math.round(MODELS.opus.price[0] / 30 * 1e4) / 1e4]);
+    // tokens of the transcript there, over its 45 points
+    const j = JSON.parse(s.budget(['--all', '46', '--reset', RESET, '--now', '2026-11-13T12:10:00.000Z', '--source', 'hook'], there).out.trim());
+    assert.deepEqual([j.rateFrom, j.usdPerPoint], ['estimate', Math.round(MODELS.opus.price[0] / 45 * 1e4) / 1e4]);
     // the other scripts read the same folder
-    assert.match(JSON.parse(s.hook(there).out).systemMessage, /weekly meter 31 % used/);
+    assert.match(JSON.parse(s.hook(there).out).systemMessage, /weekly meter 46 % used/);
     assert.equal(doctorLine(s, 'reading', there, '2026-11-13T12:20:00.000Z'), 'ok: the last is 10 min old, automatic');
     assert.equal(doctorLine(s, 'folders', there), 'ok: the data folder and the notes folder take writes');
     assert.equal(JSON.parse(s.run('saved.mjs', ['--json', '--now', NOW], there).out).week.known, true);

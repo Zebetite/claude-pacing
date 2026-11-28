@@ -244,8 +244,8 @@ describe('the routing', () => {
     const routes = d => { const p = run(d === 'stop' ? 96 : L + d); return ['judgment', 'medium', 'routine', 'trivial'].map(c => tierOf(p, c)).join(''); };
     assert.deepEqual([routes(-10), routes(-3), routes(3), routes(10), routes('stop')], ['1111', '1121', '1221', '2222', '3333']);
     assert.deepEqual(names(run(L).ladder), ['fable high', 'opus medium', 'sonnet medium']);
-    // a session runs on tier 1, and on tier 2 from throttle
-    assert.deepEqual([run(L - 10).sessionTier.model, run(L + 10).sessionTier.model, run(96).sessionTier.model], ['fable', 'opus', 'opus']);
+    // a session runs on tier 1, and on tier 2 only from SESSION_DOWN (20) points over the weekly line, or at stop
+    assert.deepEqual([run(L - 10).sessionTier.model, run(L + 10).sessionTier.model, run(L + 19).sessionTier.model, run(L + 20).sessionTier.model, run(96).sessionTier.model], ['fable', 'fable', 'fable', 'opus', 'opus']);
     // a ladder of two: the routes are clamped to it
     const two = run(96, {}, { tiers: [{ model: 'opus', effort: 'high' }, { model: 'haiku', effort: 'low' }] });
     assert.equal(two.pick('L').model, 'haiku');

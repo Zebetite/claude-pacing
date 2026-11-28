@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
+import { AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -434,7 +434,7 @@ test('the per-model meter\'s model held back at an unchanged level is no toast: 
   on('ui.toast', (_, e) => (toasts.push(e.text), { value: undefined }))
 
   await $.session.measure(measure(10))
-  next = answer('ahead', 11, { premium: 30, premiumHeld: true, premiumLevel: 'throttle', premiumOfBudget: 150, do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; the Switch row offers it. the session\'s model does nearly everything' })
+  next = answer('ahead', 11, { premium: 30, premiumHeld: true, premiumLevel: 'throttle', premiumOfBudget: 150, do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; a toast tells the user. the session\'s model does nearly everything' })
   await $.session.measure(measure(11))
   next = answer('ahead', 12, { premium: 100, premiumOut: true, premiumLevel: 'stop', premiumOfBudget: 500, do: 'Fable 5.2 is out until the reset' })
   await $.session.measure(measure(12))
@@ -667,7 +667,7 @@ test('the line is redrawn when the main thread\'s turn ends', async ($, on) => {
 // the case reported: Fable read at 71 %, then unread for 15 hours while all
 // models went from 45 to 49 %; the real meter stood at 90 %
 const STALE = { premium: 71, premiumAt: '2026-11-15T01:00:00.000Z', premiumEstimate: 90, premiumLevel: 'throttle', premiumHeld: true, premiumOfBudget: 152,
-  needFull: 'the Fable 5.2 figure is 15 h old', do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; the Switch row offers it. Medium tasks go to subagents too.' }
+  needFull: 'the Fable 5.2 figure is 15 h old', do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; a toast tells the user. Medium tasks go to subagents too.' }
 const AT_16 = Date.parse('2026-11-15T16:00:00.000Z')
 
 test('a 15-hour-old carried figure: the line shows it plainly; /pacing-status gives its age and the estimate', async ($, on) => {
@@ -2015,7 +2015,7 @@ const switchReading = (extra: Record<string, unknown> = {}) => answer('ahead', 1
 // the engine beneath for a switch: the commands run, what the session runs
 // on (it follows /model and /effort), the box filled, the toasts, the config
 const switchEngine = (on: any, opts: { model?: string; effort?: string; config?: string; failRun?: boolean; sticky?: boolean; busy?: Promise<void> } = {}) => {
-  const seen = { runs: [] as string[], fills: [] as string[], toasts: [] as string[], model: opts.model ?? 'claude-fable-5-2', effort: opts.effort ?? 'high' }
+  const seen = { runs: [] as string[], fills: [] as string[], toasts: [] as string[], ms: [] as (number | undefined)[], model: opts.model ?? 'claude-fable-5-2', effort: opts.effort ?? 'high' }
   on('command.run', async (_: unknown, e: any) => {
     if (opts.failRun) throw new Error('no such command here')
     seen.runs.push('/' + e.command + ' ' + e.args)
@@ -2029,7 +2029,7 @@ const switchEngine = (on: any, opts: { model?: string; effort?: string; config?:
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_EFFORT' ? seen.effort : e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', (_: unknown, e: any) => ({ value: opts.config !== undefined && /[\\/]\.claude[\\/]pacing[\\/]config\.json$/.test(String(e.path)) ? opts.config : '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('prompt.fill', (_: unknown, e: any) => (seen.fills.push(e.text), { isFilled: true }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   return seen
@@ -2041,103 +2041,127 @@ const switchText = async ($: any) => {
   return t?.text as string | undefined
 }
 
-test('the switch: only for a session on the per-model meter\'s model while it is out, or held 20 points or more over its line', async () => {
+test('the switch: another model only in words, for a session on the per-model meter\'s model while it is out or held 20 points or more over its line; a row only for more effort than recommended', async () => {
   const base = { premiumModelId: 'claude-fable-5-2', premiumLabel: 'Fable 5.2', recommend: REC_OPUS_HIGH, line: 70 }
-  expect(switchOffer({ ...base, premiumOut: true }, 'claude-fable-5-2', 'high')).toMatchObject({ kind: 'out', urgent: true, text: 'Switch this session to Opus 5.5 high: Fable 5.2 is out until the reset.' })
+  expect(switchOffer({ ...base, premiumOut: true }, 'claude-fable-5-2', 'high')).toMatchObject({ kind: 'out', urgent: true, say: true, icon: '🔴', text: 'Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.' })
   expect(HELD_SWITCH_AT).toBe(20)
-  expect(switchOffer({ ...base, premiumHeld: true, premium: 90 }, 'claude-fable-5-2', 'high')).toMatchObject({ kind: 'held', urgent: true, text: 'Switch to Opus 5.5 high: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.' })
-  // held only 10 points over: the subagents take the work, no row
+  expect(switchOffer({ ...base, premiumHeld: true, premium: 90 }, 'claude-fable-5-2', 'high')).toMatchObject({ kind: 'held', urgent: true, say: true, icon: '⚠️', text: 'Pick Opus 5.5 high in the model menu: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.' })
+  // held only 10 points over: the subagents take the work, nothing said
   expect(switchOffer({ ...base, premiumHeld: true, premium: 80 }, 'claude-fable-5-2', 'high')).toBe(null)
-  // out or held, on another model: no row
+  // out or held, on another model: nothing
   expect(switchOffer({ ...base, premiumOut: true }, 'claude-sonnet-5-5', 'high')).toBe(null)
   expect(switchOffer({ ...base, premiumHeld: true, premium: 90 }, 'claude-sonnet-5-5', 'high')).toBe(null)
-  // another model or effort than recommended, nothing out or held: no row (the plugin moves work to subagents itself)
-  expect(switchOffer({ ...base, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }, 'claude-fable-5-2', 'high')).toBe(null)
-  expect(switchOffer({ ...base, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }, 'claude-opus-5-5', 'high')).toBe(null)
+  // another model than recommended, nothing out or held: nothing (the plugin moves work to subagents itself)
+  const medium = { ...base, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }
+  expect(switchOffer(medium, 'claude-fable-5-2', 'high')).toBe(null)
+  // the recommended model at more effort than recommended: the effort row, calm
+  expect(switchOffer(medium, 'claude-opus-5-5', 'high')).toMatchObject({ kind: 'effort', urgent: false, say: false, icon: '🔁', model: 'claude-opus-5-5', effort: 'medium',
+    text: 'Switch to medium effort: the reading recommends it.' })
+  expect(switchOffer({ ...medium, all: 92 }, 'claude-opus-5-5', 'max')?.text).toBe('Switch to medium effort: the week is 22 points over its budget line.')
+  expect(switchOffer({ ...medium, all: 60 }, 'claude-opus-5-5', 'high')?.text).toBe('Switch to medium effort: the reading recommends it.')
+  // less effort than recommended, or the same: left alone
+  expect(switchOffer(medium, 'claude-opus-5-5', 'low')).toBe(null)
+  expect(switchOffer(medium, 'claude-opus-5-5', 'medium')).toBe(null)
   const step = { ...base, recommend: { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'high' }, effortStep: { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'medium' } }
   expect(switchOffer(step, 'claude-fable-5-2', 'high')).toBe(null)
   expect(switchOffer({ ...base, recommend: REC_OPUS_HIGH }, 'claude-opus-5-5', 'high')).toBe(null)
   expect(switchOffer(base, null as any, 'high')).toBe(null)
+  expect(MODEL_SAY_GAP).toBe(2 * 60 * 60 * 1000)
 })
 
-test('Fable out: the row in the warning colour; Switch runs /model and /effort and a toast reads back what the session runs on', async ($, on) => {
+test('Fable out: a toast that names the model menu, once per suggestion; no row, no Switch, no command', async ($, on) => {
   engine(on)
-  const clock = mock.clock(on, { now: T0 })
+  mock.clock(on, { now: T0 })
   on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
   const seen = switchEngine(on, { effort: 'medium' })
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('🔴 Switch this session to Opus 5.5 high: Fable 5.2 is out until the reset.')
-  await ui.press({ key: 'pacing-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.runs).toEqual(['/model claude-opus-5-5', '/effort high'])
-  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.')
+  expect(seen.toasts).toEqual(['🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.'])
+  expect(seen.ms).toEqual([TOAST_LONG])
   expect(await switchText($)).toBe(undefined)
+  expect(await bandKeys($)).toEqual([])
+  // the next turn's end says it no more
+  await $.session.measure(measure(11))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  expect(seen.toasts.length).toBe(1)
+  expect(seen.runs).toEqual([])
 })
 
-test('Switch goes by the model the offer saw: a session read that already names the target still runs /model', async ($, on) => {
+test('Fable held far, after Fable out: another suggestion, said only once MODEL_SAY_GAP has passed since the last', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, recommend: REC_OPUS_HIGH }) }))
-  // the session read says Opus 5.5, the turns run on Fable 5.2
-  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'medium' })
+  let next = switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH })
+  on('process.run', () => ({ value: next }))
+  const seen = switchEngine(on, { effort: 'medium' })
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('⚠️ Switch to Opus 5.5 high: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.')
-  await ui.press({ key: 'pacing-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.runs).toEqual(['/model claude-opus-5-5', '/effort high'])
-  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.')
+  expect(seen.toasts).toEqual(['🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.'])
+  // held 20 points over its line (premium 40, line 20): a new suggestion, within the gap
+  next = switchReading({ premiumHeld: true, recommend: REC_OPUS_HIGH })
+  await clock.advance(31 * 60000)
+  await $.session.measure(measure(11))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  expect(seen.toasts.length).toBe(1)
+  expect(await switchText($)).toBe(undefined)
+  // two hours after the first: said
+  await clock.advance(MODEL_SAY_GAP - 31 * 60000)
+  await $.session.measure(measure(12))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  expect(seen.toasts).toEqual(['🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.',
+    '⚠️ Pick Opus 5.5 high in the model menu: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.'])
+  expect(seen.ms).toEqual([TOAST_LONG, TOAST_LONG])
+  expect(await bandKeys($)).toEqual([])
+  expect(seen.runs).toEqual([])
 })
 
-test('Fable out or held is no row for a session the turns show on another model, whatever its effort', async ($, on) => {
+test('Fable out or held is nothing for a session the turns show on another model, whatever the session read says', async ($, on) => {
   engine(on)
-  mock.clock(on, { now: T0 })
+  const clock = mock.clock(on, { now: T0 })
   let next = switchReading({ premiumOut: true, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
   on('process.run', () => ({ value: next }))
-  // the turns' usage names Opus 5.5 (what the module goes by), at another effort than recommended
-  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'high' })
+  // the session read says Fable 5.2; the turns' usage names Sonnet 5.5 (what the module goes by)
+  const seen = switchEngine(on, { effort: 'high' })
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-opus-5-5', 1))
+  await $.turn.complete(turn('claude-sonnet-5-5', 1))
   expect(await switchText($)).toBe(undefined)
   next = switchReading({ premiumHeld: true, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
+  await clock.advance(31 * 60000)
   await $.session.measure(measure(11))
-  await $.turn.complete(turn('claude-opus-5-5', 1))
+  await $.turn.complete(turn('claude-sonnet-5-5', 1))
   expect(await switchText($)).toBe(undefined)
+  expect(seen.toasts).toEqual([])
   expect(seen.runs).toEqual([])
 })
 
 // The user found a switch too many commands: only the part that differs runs.
-test('Switch runs only what differs from what the session runs on: an effort already set needs no /effort, a model already set no /model', async ($, on) => {
+test('Switch runs only what differs from what the session runs on: a model already set needs no /model, so the effort row runs /effort alone', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
-  const seen = switchEngine(on, { effort: 'medium' })
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
+  const seen = switchEngine(on, { effort: 'high' })
   await $.prompt.submit({ text: 'work on', asUser: true })
-  // the session is set to high already (typed); the model is Fable
-  await $.command.run({ command: 'effort', args: 'high' } as any)
+  // the session is set to Opus 5.5 already (typed)
+  await $.command.run({ command: 'model', args: 'claude-opus-5-5' } as any)
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   seen.runs.length = 0
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pacing-switch' })
   await clock.advance(1)
   await ui.unmount()
-  expect(seen.runs).toEqual(['/model claude-opus-5-5'])
-  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.')
+  expect(seen.runs).toEqual(['/effort medium'])
+  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 medium.')
+  expect(await switchText($)).toBe(undefined)
 })
 
 test('what the main thread\'s last request carried counts as what the session runs on; a subagent\'s does not', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
+  // the session read says Fable 5.2 and CLAUDE_EFFORT medium
   const seen = switchEngine(on, { effort: 'medium' })
   on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as any })
   const step = async (extra: Record<string, unknown>) => {
@@ -2145,16 +2169,17 @@ test('what the main thread\'s last request carried counts as what the session ru
     for await (const _ of s) { /* drained */ }
   }
   await $.prompt.submit({ text: 'work on', asUser: true })
-  await step({ model: 'claude-fable-5-2', effort: 'high' })
-  // a subagent on another effort changes nothing
+  await step({ model: 'claude-opus-5-5', effort: 'high' })
+  // a subagent on another model and effort changes nothing
   await step({ model: 'claude-haiku-5-5', effort: 'low', agentId: 'a1' })
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pacing-switch' })
   await clock.advance(1)
   await ui.unmount()
-  expect(seen.runs).toEqual(['/model claude-opus-5-5'])
+  expect(seen.runs).toEqual(['/effort medium'])
 })
 
 test('a session on another model than the reading recommends gets no row, nothing out or held: the subagents take the work', async ($, on) => {
@@ -2170,32 +2195,50 @@ test('a session on another model than the reading recommends gets no row, nothin
   expect(await switchText($)).toBe(undefined)
 })
 
-test('another effort alone, on the model the reading recommends, is no row: no /effort is offered', async ($, on) => {
+test('more effort than recommended, on the model the reading recommends: the effort row, dim, with a secondary Switch; less effort is no row', async ($, on) => {
   engine(on)
-  mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
+  const clock = mock.clock(on, { now: T0 })
+  // the week 22 points over its line of 20
+  on('process.run', () => ({ value: switchReading({ all: 42, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
   const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'high' })
   await $.prompt.submit({ text: 'work on', asUser: true })
-  // set to Opus 5.5 high by the commands (typed)
+  // set to Opus 5.5 low by the commands (typed): less than recommended, no row
   await $.command.run({ command: 'model', args: 'claude-opus-5-5' } as any)
-  await $.command.run({ command: 'effort', args: 'high' } as any)
+  await $.command.run({ command: 'effort', args: 'low' } as any)
   await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-opus-5-5', 1))
-  seen.runs.length = 0
   expect(await switchText($)).toBe(undefined)
   expect(await bandKeys($)).toEqual([])
-  expect(seen.runs).toEqual([])
+  // high: more than recommended, the row
+  await $.command.run({ command: 'effort', args: 'high' } as any)
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  seen.runs.length = 0
+  const ui = await $.ui.mount(BAND)
+  const t = await ui.find({ type: 'Text' })
+  expect(t?.text).toBe('🔁 Switch to medium effort: the week is 22 points over its budget line.')
+  expect([t?.props?.dimColor, t?.props?.color]).toEqual([true, undefined])
+  expect((await ui.find({ type: 'Button', key: 'pacing-switch' }))?.props?.variant).toBe('secondary')
+  await ui.unmount()
+  expect(await bandKeys($)).toEqual(['pacing-switch', 'pacing-switch-not-now'])
+  const pressed = await $.ui.mount(BAND)
+  await pressed.press({ key: 'pacing-switch' })
+  await clock.advance(1)
+  await pressed.unmount()
+  expect(seen.runs).toEqual(['/effort medium'])
+  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 medium.')
 })
 
 test('Switch while the session is busy: the press is back at once, a toast says the switch waits, and it runs when the session is free', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
   let free = () => {}
-  const seen = switchEngine(on, { effort: 'medium', busy: new Promise<void>(r => { free = r }) })
+  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'high', busy: new Promise<void>(r => { free = r }) })
+  on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as any })
   await $.prompt.submit({ text: 'work on', asUser: true })
+  for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-opus-5-5', effort: 'high' })) { /* drained */ }
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   const said = seen.toasts.length
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pacing-switch' })
@@ -2204,25 +2247,25 @@ test('Switch while the session is busy: the press is back at once, a toast says 
   expect(seen.runs).toEqual([])
   expect(await switchText($)).toBe(undefined)
   await clock.advance(1)
-  expect(seen.runs).toEqual(['/model claude-opus-5-5'])
+  expect(seen.runs).toEqual(['/effort medium'])
   expect(seen.toasts.slice(said)).toEqual([])
   await clock.advance(RUN_WAIT)
-  expect(seen.toasts.slice(said)).toEqual(['🔁 the switch to Opus 5.5 high runs as soon as the session is free.'])
+  expect(seen.toasts.slice(said)).toEqual(['🔁 the switch to Opus 5.5 medium runs as soon as the session is free.'])
   expect(switchWaitText(REC_OPUS_HIGH)).toBe('🔁 the switch to Opus 5.5 high runs as soon as the session is free.')
   free()
   await clock.advance(1)
-  expect(seen.runs).toEqual(['/model claude-opus-5-5', '/effort high'])
-  expect(seen.toasts.slice(said)).toEqual([switchWaitText(REC_OPUS_HIGH), '🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.'])
+  expect(seen.runs).toEqual(['/effort medium'])
+  expect(seen.toasts.slice(said)).toEqual(['🔁 the switch to Opus 5.5 medium runs as soon as the session is free.', '🔁 this session now runs on Opus 5.5 medium.'])
   // a switch that ran at once says nothing of waiting
   expect(RUN_WAIT).toBe(1500)
 })
 
-test('a switch in a large session says what it costs and offers the compaction first; a small one and a model that is out do not', () => {
+test('another model said in a large session says what a switch costs and to compact first; a small one, a model that is out and the effort row do not', () => {
   const base = { premiumModelId: 'claude-fable-5-2', premiumLabel: 'Fable 5.2', prices: PRICES, premiumHeld: true, premium: 95, line: 73.3, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }
-  const plain = 'Switch to Opus 5.5 medium: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.'
+  const plain = 'Pick Opus 5.5 medium in the model menu: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.'
   expect(SWITCH_LARGE).toBe(200000)
   // 250 000 tokens at Opus 5.5's $5 a million to store: $1.25
-  expect(switchOffer(base, 'claude-fable-5-2', 'high', 250000)).toMatchObject({ kind: 'held', urgent: true, compactFirst: true,
+  expect(switchOffer(base, 'claude-fable-5-2', 'high', 250000)).toMatchObject({ kind: 'held', urgent: true, say: true, compactFirst: true,
     text: plain + ' A switch stores this session\'s 250k tokens again: compact first.' })
   expect(switchOffer({ ...base, tokenUsd: 8e-6 }, 'claude-fable-5-2', 'high', 250000)?.text)
     .toBe(plain + ' A switch stores this session\'s 250k tokens again (about 156K tokens of the budget): compact first.')
@@ -2233,120 +2276,74 @@ test('a switch in a large session says what it costs and offers the compaction f
   expect(switchOffer(base, 'claude-fable-5-2', 'high')).toMatchObject({ compactFirst: false, text: plain })
   // out: the compaction would run on the model that is out
   expect(switchOffer({ ...base, premiumHeld: false, premiumOut: true }, 'claude-fable-5-2', 'high', 250000)).toMatchObject({ kind: 'out', compactFirst: false })
-})
-
-test('Compact, then switch: the compaction first, then /model and /effort; Switch alone still switches at once', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, premiumLabel: 'Fable 5.2', recommend: REC_OPUS_HIGH }) }))
-  const seen = switchEngine(on, { effort: 'medium' })
-  on('session.compact', (_: unknown, e: any) => (seen.runs.push('compact'), { messages: [{ role: 'assistant', text: 's', toolUses: [] }], tokensBefore: 250000, tokensAfter: 40000 }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 250000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(await switchText($)).toBe('⚠️ Switch to Opus 5.5 high: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks. A switch stores this session\'s 250k tokens again: compact first.')
-  expect(await bandKeys($)).toEqual(['pacing-compact-switch', 'pacing-switch', 'pacing-switch-not-now'])
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.runs).toEqual(['compact', '/model claude-opus-5-5', '/effort high'])
-  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.')
-  expect(await switchText($)).toBe(undefined)
-})
-
-test('Compact, then switch in the desktop app: /compact as if typed, then the switch; a compaction that does not start leaves the model alone', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
-  const seen = switchEngine(on)
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 250000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS, '/model claude-opus-5-5', '/effort medium'])
-  expect(seen.toasts.at(-1)).toBe('🔁 this session now runs on Opus 5.5 medium; the model menu may still show Fable 5.2.')
-})
-
-test('Compact, then switch where no compaction starts: /compact in the box and the reason, the model left alone', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
-  const seen = switchEngine(on, { failRun: true })
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available here') })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 250000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.runs).toEqual([])
-  expect(seen.fills).toEqual(['/compact'])
-  expect(seen.toasts.at(-1)).toMatch(/^❌ the compaction did not start: .*\/compact is in the box: press Enter to send it\.$/)
+  // the effort row keeps the model: nothing stored again
+  expect(switchOffer({ ...base, premiumHeld: false }, 'claude-opus-5-5', 'high', 250000)).toMatchObject({ kind: 'effort', compactFirst: false, text: 'Switch to medium effort: the reading recommends it.' })
 })
 
 test('once per suggestion: Not now holds until the recommendation changes', async ($, on) => {
   engine(on)
-  let next = switchReading({ premiumHeld: true, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
+  let next = switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
   on('process.run', () => ({ value: next }))
   const clock = mock.clock(on, { now: T0 })
-  const seen = switchEngine(on)
+  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'high' })
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   const ui = await $.ui.mount(BAND)
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('⚠️ Switch to Opus 5.5 medium: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.')
+  expect((await ui.find({ type: 'Text' }))?.text).toBe('🔁 Switch to medium effort: the reading recommends it.')
   await ui.press({ key: 'pacing-switch-not-now' })
   await ui.unmount()
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   expect(await switchText($)).toBe(undefined)
   // a new recommendation is a new suggestion
-  next = switchReading({ premiumHeld: true, recommend: REC_OPUS_HIGH })
+  next = switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'low' } })
   await clock.advance(31 * 60000)
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(await switchText($)).toBe('⚠️ Switch to Opus 5.5 high: Fable 5.2\'s meter is over its budget line. Fable stays for hard tasks.')
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(await switchText($)).toBe('🔁 Switch to low effort: the reading recommends it.')
   expect(seen.runs).toEqual([])
 })
 
 test('the switch that cannot run fills the box for the user to send; one that did not take says so', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
-  const seen = switchEngine(on, { failRun: true })
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
+  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'high', failRun: true })
+  on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as any })
   await $.prompt.submit({ text: 'work on', asUser: true })
+  for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-opus-5-5', effort: 'high' })) { /* drained */ }
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pacing-switch' })
   await clock.advance(1)
   await ui.unmount()
-  expect(seen.fills).toEqual(['/model claude-opus-5-5'])
-  expect(seen.toasts.at(-1)).toBe('🔁 press Enter to switch to Opus 5.5; then set effort high in the model menu.')
+  expect(seen.fills).toEqual(['/effort medium'])
+  expect(seen.toasts.at(-1)).toBe('🔁 press Enter to switch to medium effort.')
   expect(switchedText(REC_OPUS_HIGH, 'claude-fable-5-2', 'high')).toBe('❌ the switch did not take; the session still runs on Fable 5.2. The model menu does it: Opus 5.5, effort high.')
 })
 
-test('one row at a time: a model that is out before the offer to compact; a session left on another model than recommended leaves the offer', async ($, on) => {
+test('one row at a time: Fable out is a toast, and the offer to compact has the band; a calm effort row waits behind the offer', async ($, on) => {
   engine(on)
   let next = switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH })
   on('process.run', () => ({ value: next }))
   const clock = mock.clock(on, { now: T0 })
-  switchEngine(on)
+  const seen = switchEngine(on)
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 420000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(await switchText($)).toMatch(/^🔴 Switch this session to .*: Fable 5\.2 is out until the reset\.$/)
-  // another model recommended is no row: the offer to compact shows
+  expect(seen.toasts).toEqual(['🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.'])
+  expect(await switchText($)).toBe('🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.')
+  // the session on Opus 5.5 high, medium recommended: the effort row, under the offer
   next = switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
   await clock.advance(31 * 60000)
-  await $.session.measure(measure(10, [], 330000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.session.measure(measure(10, [], 420000))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   expect(await switchText($)).toBe('🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.')
+  const ui = await $.ui.mount(BAND)
+  await ui.press({ key: 'pacing-not-now' })
+  await ui.unmount()
+  expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
 })
 
 test('off, a session nobody typed in, or a reading without a recommendation: no switch row', async ($, on) => {
@@ -2380,57 +2377,58 @@ const storeEngine = (on: any) => {
 }
 const FABLE_MEDIUM = { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'medium' }
 
-test('Switch: a read-back that still names the old model is read again after a moment, the commands trusted; the toast says the menu may lag; the row does not come back', async ($, on) => {
+test('Switch: a read-back that names another model is read again after a moment, the commands trusted; the menu may lag where the model changed; the row does not come back', async ($, on) => {
   engine(on)
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
   const clock = mock.clock(on, { now: T0 })
-  // the engine goes on naming Fable 5.2 and CLAUDE_EFFORT medium after the commands ran
-  const seen = switchEngine(on, { effort: 'medium', sticky: true })
+  // the engine goes on naming Fable 5.2 and CLAUDE_EFFORT high after the commands ran
+  const seen = switchEngine(on, { effort: 'high', sticky: true })
   const store = storeEngine(on)
+  on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as any })
   await $.prompt.submit({ text: 'work on', asUser: true })
+  for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-opus-5-5', effort: 'high' })) { /* drained */ }
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pacing-switch' })
   await clock.advance(1)
   await ui.unmount()
-  expect(seen.runs).toEqual(['/model claude-opus-5-5', '/effort high'])
+  expect(seen.runs).toEqual(['/effort medium'])
   // right after the press: no failure said, and no word yet
   expect(seen.toasts).toEqual([])
   await clock.advance(READ_BACK_LAG)
-  expect(seen.toasts).toEqual(['🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.'])
-  expect(store['switch:local_s1']).toEqual({ model: 'claude-opus-5-5', effort: 'high' })
-  // the next turn runs on Opus 5.5: its usage names the model from here; the effort stays as set
+  expect(seen.toasts).toEqual(['🔁 this session now runs on Opus 5.5 medium.'])
+  expect(store['switch:local_s1']).toEqual({ model: 'claude-opus-5-5', effort: 'medium' })
+  // the next turn's usage names the model from here; the effort stays as set
   await $.turn.complete(turn('claude-opus-5-5', 1))
   expect(await switchText($)).toBe(undefined)
-  expect(store['switch:local_s1']).toEqual({ model: null, effort: 'high' })
+  expect(store['switch:local_s1']).toEqual({ model: null, effort: 'medium' })
   // a command that answered with an error is not trusted
   expect(commandFailed({ text: 'no', exitCode: 1 })).toBe(true)
   expect(commandFailed({ text: 'Set model to Opus 5.5' })).toBe(false)
   expect(commandFailed(undefined)).toBe(false)
-  // only an effort switched: no word on the menu
+  // a model switched: the menu may lag; only an effort switched: no word on the menu
+  expect(switchedText(REC_OPUS_HIGH, 'claude-opus-5-5', 'high', 'claude-fable-5-2')).toBe('🔁 this session now runs on Opus 5.5 high; the model menu may still show Fable 5.2.')
   expect(switchedText(FABLE_MEDIUM, 'claude-fable-5-2', 'medium', 'claude-fable-5-2')).toBe('🔁 this session now runs on Fable 5.2 medium.')
 })
 
-test('a typed /effort is noted: the session runs at it, though CLAUDE_EFFORT still says the old one, and Switch runs no /effort for it', async ($, on) => {
+test('a typed /effort is noted: the session runs at it, though CLAUDE_EFFORT still says the old one, and no effort row offers what is set already', async ($, on) => {
   engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
-  const seen = switchEngine(on, { effort: 'medium', sticky: true })
+  mock.clock(on, { now: T0 })
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
+  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'high', sticky: true })
   const store = storeEngine(on)
   await $.prompt.submit({ text: 'work on', asUser: true })
   // an effort the command does not take is not noted
   await $.command.run({ command: 'effort', args: 'turbo' } as any)
   expect(store['switch:local_s1']).toBe(undefined)
-  await $.command.run({ command: 'effort', args: 'high' } as any)
-  expect(store['switch:local_s1']).toEqual({ model: null, effort: 'high' })
+  await $.command.run({ command: 'effort', args: 'medium' } as any)
+  expect(store['switch:local_s1']).toEqual({ model: null, effort: 'medium' })
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.runs).toEqual(['/effort turbo', '/effort high', '/model claude-opus-5-5'])
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(await switchText($)).toBe(undefined)
+  expect(await bandKeys($)).toEqual([])
+  expect(seen.runs).toEqual(['/effort turbo', '/effort medium'])
 })
 
 test('the effort last set is kept across a reload: the new copy offers no switch to what is set already', async ($, on) => {
@@ -2451,28 +2449,32 @@ test('the effort last set is kept across a reload: the new copy offers no switch
   expect(await switchText($)).toBe(undefined)
 })
 
-test('Switch after a reload: the effort kept in the store is already the target, so the press sends no /effort', async ($, on) => {
+test('Switch after a reload: the effort kept in the store is what the session runs on, though CLAUDE_EFFORT says the target; the row offers the step and the press sends /effort', async ($, on) => {
   engine(on)
-  on('process.run', () => ({ value: switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH }) }))
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
   const clock = mock.clock(on, { now: T0 })
   // CLAUDE_EFFORT still says medium, as at the session's start
-  const seen = switchEngine(on, { effort: 'medium' })
+  const seen = switchEngine(on, { model: 'claude-opus-5-5', effort: 'medium' })
   const store = storeEngine(on)
   on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
   on('command.register', (_: unknown, e: any) => ({ value: { command: e.name } }))
   on('tool.call', () => ({ result: {} }))
+  on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as any })
   // set to high before the reload; the new copy's memory is empty
   store['switch:local_s1'] = { model: null, effort: 'high' }
   await start($)
   await clock.settle()
   await $.prompt.submit({ text: 'work on', asUser: true })
+  // the request names the model and no effort
+  for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-opus-5-5' })) { /* drained */ }
   await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
   const ui = await $.ui.mount(BAND)
   await ui.press({ key: 'pacing-switch' })
   await clock.advance(1)
   await ui.unmount()
-  expect(seen.runs).toEqual(['/model claude-opus-5-5'])
+  expect(seen.runs).toEqual(['/effort medium'])
 })
 
 // ---- a fresh line at load ----
@@ -2491,7 +2493,7 @@ const loadEngine = (on: any, opts: { limits?: any[]; state?: Record<string, unkn
     return { value: '{}' }
   })
   on('process.run', (_: unknown, e: any) => (seen.runs.push([...e.argv]), { value: opts.answers() }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   return seen
 }
 const start = ($: any) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
@@ -2668,7 +2670,7 @@ const sessionEngine = (on: any, rows: () => any[]) => {
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_CODE_HOST_SESSION_ID' ? 'local_main' : e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('agent.list', () => ({ value: [] }))
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'ag1' }))
   on('tool.call', (_: unknown, e: any) => {
@@ -2790,7 +2792,7 @@ const reloadEngine = (on: any, opts: { config?: string; store?: Record<string, u
   on('store.set', (_: unknown, e: any) => { seen.store[e.key] = e.value; return { value: undefined } })
   on('store.delete', (_: unknown, e: any) => { delete seen.store[e.key]; return { value: undefined } })
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('prompt.fill', (_: unknown, e: any) => (seen.fills.push(e.text), { isFilled: true }))
   on('turn.start', (_: unknown, e: any) => ({ turnId: e.turnId }))
@@ -3063,7 +3065,7 @@ const usageEngine = (on: any, opts: { usage?: () => unknown; config?: string; an
   })
   on('process.run', (_: unknown, e: any) => (seen.runs.push([...e.argv]), { value: opts.answers ? opts.answers([...e.argv]) : answer('ahead', 36, { premium: 41, needFull: null, full: true }) }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   return seen
 }
 
@@ -3436,8 +3438,8 @@ test('the usage report as the command shows it: the bars and the sheet in a code
   const over = REPORT.map(l => (l.startsWith('Weekly used') ? 'Weekly used 44 %, delta 3 -> over (raised by the trend)' : l.startsWith('do: ') ? 'do: medium tasks leave the session\'s model too' : l))
   expect(usageText(over.join('\n')).split('\n').at(-1)).toBe('Now: medium tasks leave the session\'s model too')
   // a model the session should leave: the fact and the row that offers it, never the steps
-  const out = REPORT.map(l => (l.startsWith('do: ') ? 'do: Fable 5.2 is out until the reset: this session belongs on Opus 5.5 high now; the Switch row offers it (without the hooks module: model menu Opus 5.5, effort high). the session\'s model does nearly everything' : l))
-  expect(usageText(out.join('\n')).split('\n').at(-1)).toBe('Now: Fable 5.2 is out until the reset: this session belongs on Opus 5.5 high now; the Switch row offers it. the session\'s model does nearly everything')
+  const out = REPORT.map(l => (l.startsWith('do: ') ? 'do: Fable 5.2 is out until the reset: this session belongs on Opus 5.5 high now; a toast tells the user (without the hooks module: model menu Opus 5.5, effort high). the session\'s model does nearly everything' : l))
+  expect(usageText(out.join('\n')).split('\n').at(-1)).toBe('Now: Fable 5.2 is out until the reset: this session belongs on Opus 5.5 high now; a toast tells the user. the session\'s model does nearly everything')
   expect(measureWhy('measure: the last reading is 31 min old\n')).toBe('the last reading is 31 min old')
   expect(measureWhy(REPORT.join('\n'))).toBeNull()
 })
@@ -4187,7 +4189,7 @@ const countedFiles = (on: any, config: () => string) => {
     return { value: config() }
   })
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   return seen
 }
@@ -4534,7 +4536,7 @@ const taskEngine = (on: any) => {
   on('store.set', (_: unknown, e: any) => { seen.store[e.key] = JSON.parse(JSON.stringify(e.value)); return { value: undefined } })
   on('store.delete', (_: unknown, e: any) => { delete seen.store[e.key]; return { value: undefined } })
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('tool.call', (_: unknown, e: any) => ({
     text: '',
@@ -4658,7 +4660,7 @@ test('a press on an agent\'s row in the terminal\'s pane opens that agent\'s tra
   on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   // the pane is on show, so the agents' own toasts stay away
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
   const views: any[] = []
@@ -4700,7 +4702,7 @@ test('the agents\' rows on a desktop are text, no Button; after a "no main view 
   on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
   const views: any[] = []
   on('ui.view', (_: unknown, e: any) => (views.push(e), { value: { deny: 'no main view here.' } }))
@@ -4758,7 +4760,7 @@ const paneCompact = (on: any) => {
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   on('session.compact', async (_: unknown, e: any) => {
     seen.compacts.push(e.instructions)
@@ -5052,15 +5054,15 @@ test('the 5-hour window: a bar under the per-model meter, with when it resets, w
 test('a change of level is a short toast: the change and one step, never the whole advice', () => {
   const was = { level: 'over' }
   const j = { level: 'throttle', levelBy: 'premium', premiumLabel: 'Fable 5.2', premiumHeld: true, recommend: { label: 'Opus 5.5', effort: 'high' },
-    do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; the Switch row offers it. no manual change now: the session dispatches everything to Opus 5.5 medium subagents and does itself only what they would get wrong.' }
+    do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; a toast tells the user. no manual change now: the session dispatches everything to Opus 5.5 medium subagents and does itself only what they would get wrong.' }
   const text = levelToastText(was, j)
-  expect(text.endsWith('close to budget -> far over budget (Fable\'s meter). Fable 5.2 is kept for hard tasks; the Switch row offers Opus 5.5 high.')).toBe(true)
+  expect(text.endsWith('close to budget -> far over budget (Fable\'s meter). Fable 5.2 is kept for hard tasks; pick Opus 5.5 high in the model menu.')).toBe(true)
   expect(text.length).toBeLessThan(130)
   expect(levelStepText({ level: 'throttle', tierNames: { 2: 'Opus 5.5 medium' } })).toBe('Most work goes to Opus 5.5 medium subagents.')
   expect(levelStepText({ level: 'stop', do: 'the week is nearly used; from 100 % the work is charged to extra usage, so go on only with the user\'s word' })).toBe('The week is nearly used; past 100% it is charged to extra usage.')
   // below throttle no toast is due, so no step either
   expect(levelStepText({ level: 'ahead' })).toBe('')
-  expect(levelStepText({ level: 'over', premiumOut: true, premiumLabel: 'Fable 5.2', recommend: { label: 'Opus 5.5', effort: 'high' } })).toBe('Fable 5.2 is out until the reset; the Switch row offers Opus 5.5 high.')
+  expect(levelStepText({ level: 'over', premiumOut: true, premiumLabel: 'Fable 5.2', recommend: { label: 'Opus 5.5', effort: 'high' } })).toBe('Fable 5.2 is out until the reset; pick Opus 5.5 high in the model menu.')
 })
 
 // ---- Claude Code's auto-compact window ----
@@ -5086,7 +5088,7 @@ const autoEngine = (on: any, opts: { store?: Record<string, unknown>; config?: (
   on('fs.read', (_: unknown, e: any) => ({ value: /config\.json$/.test(String(e.path)) && opts.config ? opts.config() : '{}' }))
   on('process.run', (_: unknown, e: any) => (seen.scripts.push([...e.argv]), { value: (opts.run && opts.run([...e.argv])) || answer('ahead', 10) }))
   on('command.run', (_: unknown, e: any) => (seen.runs.push('/' + e.command + ' ' + e.args), opts.answer ? opts.answer() : { text: '' }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   return seen
@@ -5948,38 +5950,19 @@ test('review 0.9.53: an agent given its next task within a minute of finishing h
   expect(await rows()).toEqual([])
 })
 
-test('review 0.9.53: Compact, then switch where the compaction is skipped: said, and the model left alone', async ($, on) => {
+test('review 0.9.53: a compaction pacing hears ends the pause timers', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, premiumLabel: 'Fable 5.2', recommend: REC_OPUS_HIGH }) }))
-  const seen = switchEngine(on, { effort: 'medium' })
-  on('session.compact', () => ({ skip: 'another plugin answered' }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 250000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact-switch' })
-  await clock.advance(1)
-  await ui.unmount()
-  // no /compact typed in its place, and no /model
-  expect(seen.runs).toEqual([])
-  expect(seen.toasts.at(-1)).toBe('❌ the compaction did not run: another plugin answered. Not switched.')
-})
-
-test('review 0.9.53: a compaction pacing hears ends the pause timers and a switch row that said "compact first"', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, premiumLabel: 'Fable 5.2', recommend: REC_OPUS_HIGH }) }))
+  on('process.run', () => ({ value: switchReading() }))
   switchEngine(on, { effort: 'medium' })
   on('session.compact', () => ({ messages: [{ role: 'assistant', text: 's', toolUses: [] }], tokensBefore: 450000, tokensAfter: 40000 }))
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 450000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(String(await switchText($))).toContain('450k tokens again')
+  expect(String((await bandText($)).text)).toContain('450k tokens')
   // Claude Code compacts by itself, or /compact is typed
   await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'all of it', toolUses: [] }] } as any)
-  // the row that said "compact first" at 450k is gone: offered again at the turn's end, at the new size
-  expect(await switchText($)).toBe(undefined)
+  expect((await bandText($)).text).toBe(undefined)
   // and an hour on nothing says the session is 450k tokens
   await clock.advance(50 * 60000)
   expect((await bandText($)).text).toBe(undefined)
@@ -6095,39 +6078,4 @@ test('a precompute compacts nothing: a queued /compact still waits, and the toas
   done()
   await clock.advance(1)
   expect(toasts.slice(said)).toEqual([COMPACT_WAIT_TEXT, '🗜️ compacted.'])
-})
-
-test('Compact, then switch is the one compaction under way: the pane says Compacting…, and a press on its Compact meanwhile queues no second /compact', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading({ premiumHeld: true, recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } }) }))
-  // the session is busy: the queued /compact runs once it is free
-  let free = () => {}
-  const busy = new Promise<void>(r => { free = r })
-  const seen = switchEngine(on, { busy })
-  on('session.usage', (_: unknown, e: any) => ({ value: { startedAt: 0, context: { tokens: 380000, window: 1000000, percent: 38, ...(e && e.breakdown ? { breakdown: { ...BREAKDOWN, totalTokens: 380000, percentage: 38 } } : {}) }, rateLimits: [] } }))
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 380000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const band = await $.ui.mount(BAND)
-  await band.press({ key: 'pacing-compact-switch' })
-  await clock.advance(1)
-  await band.unmount()
-  expect(seen.runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS])
-  const pane = await $.ui.mount(PANE)
-  const b = await compactButton(pane)
-  expect(b ? (b.label ?? b.props?.label) : null).toBe('Compacting…')
-  try { await pane.press({ key: 'pacing-pane-compact' }) } catch { /* nothing to press */ }
-  await pane.unmount()
-  await clock.advance(1)
-  expect(seen.runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS])
-  // free: the compaction, then the switch, and the claim let go
-  free()
-  await clock.advance(1)
-  expect(seen.runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS, '/model claude-opus-5-5', '/effort medium'])
-  const after = await $.ui.mount(PANE)
-  const a = await compactButton(after)
-  await after.unmount()
-  expect(a ? (a.label ?? a.props?.label) : null).not.toBe('Compacting…')
 })

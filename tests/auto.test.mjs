@@ -103,7 +103,7 @@ describe('the per-model meter, carried over', () => {
       const j = auto(s, 12, at(40));
       assert.equal(j.premiumOut, true);
       assert.equal(j.premiumAt, NOW);
-      assert.match(j.do, /^Fable 5\.2 is out until the reset: this session belongs on Opus 5\.5 high now; the Switch row offers it\. /);
+      assert.match(j.do, /^Fable 5\.2 is out until the reset: this session belongs on Opus 5\.5 high now; a toast tells the user\. /);
       // read by the hooks module alone: the fact and its row, never the steps
       assert.doesNotMatch(j.do, /model menu|SWITCH/);
       const e = log(s).at(-1);
@@ -244,7 +244,7 @@ describe('the per-model meter, paced from a carried figure', () => {
       assert.equal(j.level, 'ahead');
       assert.equal(j.levelBy, 'all');
       assert.equal(j.premiumHeld, true);
-      assert.match(j.do, /^Fable 5\.2's meter is at throttle: this session belongs on Opus 5\.5 high now, and Fable 5\.2 is kept for judgment work; the Switch row offers it\. /);
+      assert.match(j.do, /^Fable 5\.2's meter is at throttle: this session belongs on Opus 5\.5 high now, and Fable 5\.2 is kept for judgment work; a toast tells the user\. /);
       assert.doesNotMatch(j.do, /model menu|SWITCH/);
       assert.equal(log(s).at(-1).premiumHeld, true);
     } finally { s.cleanup(); }

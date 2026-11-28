@@ -88,7 +88,7 @@ work to subagents on the right models; never suggest a switch or less
 effort. Only when the per-model meter's model is out, or held 20 points or more
 over its line, name the
 fact in a few words, as above: where the hooks module runs (a pacing
-status line shows), its Switch row is the offer, so give no steps and ask
+status line shows), it tells the user itself, so give no steps and ask
 nothing; without it (as in a terminal), the line starts "switch the
 session to <model> <effort>", in the model menu's words. When the script printed a `desktop app preset:` line, say new
 sessions now start on that model. Name models with their effort ("Opus
