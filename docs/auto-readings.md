@@ -2003,3 +2003,11 @@ Opus 5.5 high now" and "the next session belongs on Opus 5.5 medium").
 The start line, `budget.mjs`'s advice, the skill and the guide no longer
 say that the Switch row offers a model: the hooks module tells the user
 itself, in a toast.
+
+## Exactly 20 is 20 (0.9.57)
+
+GitHub CI failed on 0.9.56: on its clock the line test's "20 points over"
+came out a hair under 20 in floating point, so `sessionTier` stayed on
+tier 1. The rule allows for it (`delta >= SESSION_DOWN - 1e-9`). The
+symbolic-link test of `safe.test.mjs`, which Windows here skips, still
+read at 30 % and expected the step down; it reads at 45 %.

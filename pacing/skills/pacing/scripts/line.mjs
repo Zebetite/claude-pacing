@@ -258,12 +258,14 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
   const route = ROUTES[level];
   const pick = r => { const i = r === 'L' ? ladder.length : Math.min(r, ladder.length); return ladder[i - 1]; };
   // The model a session should run on: tier 1, and tier 2 only once the
+  // (exactly 20 is 20: a meter 20 points over a fractional line can come
+  // out a hair under 20 in floating point, as CI met on another clock)
   // weekly meter itself is SESSION_DOWN points over its line, or the week is
   // nearly used. Not at "throttle" as such (the user's word, 0.9.56: the
   // week was 3 points over, raised to throttle by its trend while the
   // per-model meter was what ran fast, and the session was sent a step
   // down). The routing of delegated work still goes by the level.
-  const sessionTier = !ladder.length ? null : level === 'stop' || delta >= SESSION_DOWN ? pick(2) : pick(1);
+  const sessionTier = !ladder.length ? null : level === 'stop' || delta >= SESSION_DOWN - 1e-9 ? pick(2) : pick(1);
   const unused = trend && !trend.short && level === 'ahead' && 100 - trend.projected >= UNUSED_MIN ? Math.round(100 - trend.projected) : null;
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,

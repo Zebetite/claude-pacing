@@ -353,7 +353,7 @@ describe('the helper itself', () => {
       assert.deepEqual(updateJson(link, v => ({ ...v, a: 1 })), { theme: 'dark', a: 1 });
       assert.ok(fs.lstatSync(link).isSymbolicLink(), 'still a link');
       assert.deepEqual(JSON.parse(fs.readFileSync(real, 'utf8')), { theme: 'dark', a: 1 });
-      const r = s.budget(['--all', '30', '--reset', RESET, '--now', '2026-11-13T12:00:00.000Z']);
+      const r = s.budget(['--all', '45', '--reset', RESET, '--now', '2026-11-13T12:00:00.000Z']);
       assert.equal(r.code, 0, r.out + r.err);
       assert.ok(fs.lstatSync(link).isSymbolicLink(), 'still a link after a reading');
       assert.deepEqual(JSON.parse(fs.readFileSync(real, 'utf8')), { theme: 'dark', a: 1, model: 'opus', effortLevel: 'medium' });
