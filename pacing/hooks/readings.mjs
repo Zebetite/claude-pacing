@@ -872,7 +872,6 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
           j.five >= FIVE_HOLD ? 'heavy work waits for the reset' : ''].filter(Boolean).join(' · ');
       m.meters.push({ label: '5-hour', pct: passed ? 0 : j.five, line: null, five: true, note });
     }
-    if (typeof j.unused === 'number') m.notes.push('At this pace about ' + j.unused + '% of the week goes unused at the reset; it does not carry over.');
   // a reading on its way (at load, or Refresh): said so, not "none"
   } else m.empty = busy ? 'Reading the meters…' : 'No reading yet in this session: /pacing usage takes one.';
   // the readings fail: the figures above are older than they look
@@ -3006,7 +3005,7 @@ export const register = on => {
     try { now = await $.clock.now(); } catch { now = Date.now(); }
     const text = lineOf(liveLeft(reading, spend.total - liveFrom), sessionModel, tokens, agentTokens, now, true, runningAgents());
     return { text: 'Pacing: ' + text + (reading.do ? '\nNow: ' + reading.do : '')
-      + (typeof reading.unused === 'number' ? '\nUnused: at this pace about ' + reading.unused + '% of the week goes unused at the reset; it does not carry over.' : '') + ctxText(await breakdownNow($)), isTextDisplayOnly: true };
+      + ctxText(await breakdownNow($)), isTextDisplayOnly: true };
   });
   // The report of `budget.mjs last`: the bars and the tier sheet. Where the
   // last reading is too old to show, the module takes one itself first, if

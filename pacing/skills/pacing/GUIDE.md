@@ -360,8 +360,8 @@ or to stop. Going just over, coming back under, and Fable held or let
 back bring no toast: the status line and the pane show them. Where the
 session runs on Fable, the toast that recommends another model says it
 instead. A level toast and a model recommendation keep two hours between
-them, whichever came first; only "stop" is said at once. What goes unused at the reset shows in the pane and in
-`/pacing-status` only.
+them, whichever came first; only "stop" is said at once. What goes unused at the reset is not
+shown; it only lets the plugin route harder work upward.
 
 ### The Switch row
 

@@ -229,7 +229,7 @@ test('with a pace, what is left reads as time: 5 minutes under an hour, 10 from 
   expect(costText(j, 0)).toBe('')
 })
 
-test('in a session: the status line in time, falling with the session\'s turns; /pacing-status adds the tokens and what goes unused', async ($, on) => {
+test('in a session: the status line in time, falling with the session\'s turns; /pacing-status adds the tokens', async ($, on) => {
   const status = engine(on)
   const toasts: string[] = []
   on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
@@ -242,10 +242,10 @@ test('in a session: the status line in time, falling with the session\'s turns; 
   expect(status.at(-1)).toBe('Budget: 4h 30m left · usage: Weekly 10% Fable 40%')
   const r = await $.command.run({ command: 'pacing-status' } as any)
   expect(r.text).toContain('Budget: 4h 30m left (765K tokens, at $1.70 an hour)')
-  expect(r.text).toContain('\nUnused: at this pace about 18% of the week goes unused at the reset; it does not carry over.')
+  expect(r.text).not.toContain('Unused')
 })
 
-test('what goes unused at the reset is no toast at any step or week: the pane and /pacing-status say it', async ($, on) => {
+test('what goes unused at the reset is said nowhere: no toast, nothing in the pane or /pacing-status (the user\'s word, 0.9.64)', async ($, on) => {
   engine(on)
   const toasts: string[] = []
   on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
@@ -263,7 +263,7 @@ test('what goes unused at the reset is no toast at any step or week: the pane an
   await said()
   expect(toasts).toEqual([])
   const r = await $.command.run({ command: 'pacing-status' } as any)
-  expect(r.text).toContain('\nUnused: at this pace about 12% of the week goes unused at the reset; it does not carry over.')
+  expect(r.text).not.toContain('goes unused')
 })
 
 test('between readings the session\'s own turns come off Budget tokens, at the reading\'s full-price token; the next reading starts over', async ($, on) => {

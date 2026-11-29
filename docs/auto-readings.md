@@ -2099,3 +2099,10 @@ The user's word: make the buttons a little less visible by another colour.
 The app's button has no size and no colour a plugin can set; it has
 `dimColor`, the label dim at rest and at full strength under the pointer
 or the focus. Compact, −, + and Refresh (`small()`) now pass it.
+
+## What goes unused is no longer shown (0.9.64)
+
+The user's word: remove the text about what goes unused at this pace. The
+pane's note and the `Unused:` line of `/pacing-status` are gone. The
+`unused:` routing line of `budget.mjs` stays: the model reads it to route
+harder work upward, and the user never sees it.
