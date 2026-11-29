@@ -2082,3 +2082,13 @@ organization's copy until it is removed. The 0.9.60 copy was turned off
 instead of removed; this release shows whether a publish with
 `replace: true` updates that copy and leaves it off, or makes a new one
 that is on.
+
+## The effort press never waits on a read (0.9.62)
+
+A Switch press learned the model the session ran on before (for its toast
+alone) by `$.session.model()` inside the press's own try, where the row
+did not say it: a read that failed sent the press to filling the box
+instead of running `/effort`. The read is now a try of its own; failing,
+the model before is unknown and the press goes on. Today's rows always
+say it (an effort row exists only on a known model), so nothing a user
+saw changes.

@@ -2347,7 +2347,10 @@ async function runSwitch($, pr, target) {
     // target while the turns ran on another, and later the offer's own
     // model did, and each time a press ran /effort alone. /model to
     // the model the session runs on already does no harm.
-    was = target.from || ss.model || (await $.session.model());
+    // (what it ran on before, for the toast alone: a read that fails
+    // leaves it unknown and the press goes on, 0.9.62)
+    was = target.from || ss.model || null;
+    if (!was) { try { was = (await $.session.model()) || null; } catch { /* not known */ } }
     // only the part that differs from what the session runs on (here);
     // with neither known to differ, /model all the same
     // (an effort row is on the recommended model by what made it a row:
