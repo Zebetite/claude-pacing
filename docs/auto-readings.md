@@ -2092,3 +2092,10 @@ instead of running `/effort`. The read is now a try of its own; failing,
 the model before is unknown and the press goes on. Today's rows always
 say it (an effort row exists only on a known model), so nothing a user
 saw changes.
+
+## The pane's buttons dim at rest (0.9.63)
+
+The user's word: make the buttons a little less visible by another colour.
+The app's button has no size and no colour a plugin can set; it has
+`dimColor`, the label dim at rest and at full strength under the pointer
+or the focus. Compact, −, + and Refresh (`small()`) now pass it.

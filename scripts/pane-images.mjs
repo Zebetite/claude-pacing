@@ -79,7 +79,7 @@ const t = {
   // without the outline (seen in the app at 0.9.51: as large as the app's
   // own in a pane), the rest with it
   Button: p => (p.plain && p.children ? el('<div style="display:flex;cursor:pointer">' + kids(p.children) + '</div>')
-    : el('<div style="display:flex"><span style="display:inline-flex;align-items:center;height:32px;box-sizing:border-box;padding:0 12px;' + (p.plain ? '' : 'border:1px solid #4b5563;background:#2b2b2a;') + 'border-radius:6px;font-size:14px;color:#e5e7eb">'
+    : el('<div style="display:flex"><span style="display:inline-flex;align-items:center;height:32px;box-sizing:border-box;padding:0 12px;' + (p.plain ? '' : 'border:1px solid #4b5563;background:#2b2b2a;') + 'border-radius:6px;font-size:14px;color:' + (p.dimColor ? '#9ca3af' : '#e5e7eb') + '">'
       + (p.label != null ? esc(p.label) : kids(p.children).replace(/<[^>]+>/g, '')) + '</span></div>')),
   Svg: p => el('<div style="' + (p.width ? 'width:' + p.width + 'px;height:' + p.height + 'px;flex-shrink:0' : 'width:100%') + '">'
     + p.source.replace('<svg ', '<svg style="display:block;width:100%;height:auto" ') + '</div>'),

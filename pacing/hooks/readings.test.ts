@@ -1341,6 +1341,8 @@ test('a pane the engine does not place: /pacing-pane says why', async ($, on) =>
   expect((await ui.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['No reading yet in this session: /pacing usage takes one.', '▸ CONTEXT', 'Not measured yet; it shows after the next turn.', 'Auto Compact at 750k'])
   // (the buttons hold a label, no Text)
   expect((await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key)).toEqual(['pacing-pane-autocompact-less', 'pacing-pane-autocompact-more', 'pacing-pane-refresh'])
+  // dim at rest, so they draw the eye less (0.9.63)
+  expect((await ui.findAll({ type: 'Button' })).map((b: any) => [b.props?.dimColor, b.props?.variant])).toEqual([[true, 'secondary'], [true, 'secondary'], [true, 'secondary']])
   await ui.unmount()
 })
 

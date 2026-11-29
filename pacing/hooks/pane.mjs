@@ -867,7 +867,9 @@ export const paneView = (t, m, o = {}) => {
   // large as the app's own in a pane and the outline's padding round it.
   // Shown nine ways to draw them side by side in the app, the user chose
   // the app's own (0.9.53). Nothing a plugin passes makes it smaller.
-  const small = (key, words, onPress) => Button({ key, label: words, variant: 'secondary', onPress });
+  // Its label is dim at rest and full under the pointer or the focus: less
+  // to see where it is not in use (the user's word, 0.9.63).
+  const small = (key, words, onPress) => Button({ key, label: words, variant: 'secondary', dimColor: true, onPress });
   // a line of room above it (the user's word, 0.9.50)
   const compact = !m.compact ? null
     : o.surface === 'terminal' ? cap(m.compact === 'running' ? 'Compacting…' : '/compact cuts it.')
