@@ -849,14 +849,19 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
       // so when over), and its state in words under the bar
       const line = typeof j.line === 'number' ? j.line : null;
       const by = line !== null ? Math.round(j.premium - line) : null;
-      const state = j.premiumOut ? 'used up until the reset'
-        : line === null ? ''
-        : by > 0 ? by + ' points over its budget line ' + Math.round(line) + '%' + (j.premiumHeld ? ': held, kept for hard tasks' : '')
-        : 'budget line ' + Math.round(line) + '%' + (j.premiumHeld ? ', held for today' : '');
-      const read = age > CARRIED_CURRENT ? 'read ' + ageText(age) + ' ago'
-        + (j.premiumEstimate != null && Math.round(j.premiumEstimate) > Math.round(j.premium) ? ', estimated ' + Math.round(j.premiumEstimate) + '% now' : '') : '';
+      // The bar shows the figure, the line and how far over: the words say
+      // only what changes (the user's word, 0.9.65: "it already shows value,
+      // say what changes"), in plain sentences that name the model (the
+      // user's word: make it easy to understand).
+      const name = j.premiumLabel.split(' ')[0];
+      const state = j.premiumOut ? name + ' is used up until the weekly reset.'
+        : j.premiumHeld ? name + ' is saved for hard tasks. Other work uses other models.'
+        // (a little over says nothing: the bar's OVER tag shows it, the user's word)
+        : '';
+      const read = age > CARRIED_CURRENT ? 'Read ' + ageText(age) + ' ago'
+        + (j.premiumEstimate != null && Math.round(j.premiumEstimate) > Math.round(j.premium) ? '; about ' + Math.round(j.premiumEstimate) + '% now' : '') + '.' : '';
       m.meters.push({ label: j.premiumLabel, pct: j.premium, line, loud: true, over: by !== null && by > 0,
-        note: [state, read].filter(Boolean).join(' · ') });
+        note: [state, read].filter(Boolean).join(' ') });
     }
     // the 5-hour window under the per-model meter (the user's word): no
     // budget line; under it when it resets, and when it fills first at its
@@ -865,10 +870,9 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
     if (typeof j.five === 'number') {
       const resetAt = j.fiveReset ? Date.parse(j.fiveReset) : NaN;
       const passed = resetAt <= now;
-      const fullAt = j.fiveFull ? Date.parse(j.fiveFull) : NaN;
+      // (no "full in … at this pace": the user's word, 0.9.65)
       const note = passed ? 'started over; the figure comes with the next reading'
         : [resetAt > now ? 'resets in ' + timeText((resetAt - now) / 3600000) : '',
-          fullAt > now && !(fullAt >= resetAt) ? 'full in ' + timeText((fullAt - now) / 3600000) + ' at this pace' : '',
           j.five >= FIVE_HOLD ? 'heavy work waits for the reset' : ''].filter(Boolean).join(' · ');
       m.meters.push({ label: '5-hour', pct: passed ? 0 : j.five, line: null, five: true, note });
     }
@@ -1576,8 +1580,18 @@ async function openPane($, st, got) {
   st.paneDue = false;
   const bd = await breakdownNow($);
   if (bd) got(bd);
-  await $.ui.open({ id: PANE_ID, title: PANE_TITLE });
+  const r = await $.ui.open({ id: PANE_ID, title: PANE_TITLE });
+  // Open but undrawn: the engine draws a pane a plugin opens unasked only
+  // from 144 columns (110 once the person opened it), and the app's view of
+  // a session is often narrower, beside the session list or another pane.
+  // The user's word (0.9.65): it stopped opening side panes for a while
+  // when switching sessions. An open answering the person's prompt is
+  // placed at any width, so it is opened again at the next prompt.
+  st.paneWhy = r && r.isPlaced === false ? String(r.reason || '') : null;
+  if (st.paneWhy !== null && paneTooNarrow(st.paneWhy)) st.paneDue = true;
 }
+// the engine's reason for an unasked pane left undrawn names the width floor
+export const paneTooNarrow = reason => /column/i.test(String(reason || ''));
 // the line drawn again as it stands, by the engine's clock
 async function redrawLine($, st) {
   const line = st.lineNow(await $.clock.now());
@@ -1888,6 +1902,8 @@ export const RUN_WAIT = 1500;
 // waits longer, and is called off as the compaction starts (the user's word:
 // no "runs as soon as" when it starts right away)
 export const COMPACT_RUN_WAIT = 4000;
+// how long after a compaction's row the pane reads the context again
+export const COMPACTED_READ_AFTER = 1500;
 export const switchWaitText = target => ICON.switched + ' the switch to ' + target.label + (target.effort ? ' ' + target.effort : '') + ' runs as soon as the session is free.';
 export const COMPACT_WAIT_TEXT = ICON.compacted + ' compacting: /compact runs as soon as the session is free.';
 export const switchedText = (target, nowModel, nowEffort, was = null) => (sameModel(nowModel, target.model)
@@ -2297,7 +2313,12 @@ function whileWaiting($, text, wait = RUN_WAIT) {
 // session.compact hook, through pr.waited), so it shows only while the
 // session is busy.
 async function typedCompact($, pr) {
-  const waited = whileWaiting($, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT);
+  // Only while a turn runs: an idle session starts /compact at once, and
+  // the session.compact hook that would call the toast off may never run
+  // (an organization's plugin ahead of pacing passes the event on past it,
+  // seen live 0.9.65), so it said "runs as soon as the session is free"
+  // over a compaction already under way. A turn's end calls it off too.
+  const waited = pr.working ? whileWaiting($, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT) : () => {};
   pr.waited = waited;
   try {
     const ran = await $.command.run({ command: 'compact', args: COMPACT_INSTRUCTIONS });
@@ -2321,19 +2342,33 @@ async function compactTyped($, pr, err) {
 }
 // Compact now, for the offer `shown` ({ tokens }: the band's row, or the
 // pane's Compact button): the compaction, and a toast with the sizes.
+// Whether it ran as a typed /compact, which hands back no sizes: the
+// caller reads the context again (afterCompaction).
 // `pr.compacting` is set by the press that asked (see register: one at a
 // time) and cleared here, however it ends; the pane's button reads it.
 async function compactNow($, pr, shown) {
   try {
     let r;
     try { r = await $.session.compact({ instructions: COMPACT_INSTRUCTIONS }); } catch (err) {
-      if (await compactTyped($, pr, err)) { $.ui.toast(ICON.compacted + ' compacted.'); pr.compacted(null); }
-      return;
+      if (await compactTyped($, pr, err)) { $.ui.toast(ICON.compacted + ' compacted.'); pr.compacted(null); return true; }
+      return false;
     }
     if (r && r.skip) { $.ui.toast(ICON.failed + ' the compaction did not run: ' + r.skip, { timeoutMs: TOAST_LONG }); return; }
     $.ui.toast(compactedText((r && r.tokensBefore) || shown.tokens, r && r.tokensAfter));
     pr.compacted((r && r.tokensAfter) || null);
+    return false;
   } finally { pr.compacting = false; redraw($); }
+}
+// After a compaction the session.compact hook may not have heard: an
+// organization's plugin ahead of pacing passes that event on past it (seen
+// live, 0.9.65), and the pane kept 858k after "Compacted session · saved
+// 833.9K tokens". The offers start over, as at a compaction seen at a
+// measure, and the context is read again for the pane (`cs`, see
+// register); where the read gives nothing, the next measure gives the size.
+async function afterCompaction($, cs) {
+  cs.reset();
+  try { const bd = await breakdownNow($); if (bd) cs.take(bd); } catch { /* the next measure */ }
+  redraw($);
 }
 // Switch, to the offer `target`: /model, then /effort, and the toast
 async function runSwitch($, pr, target) {
@@ -2490,11 +2525,17 @@ export const register = on => {
   // a compaction (the engine's, a typed /compact or the pane's) under way:
   // the pane's Compact reads Compacting…
   let compactingNow = false;
+  // what afterCompaction resets and sets: the offers and pause timers, and
+  // the context the pane draws
+  const cs = { reset: () => { forget(); clearTimers(); },
+    take: bd => { ctxNow = bd; if (typeof bd.totalTokens === 'number') contextTokens = bd.totalTokens; } };
   // what a press's work reads and writes (see "what the band's buttons do");
   // `waited` calls off the toast that a queued /compact waits, set while one
   // is queued; `compacting`: a compaction the band's or the pane's button
   // asked for is under way (claimCompact; compactNow clears it)
-  const pr = { ss, here, waited: null, compacting: false,
+  // working: whether a turn of the session runs (prompt.submit to
+  // turn.complete), for the toast that /compact waits (typedCompact)
+  const pr = { ss, here, waited: null, compacting: false, working: false,
     compacted: v => { offer = null; offered = {}; if (typeof v === 'number') { contextTokens = v; ctxNow = contextAt(ctxNow, v); } } };
   // Claude Code's auto-compact window (see "Claude Code's auto-compact
   // window"): what its check and the pane's presses read and write
@@ -2743,7 +2784,7 @@ export const register = on => {
       Text(urge ? { color: 'warning', children: words } : { dimColor: true, children: words }),
       // the compaction takes a minute: it runs after the press (later)
       Button({ key: 'pacing-compact', label: 'Compact now', variant: urge ? 'primary' : 'secondary',
-        onPress: () => { offerAnswered(shown, true); redraw($); if (claimCompact()) later($, () => compactNow($, pr, shown)); } }),
+        onPress: () => { offerAnswered(shown, true); redraw($); if (claimCompact()) later($, async () => { if (await compactNow($, pr, shown)) await afterCompaction($, cs); }); } }),
       Button({ key: 'pacing-not-now', label: 'Not now', role: 'dismiss', dimColor: true,
         onPress: () => { offerAnswered(shown, shown.level === 'now'); redraw($); } }),
     ] });
@@ -3087,7 +3128,7 @@ export const register = on => {
       // only where a main view can show the transcript: the desktop app has
       // none ("no main view here", seen live in 0.9.41), so its rows are text
       onAgent: e.surface === 'terminal' && !viewNone ? id => openAgent($, id) : null,
-      onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($); later($, () => compactNow($, pr, { tokens: size })); },
+      onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
       onAutoCompact: v => autoCompactPress($, ac, v) });
   });
   on('command.run', { command: 'pacing-usage' }, async ($) => {
@@ -3148,9 +3189,13 @@ export const register = on => {
     return { text: line + (rest.length ? '\n\n```\n' + rest.join('\n\n') + '\n```' : ''), isTextDisplayOnly: true };
   });
   on('prompt.submit', async ($, e, next) => {
+    // a prompt starts a turn (a slash command may run none): see pr.working
+    if (!e.command && !String(e.text || '').trimStart().startsWith('/')) pr.working = true;
     // the pane that waited for a surface (openPane): asked again at a
-    // prompt, should a surface have attached without a session.attach
-    if (st.paneDue) openPane($, st, paneContext).catch(() => { /* no pane here */ });
+    // prompt, should a surface have attached without a session.attach; and
+    // the one left undrawn as too narrow, which the person's own prompt
+    // places at any width (a notification's is nobody's: it waits)
+    if (st.paneDue && !unattended(e.origin)) openPane($, st, paneContext).catch(() => { /* no pane here */ });
     // a background task's notification: the task it names has ended
     try {
       const end = e.origin && e.origin.kind === 'task-notification' ? taskEnded(e.text) : null;
@@ -3224,9 +3269,24 @@ export const register = on => {
     return next(e);
   });
 
+  // A compaction's row in the main conversation: whoever ran it, and whether
+  // or not the session.compact hook heard it, the pane reads the context
+  // again once the engine has installed the new conversation (a moment on).
+  on('session.append', { door: 'compaction' }, async ($, e, next) => {
+    const r = await next(e);
+    if (!e.agentId) {
+      try { $.clock.after(COMPACTED_READ_AFTER, () => { afterCompaction($, cs).catch(() => { /* the next measure */ }); }); } catch { /* no timers: the next measure */ }
+    }
+    return r;
+  });
+
   on('turn.complete', async ($, e, next) => {
     const result = await next(e);
     if (!e.agentId) {
+      // the turn is over: a /compact queued behind it starts now, and says
+      // no more that it waits
+      pr.working = false;
+      if (pr.waited) { pr.waited(); pr.waited = null; }
       // the turn may have changed a setting: read again, once for this turn's end
       configStale();
       try { lastTurnAt = await $.clock.now(); } catch { /* no clock: no warning */ }

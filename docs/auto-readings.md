@@ -2106,3 +2106,27 @@ The user's word: remove the text about what goes unused at this pace. The
 pane's note and the `Unused:` line of `/pacing-status` are gone. The
 `unused:` routing line of `budget.mjs` stays: the model reads it to route
 harder work upward, and the user never sees it.
+
+## Compaction heard, the pane placed, shorter bar notes (0.9.65)
+
+An organization's plugin ("cc-plugin-sec-default") sits ahead of pacing and
+passes `session.compact` on past it, so pacing's hook never runs there. Two
+things hung on it:
+
+- The toast that a queued /compact waits was called off by that hook, so it
+  showed over a compaction already under way. Now it is armed only while a
+  turn runs (`pr.working`, set at a typed prompt, cleared at the main
+  `turn.complete`), and a turn's end calls it off.
+- The pane's context after a compaction. Now `afterCompaction` reads the
+  breakdown again: after a typed /compact a press ran, and
+  `COMPACTED_READ_AFTER` (1.5 s) after a `session.append` row at the
+  `compaction` door of the main conversation.
+
+The pane: an unasked `$.ui.open` is drawn only from 144 columns (110 once
+the person opened it). `openPane` now reads the answer; undrawn for width
+(`paneTooNarrow`), it is opened again at the person's next prompt, which
+the engine places at any width (a notification's prompt does not).
+
+The 5-hour bar drops "full in X at this pace". The per-model bar's note
+says only what changes, naming the model: held, or used up until the weekly
+reset; nothing on, under or a little over its line (the bar shows that).

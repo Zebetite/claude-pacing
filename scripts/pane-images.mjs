@@ -104,7 +104,7 @@ const SHOTS = [
       ...base,
       meters: [
         { label: 'Weekly', pct: 55, line: 73.3, note: 'budget line 73%' },
-        { label: 'Fable 5.2', pct: 83, line: 73.3, loud: true, over: true, note: '10 points over its budget line 73%: held, kept for hard tasks' },
+        { label: 'Fable 5.2', pct: 83, line: 73.3, loud: true, over: true, note: 'Fable is saved for hard tasks. Other work uses other models.' },
         { label: '5-hour', pct: 46, line: null, five: true, note: 'resets in 2h 10m' },
       ],
       ...made({ all: 55, line: 73.3, premium: 83, premiumHeld: true, premiumLabel: 'Fable 5.2' },
@@ -157,7 +157,7 @@ const SHOTS = [
       meters: [
         { label: 'Weekly', pct: 77, line: 73.3, note: 'budget line 73%' },
         { label: 'Fable 5.2', pct: 68, line: 73.3, loud: true, over: false, note: 'budget line 73%' },
-        { label: '5-hour', pct: 71, line: null, five: true, note: 'resets in 1h 30m · full in 1h 10m at this pace' },
+        { label: '5-hour', pct: 71, line: null, five: true, note: 'resets in 1h 30m' },
       ],
       ...made({ all: 77, line: 73.3, premium: 68, premiumLabel: 'Fable 5.2', level: 'over', weekLevel: 'over' },
       { model: 'claude-fable-5-2', effort: 'high' }, [
