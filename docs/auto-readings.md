@@ -2073,3 +2073,12 @@ fills `/effort` where it cannot run; no "still running" toast for a list
 that emptied while the tick waited; the tick runs on while a side session
 just started is watched for; and the shared gap, driven through the
 module. The test helpers no longer throw in their toast handlers.
+
+## A release to test the uploads copy (0.9.61)
+
+No change to the plugin. Each publish has made a new personal copy on
+claude.ai ("My uploads"), which the desktop app loads beside the
+organization's copy until it is removed. The 0.9.60 copy was turned off
+instead of removed; this release shows whether a publish with
+`replace: true` updates that copy and leaves it off, or makes a new one
+that is on.
