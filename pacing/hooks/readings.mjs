@@ -602,6 +602,24 @@ async function autoCompactPress($, ac, v) {
 export const PANE_ID = 'pacing';
 // at the pane's first draw, a reading younger than this is not taken again
 export const PANE_FRESH = 60 * 1000;
+// The pane's Refresh shows only while a figure is stale (the user's word,
+// 0.9.66): the pane follows every request, a compaction and the other local
+// sessions' readings by itself, and a press is for what none of those
+// brings, an idle session or a per-model figure carried over. Stale: no
+// reading yet, readings failing, the last reading REFRESH_STALE old (a
+// working session takes one every 10 minutes at most: some margin, so the
+// button does not come and go), or a carried per-model figure PREM_STALE
+// old. The time until it turns stale (0: now), for one redraw then.
+export const REFRESH_STALE = 15 * 60 * 1000;
+export const PREM_STALE = 60 * 60 * 1000;
+export const staleIn = (j, now, failing) => {
+  const t = j ? Date.parse(j.t) : NaN;
+  if (failing || Number.isNaN(t)) return 0;
+  let due = t + REFRESH_STALE;
+  const pt = j.premiumAt && typeof j.premium === 'number' && !j.premiumOut ? Date.parse(j.premiumAt) : NaN;
+  if (!Number.isNaN(pt)) due = Math.min(due, pt + PREM_STALE);
+  return Math.max(0, due - now);
+};
 export const PANE_TITLE = 'Pacing';
 // The pane opens by itself at a session's start, so it is there once the
 // plugin is installed. A person who closes it (ui.close, origin `person`)
@@ -693,7 +711,8 @@ const resultLine = lines => [...lines.slice(-12)].reverse().find(l => SAYS_RESUL
 // point, not all detailed calls; not much text under agents, just main
 // tasks): the files it is changing ("Changing readings.mjs and pane.mjs")
 // and its latest test, check, build or lint run with how it came out
-// ("Tests: 455 pass", "Checks failed: 2 fail"); once it ended, its report's
+// ("455 tests passed", "2 checks failed"), after what it is doing now from
+// its own task list (nowLine: "Updating the auto tests"); once it ended, its report's
 // first clause ("Done: the band row waits for the turn"). No narration, no
 // reads, searches, listings or other commands. A line each, the newest
 // first, at most OUT_MAIN, each cut at OUT_MAIN_CHARS; none yet, no box.
@@ -739,21 +758,39 @@ const countOf = (text, word) => {
   for (const m of text.matchAll(new RegExp('(\\d+)\\s+' + word + '|\\b' + word + '\\s+(\\d+)', 'gi'))) n = Math.max(n ?? 0, +(m[1] ?? m[2]));
   return n;
 };
-// a run and how it came out: "Tests: 455 pass", "Build: ok", "Checks failed:
-// 2 fail" (or the line that says how it went); '' for a call that is no run
+// a run and how it came out, in a sentence (the user's word, 0.9.66: say it
+// so it is understood, not a detailed line): "455 tests passed", "The build
+// passed", "2 checks failed", "The tests failed: <the line that says how>";
+// '' for a call that is no run
+const RUN_WORDS = { Tests: ['test', 'tests', 'The tests'], Checks: ['check', 'checks', 'The checks'], Build: ['build step', 'build steps', 'The build'], Lint: ['lint check', 'lint checks', 'Lint'] };
+const counted = (n, w) => n + ' ' + (n === 1 ? w[0] : w[1]);
 export const runLine = (e, r) => {
   const kind = runKind(e);
   if (!kind || !r || r.deny) return '';
+  const w = RUN_WORDS[kind];
   const text = textsOf(r).join('\n');
   const pass = countOf(text, 'pass(?:ed|es|ing)?'), fail = countOf(text, 'fail(?:ed|ing|ures?|s)?');
   if (r.isError || fail > 0) {
-    const detail = fail ? fail + ' fail' : outLine(resultLine(text.split('\n').filter(l => l.trim())));
-    return cut(kind + ' failed' + (detail ? ': ' + detail : ''), OUT_CHARS);
+    if (fail) return cut(counted(fail, w) + ' failed', OUT_CHARS);
+    const detail = outLine(resultLine(text.split('\n').filter(l => l.trim())));
+    return cut(w[2] + ' failed' + (detail ? ': ' + detail : ''), OUT_CHARS);
   }
-  // ok where the output says so (a pass count, "fail 0", ok, ✓) or is empty
-  // (a linter's success); output that says neither: "finished", no guessed ok
-  const fine = pass !== null ? pass + ' pass' : fail === 0 || !text.trim() || SAYS_OK.test(text) ? 'ok' : 'finished';
-  return cut(kind + ': ' + fine, OUT_CHARS);
+  // passed where the output says so (a pass count, "fail 0", ok, ✓) or is
+  // empty (a linter's success); output that says neither: "ran", no guessed pass
+  if (pass !== null) return cut(counted(pass, w) + ' passed', OUT_CHARS);
+  return cut(w[2] + (fail === 0 || !text.trim() || SAYS_OK.test(text) ? ' passed' : ' ran'), OUT_CHARS);
+};
+// What an agent is doing now, from its own task list (todoOf), first in its
+// box: the task under way in its own "-ing" words ("Updating the auto
+// tests"), else the next one ("Next: update the docs"), else "All 8 tasks
+// done"; '' without a list
+export const nowLine = todo => {
+  if (!Array.isArray(todo) || !todo.length) return '';
+  const on = todo.find(t => t.status === 'in_progress');
+  if (on) return cut(on.doing || on.text, OUT_MAIN_CHARS);
+  const next = todo.find(t => t.status === 'pending');
+  if (next) return cut('Next: ' + next.text, OUT_MAIN_CHARS);
+  return todo.length === 1 ? 'Its task is done' : 'All ' + todo.length + ' tasks done';
 };
 const SAYS_OK = /\b(ok|success(ful)?|succeeded|passed|all good)\b|✓|✔/i;
 // the box after a new main task of `kind` ('files', 'run'): it first, the
@@ -774,6 +811,12 @@ export const meaningOf = (a, e, r) => {
   a.mean = noteMeaning(a.mean, 'run', runLine(e, r));
   a.out = (a.mean || []).map(x => x.text);
   return JSON.stringify(a.mean || []) !== before;
+};
+// a running agent's box: what it is doing now (nowLine), then its newest
+// main task, OUT_MAIN lines at most
+export const boxOf = a => {
+  const lines = [nowLine(a && a.todo), ...((a && a.out) || [])].filter(Boolean);
+  return lines.filter((l, i) => lines.indexOf(l) === i).slice(0, OUT_MAIN);
 };
 // a finished run's box: how it ended with its report's first clause, then
 // its newest main task ("Changed …" now), at most OUT_MAIN
@@ -799,8 +842,8 @@ export const stepBarOf = (a, now) => {
 // is drawn with its model as a tag (`tag`: `on`, ↑ or ↓ before it against
 // the session's model), its step bar (`bar`, stepBarOf) and its output box
 // (`out`, for the OUT_SHOWN agents with the newest output).
-export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], tokens = null, compacting = false, autoCompact = null, session = null } = {}) => {
-  const m = { level: 'ok', levelText: '', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, compact: null, autoCompact: null };
+export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], tokens = null, compacting = false, autoCompact = null, session = null, todos = [] } = {}) => {
+  const m = { level: 'ok', levelText: '', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, todos, compact: null, autoCompact: null };
   if (autoCompact === 'off') m.autoCompact = { text: AUTO_COMPACT_OFF_TEXT, off: true };
   else if (autoCompact === 'auto') m.autoCompact = { text: AUTO_COMPACT_OWN_TEXT, own: true };
   else if (typeof autoCompact === 'number') {
@@ -1236,6 +1279,33 @@ export const partOf = (e, was = null) => {
   }
   return was;
 };
+// An agent's own task list, as the app's Running panel shows it ("8 tasks"
+// under the agent), for the pane's Background tasks frame (the user's word,
+// 0.9.66): [{ id, text, status }], status 'pending', 'in_progress' or
+// 'completed'. After a tool call of the agent: the list as it stands now,
+// or null where the call changed nothing. TodoWrite gives the whole list;
+// TaskCreate one entry, its id in the result (`r`, once the call has run);
+// TaskUpdate one entry by its id ('deleted' takes it out). A refused or
+// failed call changes nothing.
+export const todoOf = (list, e, r) => {
+  if (!e || (r && (r.deny || r.isError))) return null;
+  const was = Array.isArray(list) ? list : [];
+  if (e.tool === 'TodoWrite' && Array.isArray(e.todos)) {
+    return e.todos.filter(t => t && typeof t.content === 'string').map((t, i) => ({ id: 'todo-' + i, text: t.content, status: t.status || 'pending', ...(typeof t.activeForm === 'string' && t.activeForm ? { doing: t.activeForm } : {}) }));
+  }
+  if (e.tool === 'TaskCreate') {
+    const task = r && r.result && r.result.task;
+    if (!task || task.id == null) return null;
+    return [...was.filter(t => t.id !== String(task.id)), { id: String(task.id), text: String(task.subject || e.subject || ''), status: 'pending', ...(typeof e.activeForm === 'string' && e.activeForm ? { doing: e.activeForm } : {}) }];
+  }
+  if (e.tool === 'TaskUpdate' && e.taskId != null) {
+    const id = String(e.taskId);
+    if (!was.some(t => t.id === id)) return null;
+    if (e.status === 'deleted') return was.filter(t => t.id !== id);
+    return was.map(t => (t.id !== id ? t : { ...t, ...(typeof e.subject === 'string' && e.subject ? { text: e.subject } : {}), ...(typeof e.activeForm === 'string' && e.activeForm ? { doing: e.activeForm } : {}), ...(['pending', 'in_progress', 'completed'].includes(e.status) ? { status: e.status } : {}) }));
+  }
+  return null;
+};
 export const partText = a => (a && a.part ? 'step ' + a.part.done + ' of ' + a.part.total : '');
 // what shows of an agent's progress: its parts, else the estimate
 const progText = (a, now) => partText(a) || estText(a, now);
@@ -1413,7 +1483,7 @@ async function settleAgents($, st, now) {
     if (live && !a.workflow ? !live.has(id) : now - a.startedAt > STALE_AGENT) { agents.delete(id); dropped = true; continue; }
     const row = live && live.get(id);
     if (row && row.tokenCount > 0) a.tokens = row.tokenCount;
-    if (row && !a.effort && EFFORT_ORDER.includes(row.effort)) a.effort = row.effort;
+    if (row && (!a.effort || a.effortInherited) && EFFORT_ORDER.includes(row.effort)) { a.effort = row.effort; a.effortInherited = false; }
   }
   if (dropped) await keepAgents($, st);
 }
@@ -1902,8 +1972,6 @@ export const RUN_WAIT = 1500;
 // waits longer, and is called off as the compaction starts (the user's word:
 // no "runs as soon as" when it starts right away)
 export const COMPACT_RUN_WAIT = 4000;
-// how long after a compaction's row the pane reads the context again
-export const COMPACTED_READ_AFTER = 1500;
 export const switchWaitText = target => ICON.switched + ' the switch to ' + target.label + (target.effort ? ' ' + target.effort : '') + ' runs as soon as the session is free.';
 export const COMPACT_WAIT_TEXT = ICON.compacted + ' compacting: /compact runs as soon as the session is free.';
 export const switchedText = (target, nowModel, nowEffort, was = null) => (sameModel(nowModel, target.model)
@@ -2296,7 +2364,7 @@ async function openAgent($, id) {
 // register): the model and effort last set and run on (ss, here), what
 // calls off the toast of a queued /compact (waited), and compacted(tokens)
 // after a compaction: the offers start over, and the pane's context keeps
-// the size the session.compact hook set (the user's word, 0.9.50: the value
+// the size the /compact hook set (the user's word, 0.9.50: the value
 // before and after a compaction, by the engine or by a press), at
 // `tokens` where known.
 
@@ -2310,7 +2378,7 @@ function whileWaiting($, text, wait = RUN_WAIT) {
 // /compact as if typed (command.run, queued until the session is free); it
 // resolves once the compaction has run, and throws where none started. The
 // toast that it waits is called off as the compaction starts (the
-// session.compact hook, through pr.waited), so it shows only while the
+// /compact hook as it runs, or the turn's end), so it shows only while the
 // session is busy.
 async function typedCompact($, pr) {
   // Only while a turn runs: an idle session starts /compact at once, and
@@ -2359,10 +2427,10 @@ async function compactNow($, pr, shown) {
     return false;
   } finally { pr.compacting = false; redraw($); }
 }
-// After a compaction the session.compact hook may not have heard: an
-// organization's plugin ahead of pacing passes that event on past it (seen
-// live, 0.9.65), and the pane kept 858k after "Compacted session · saved
-// 833.9K tokens". The offers start over, as at a compaction seen at a
+// After a /compact: a typed one (the /compact hook) or a press's (its
+// caller). Before 0.9.65 only session.compact read it, which an
+// organization's plugin ahead of pacing passes on past it, and the pane kept
+// 858k after "Compacted session · saved 833.9K tokens". The offers start over, as at a compaction seen at a
 // measure, and the context is read again for the pane (`cs`, see
 // register); where the read gives nothing, the next measure gives the size.
 async function afterCompaction($, cs) {
@@ -2582,7 +2650,7 @@ export const register = on => {
     return list.length ? agentPart(list, now, st.max) : undefined;
   };
   // (kept, stepMoved: the write of the agents to the store, see keepAgents)
-  const st = { agents, timer: null, settledAt: 0, polledAt: 0, watchUntil: 0, progressAt: 0, host: null, children: 0, quiet: false, watchSince: 0, max: LINE_MAX, surfaces: null,
+  const st = { agents, todoOpen: new Set(), timer: null, settledAt: 0, polledAt: 0, watchUntil: 0, progressAt: 0, host: null, children: 0, quiet: false, watchSince: 0, max: LINE_MAX, surfaces: null,
     kept: { prefix: 'agents:', busy: null, due: false, list: () => keptAgents(st) }, stepMoved: false,
     list: runningAgents, lineNow, reading: () => reading };
   const stopTick = () => stopTickOf(st);
@@ -2644,6 +2712,13 @@ export const register = on => {
       try {
         const a = agents.get(e.agentId);
         if (a && meaningOf(a, e, r)) { a.outAt = await $.clock.now(); redraw($); }
+        // its task list (todoOf), and its parts from it where it said none
+        const todo = a ? todoOf(a.todo, e, r) : null;
+        if (todo) {
+          a.todo = todo;
+          if (!(a.part && a.part.said) && todo.length) a.part = { done: todo.filter(t => t.status === 'completed').length, total: todo.length };
+          redraw($);
+        }
       } catch { /* not shown */ }
       return r;
     }
@@ -2701,6 +2776,14 @@ export const register = on => {
         names.set(r.agentId, r.agentId);
         if (e.name) names.set(e.name, r.agentId);
         if (a.effort) keptEffort.set(a.id, a.effort);
+        // Agent called with no effort, and none kept for its id: it runs at
+        // the session's (the role agents set none of their own), and its
+        // card named the model alone, "Opus 5.5" (the user's word, 0.9.66:
+        // "cant see effort"). Marked inherited: the engine's list, where it
+        // names one, has the last word (settleAgents).
+        if (!a.effort) {
+          try { const ef = here.effort || await effortNow($, ss); if (EFFORT_ORDER.includes(ef)) { a.effort = ef; a.effortInherited = true; } } catch { /* the model alone */ }
+        }
         // a fresh agent of a role is what a waiting line about one asked for
         if (!e.resume && roleFor(type)) fresh.delete(roleFor(type));
         if (!agents.size) st.progressAt = now;
@@ -2791,18 +2874,24 @@ export const register = on => {
     return agentRow ? Box({ flexDirection: 'column', children: [offerRow, agentRow] }) : offerRow;
   });
 
-  // a compaction the person or the engine ran: the offers start over, and
-  // the agents are counted again from the engine's list (none without it)
-  on('session.compact', async ($, e, next) => {
-    // (a precompute installs nothing: the conversation is as it was)
-    const main = !e.agentId && e.trigger !== 'precompute';
-    // the session's compaction starts: a queued /compact waits no more. Not
-    // at a precompute: the queued one waits on, and its toast was called off
-    if (main && pr.waited) { pr.waited(); pr.waited = null; }
+  // A /compact, typed or a press's (the band's, the pane's, run as if
+  // typed): the offers start over, the agents are counted again from the
+  // engine's list (none without it), and the pane shows the size after it.
+  // Heard at the command, not at session.compact or at a compaction's row
+  // (session.append): an organization's plugin ahead of pacing passes both
+  // events on past it, and the engine said "its session.compact hook was
+  // skipped" (and session.append's) at every compaction (seen live 0.9.65,
+  // the user's word 0.9.66: the message goes). The engine's own compaction
+  // (auto) is seen at the next measure (compactedBetween).
+  on('command.run', { command: 'compact' }, async ($, e, next) => {
+    // Heard while a turn runs, the command is queued behind it: the queued
+    // one's toast stays, and the pane says Compacting… only once it runs.
+    const now = !pr.working;
     // The pane first shows the size it compacts at, with Compacting… (the
     // user's word, 0.9.50: "update the context value first to show 400k"),
     // then the size after it.
-    if (main) {
+    if (now) {
+      if (pr.waited) { pr.waited(); pr.waited = null; }
       compactingNow = true;
       try {
         const u = await $.session.usage();
@@ -2812,22 +2901,13 @@ export const register = on => {
       redraw($);
     }
     let r;
-    try { r = await next(e); } finally { if (main) { compactingNow = false; redraw($); } }
-    if (main && r && r.messages) {
-      forget();
-      // as at a compaction seen at a measure (0.9.53): the pause timers
-      // held the old size and raised "this session is 450k tokens" an hour
-      // after it
-      clearTimers();
-      contextTokens = r.tokensAfter || null;
-      // the pane's bar at the new size at once, not at the turn's end
-      // The breakdown read here may still be the old conversation's: a hook
-      // above this one may rewrite the messages on the way up, so the engine
-      // installs them once every hook has answered. Its total is the
-      // compaction's own (tokensAfter) wherever that is known; the parts
-      // follow at the turn's end.
-      try { const bd = await breakdownNow($); if (bd) ctxNow = bd; } catch { /* the next measure */ }
-      if (contextTokens !== null) ctxNow = contextAt(ctxNow, contextTokens);
+    try { r = await next(e); } finally { compactingNow = false; redraw($); }
+    // a press reads the context itself once its /compact has run (its
+    // caller's afterCompaction); a failed /compact changed nothing
+    if (!commandFailed(r) && !pr.compacting) {
+      // the offers start over and the context is read again: the engine
+      // has installed the new conversation once the command has run
+      await afterCompaction($, cs);
       try {
         const live = await liveAgents($);
         // (side sessions are not in the engine's list: they stay, or the
@@ -3053,11 +3133,11 @@ export const register = on => {
   // the app's usage tool answers; else it says why and where to measure.
   // the pane: what /pacing-status says, a row each, then the context
   // (`session`: the session's model and effort, for the agents' model tags)
-  const paneNow = (now, autoCompact = null, session = null) => {
+  const paneNow = (now, autoCompact = null, session = null, showModels = false) => {
     const j = reading ? liveLeft(reading, spend.total - liveFrom) : null;
     return paneModel({
       j,
-      mix: j ? tierMix(tokens, j.tierOf || {}, j.prices || {}, agentTokens, j.agentTierOf, j.tierNames).map(x => ({ name: tierName(j, x.tier), share: x.share })) : [],
+      mix: j && showModels ? tierMix(tokens, j.tierOf || {}, j.prices || {}, agentTokens, j.agentTierOf, j.tierNames).map(x => ({ name: tierName(j, x.tier), share: x.share })) : [],
       // (an id only where the engine has a transcript to show: a subagent it
       // spawned; the model and effort go to the row's tag, the steps or the
       // time to its bar)
@@ -3068,13 +3148,17 @@ export const register = on => {
         words: (a.kind === 'session' ? 'side session ' : '') + detail(a, now, { task: TASK_MAX, step: 1 })
           + (a.kind === 'session' && a.description ? ', ' + a.description : ''),
         prog: progFigure(a, now), time: dur(now - a.startedAt),
-        model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), out: a.out || [], outAt: a.outAt || 0 })),
+        model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), out: boxOf(a), outAt: a.outAt || 0 })),
       // the runs that ended in the last TASK_DONE_FOR, after them
       ...[...finished.entries()].filter(([, f]) => now - f.endedAt < TASK_DONE_FOR).map(([id, f]) => ({ id, done: true,
         text: finishedText(f.a, f.state, f.endedAt - f.a.startedAt),
         model: f.a.model || null, effort: f.a.effort || null, on: runOn(f.a), bar: null, out: f.out, outAt: f.endedAt }))],
       bd: ctxNow, now, busy: rd.running || loading, failing: readingsFail(rd.health),
       tasks: taskRows(tasks.values(), now), tokens: contextTokens, compacting: pr.compacting || compactingNow, autoCompact, session,
+      // each running agent's own task list, in the Background tasks frame;
+      // folded until the person opens it (st.todoOpen)
+      todos: runningAgents().filter(a => Array.isArray(a.todo) && a.todo.length).map(a => ({ id: a.id,
+        title: taskOf(a) || roleOf(a.type), items: a.todo, open: st.todoOpen.has(a.id) })),
     });
   };
   // a person's close keeps it closed in later sessions; a plugin's own, or an
@@ -3122,14 +3206,26 @@ export const register = on => {
     const size = typeof contextTokens === 'number' ? contextTokens : ctxNow && ctxNow.totalTokens;
     // the auto-compact window, with its − and + (autoCompactPress)
     let autoCompact = null;
-    try { autoCompact = autoCompactOf(await configOf($)); } catch { /* no row */ }
+    // Models this session: hidden unless `/pacing models on` (the user's
+    // word, 0.9.66: hidden by default, shown by command)
+    let showModels = false;
+    try { const cfg = await configOf($); autoCompact = autoCompactOf(cfg); showModels = !!cfg && cfg.paneModels === true; } catch { /* no row */ }
     const session = { model: modelNow(), effort: await effortNow($, ss) };
-    return paneView($.ui.resolve(e), paneNow(now, autoCompact, session), { surface: e.surface, placement: e.props && e.props.placement, now, onRefresh: () => refreshPane(false),
+    // Refresh only while a figure is stale (staleIn); fresh, one redraw is
+    // set for when it turns stale, which nothing else may bring while idle
+    const stale = staleIn(reading, now, readingsFail(rd.health));
+    try { if (st.staleTimer) st.staleTimer.cancel(); } catch { /* fired already */ }
+    st.staleTimer = null;
+    if (stale > 0) { try { st.staleTimer = $.clock.after(stale + 1000, () => { st.staleTimer = null; redraw($); }); } catch { /* no timers: the next draw */ } }
+    return paneView($.ui.resolve(e), paneNow(now, autoCompact, session, showModels), { surface: e.surface, placement: e.props && e.props.placement, now,
+      onRefresh: stale === 0 && !rd.running ? () => refreshPane(false) : null,
       // only where a main view can show the transcript: the desktop app has
       // none ("no main view here", seen live in 0.9.41), so its rows are text
       onAgent: e.surface === 'terminal' && !viewNone ? id => openAgent($, id) : null,
       onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
-      onAutoCompact: v => autoCompactPress($, ac, v) });
+      onAutoCompact: v => autoCompactPress($, ac, v),
+      // an agent's task list in Background tasks: a press folds or opens it
+      onTodo: id => { if (st.todoOpen.has(id)) st.todoOpen.delete(id); else st.todoOpen.add(id); redraw($); } });
   });
   on('command.run', { command: 'pacing-usage' }, async ($) => {
     const show = text => ({ text, isTextDisplayOnly: true });
@@ -3267,17 +3363,6 @@ export const register = on => {
     }
     // the prompt goes on as typed, always
     return next(e);
-  });
-
-  // A compaction's row in the main conversation: whoever ran it, and whether
-  // or not the session.compact hook heard it, the pane reads the context
-  // again once the engine has installed the new conversation (a moment on).
-  on('session.append', { door: 'compaction' }, async ($, e, next) => {
-    const r = await next(e);
-    if (!e.agentId) {
-      try { $.clock.after(COMPACTED_READ_AFTER, () => { afterCompaction($, cs).catch(() => { /* the next measure */ }); }); } catch { /* no timers: the next measure */ }
-    }
-    return r;
   });
 
   on('turn.complete', async ($, e, next) => {

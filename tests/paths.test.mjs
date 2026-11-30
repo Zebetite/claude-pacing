@@ -142,7 +142,7 @@ describe('the desktop app\'s preset: the entry of the account the session runs u
     // a name that is no id is no account
     writePreset(s, 'app1', [A, B]);
     s.budget(['--all', '10', '--reset', RESET, '--now', '2026-11-13T12:05:00.000Z'], { env: { CLAUDE_CODE_ACCOUNT_UUID: 'me' } });
-    assert.deepEqual(Object.values(local(s, 'app1')).map(x => x.modelId), ['claude-fable-5-2', 'claude-fable-5-2']);
+    assert.deepEqual(Object.values(local(s, 'app1')).map(x => x.modelId), ['claude-opus-5-5', 'claude-opus-5-5']);
   }));
   test('where an install lies: the path\'s folders, by the app\'s layout only', () => {
     const base = path.join(path.resolve('/'), 'Local', 'Claude-Data');

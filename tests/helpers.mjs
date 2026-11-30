@@ -58,6 +58,12 @@ export const sandbox = () => {
   };
 };
 
+// The ladder before 0.9.66, Fable 5.2 high on tier 1 (the default is Opus 5.5
+// high on top, Fable above the ladder): what the tests of Fable on top run on,
+// its meter setting the level, held, out, the fallback. A config.json as
+// writeConfig takes it, or inForce's settings in tests/line.test.mjs.
+export const FABLE_TOP = { tiers: [{ model: 'fable', effort: 'high' }, { model: 'opus', effort: 'medium' }, { model: 'sonnet', effort: 'medium' }] };
+
 // A week that resets on Thursday 2026-11-19 at 12:00 UTC: it starts Thursday
 // 2026-11-12 at 12:00 and touches 8 calendar days.
 export const RESET = '2026-11-19T12:00:00.000Z';

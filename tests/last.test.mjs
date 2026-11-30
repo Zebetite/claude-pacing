@@ -2,12 +2,14 @@
 // when that reading is fresh enough; else one "measure:" line saying why.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sandbox, RESET, levelOf, block } from './helpers.mjs';
+import { sandbox, RESET, FABLE_TOP, levelOf, block } from './helpers.mjs';
 
 const NOW = '2026-11-13T12:00:00.000Z';
 const at = min => new Date(Date.parse(NOW) + min * 60000).toISOString();
 const reading = (s, all, now = NOW, more = []) => assert.equal(s.budget(['--all', String(all), '--reset', RESET, '--now', now, ...more]).code, 0);
 const last = (s, now) => s.budget(['last', '--now', now]);
+// a sandbox on the ladder before 0.9.66, Fable 5.2 high on tier 1
+const fableTop = () => { const s = sandbox(); s.writeConfig(FABLE_TOP); return s; };
 const lines = s => s.read('log.jsonl').trim().split('\n').length;
 
 describe('budget.mjs last', () => {
@@ -65,7 +67,7 @@ describe('budget.mjs last', () => {
     } finally { s.cleanup(); }
   });
   test('an automatic reading serves, its per-model figure carried while fresh enough', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       // 2 % against a 20 % line: 18 points under, so an hour-old figure serves
       reading(s, 10, NOW, ['--premium', '2']);
@@ -78,29 +80,43 @@ describe('budget.mjs last', () => {
     } finally { s.cleanup(); }
   });
   test('a per-model figure near its line must be under 30 min old', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       reading(s, 10, NOW, ['--premium', '10']);
       s.budget(['--all', '12', '--reset', RESET, '--now', at(40), '--source', 'hook']);
       assert.equal(last(s, at(45)).out.trim(), 'measure: Fable 5.2\'s meter was read 45 min ago');
     } finally { s.cleanup(); }
-    const t = sandbox();
+    const t = fableTop();
     try {
       reading(t, 10, NOW, ['--premium', '10']);
       assert.match(last(t, at(25)).out, /not read now/, 'the skill\'s own reading, 25 min old');
     } finally { t.cleanup(); }
   });
-  test('no per-model figure in the week: measure, unless the plan has none or another model is tier 1', () => {
-    const s = sandbox();
+  test('no per-model figure in the week: measure, unless the plan has none, or another model is tier 1; above the ladder, once 3 h old', () => {
+    const s = fableTop();
     try {
       s.budget(['--all', '10', '--reset', RESET, '--now', NOW, '--source', 'hook']);
       assert.equal(last(s, at(5)).out.trim(), 'measure: Fable 5.2\'s meter is not in the last reading');
-      s.config(['set', '1', 'opus', 'high']);
+      s.config(['apply', 'set', '1', 'opus', 'high', '+', 'set', '2', 'fable', 'medium']);
       assert.match(last(s, at(5)).out, /not read now/);
-      s.config(['reset']);
       s.config(['premium', 'none']);
       assert.match(last(s, at(5)).out, /not read now/);
     } finally { s.cleanup(); }
+    // the default ladder: Fable 5.2 above it, whose room decides how much
+    // work goes to it: none in the week asks, as on tier 1; a figure read
+    // within 3 h serves, an older one asks again
+    const t = sandbox();
+    try {
+      t.budget(['--all', '10', '--reset', RESET, '--now', NOW, '--source', 'hook']);
+      assert.equal(last(t, at(5)).out.trim(), "measure: Fable 5.2's meter is not in the last reading");
+    } finally { t.cleanup(); }
+    const u = sandbox();
+    try {
+      u.budget(['--all', '10', '--premium', '20', '--reset', RESET, '--now', NOW, '--source', 'hook']);
+      assert.match(last(u, at(5)).out, /not read now/);
+      // (by then the whole reading is old too, and says so first)
+      assert.match(last(u, at(185)).out, /^measure: /);
+    } finally { u.cleanup(); }
   });
 });
 

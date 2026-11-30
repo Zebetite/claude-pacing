@@ -4,12 +4,19 @@ import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { sandbox, RESET, levelOf, lineOf, block, sheetRows, routeOf } from './helpers.mjs';
+import { sandbox, RESET, FABLE_TOP, levelOf, lineOf, block, sheetRows, routeOf } from './helpers.mjs';
 
 const sb = sandbox();
 after(() => sb.cleanup());
 // a dry reading in the fixed week; extra flags after
 const dry = (now, all, ...more) => sb.budget(['--all', String(all), '--reset', RESET, '--now', now, '--dry', ...more]);
+// the same on the ladder before 0.9.66, Fable 5.2 high on tier 1, for the
+// tests of Fable on top; fableTop() puts that ladder back after a change
+const fb = sandbox();
+after(() => fb.cleanup());
+const fableTop = () => fb.writeConfig(FABLE_TOP);
+fableTop();
+const fdry = (now, all, ...more) => fb.budget(['--all', String(all), '--reset', RESET, '--now', now, '--dry', ...more]);
 
 describe('the budget line', () => {
   test('the first half day of a week that resets at noon is 6.7 %', () => {
@@ -47,12 +54,13 @@ describe('levels against a line of 20 %', () => {
 
 describe('routing on the default ladder', () => {
   const now = '2026-11-13T12:00:00Z';
-  const fable = 'tier 1 Fable 5.2 high (the session)', opus = 'tier 2 Opus 5.5 medium (subagent)', sonnet = 'tier 3 Sonnet 5.5 medium (subagent)';
+  // Opus 5.5 high on tier 1 since 0.9.66
+  const top = 'tier 1 Opus 5.5 high (the session)', opus = 'tier 2 Opus 5.5 medium (subagent)', sonnet = 'tier 3 Sonnet 5.5 medium (subagent)';
   const table = {
-    10: ['ahead', [fable, fable, fable, fable]],
-    18: ['on pace', [fable, fable, opus, fable]],
+    10: ['ahead', [top, top, top, top]],
+    18: ['on pace', [top, top, opus, top]],
     // within 5 points over the work routes as on pace (0.9.59)
-    22: ['over', [fable, fable, opus, fable]],
+    22: ['over', [top, top, opus, top]],
     30: ['throttle', [opus + ', the session itself only for what Opus 5.5 medium would get wrong', opus, opus, opus]],
     // 20 points over the line or more: the session itself belongs a tier down too
     45: ['throttle', [opus + ', the session itself only for what Opus 5.5 medium would get wrong', opus, opus, opus]],
@@ -64,7 +72,7 @@ describe('routing on the default ladder', () => {
       assert.equal(levelOf(out), level);
       ['judgment', 'medium', 'routine', 'trivial'].forEach((cls, i) => assert.equal(routeOf(out, cls), want[i], cls));
       assert.match(out, /^ {2}bulky {4}-> tier 3 Sonnet 5.5 medium \(subagent\) at any level/m);
-      assert.match(out, new RegExp('^next session: ' + (level === 'stop' || all - 20 >= 20 ? 'Opus 5.5 medium' : 'Fable 5.2 high') + '$', 'm'));
+      assert.match(out, new RegExp('^next session: ' + (level === 'stop' || all - 20 >= 20 ? 'Opus 5.5 medium' : 'Opus 5.5 high') + '$', 'm'));
     });
   }
 });
@@ -102,31 +110,39 @@ describe('the bars and the tier sheet', () => {
   });
   test('the sheet says what each tier takes at each level', () => {
     const sheet = all => sheetRows(dry('2026-11-13T12:00:00Z', all).out).join('\n');
-    assert.match(sheet(10), /^1 +Fable 5.2 high +the session: judgment, medium, routine, trivial work$/m);
+    assert.match(sheet(10), /^1 +Opus 5.5 high +the session: judgment, medium, routine, trivial work$/m);
     assert.match(sheet(10), /^2 +Opus 5.5 medium +nothing at this level$/m);
     assert.match(sheet(10), /^3 +Sonnet 5.5 medium +subagents: bulky output/m);
     assert.match(sheet(18), /^2 +Opus 5.5 medium +subagents: routine work$/m);
     assert.match(sheet(22), /^2 +Opus 5.5 medium +subagents: routine work$/m);
-    assert.match(sheet(22), /^1 +Fable 5.2 high +the session: judgment, medium, trivial work$/m);
+    assert.match(sheet(22), /^1 +Opus 5.5 high +the session: judgment, medium, trivial work$/m);
     assert.match(sheet(25.5), /^2 +Opus 5.5 medium +subagents: judgment, medium, routine, trivial work$/m);
-    assert.match(sheet(30), /^1 +Fable 5.2 high +the session: only what Opus 5.5 medium would get wrong$/m);
+    assert.match(sheet(30), /^1 +Opus 5.5 high +the session: only what Opus 5.5 medium would get wrong$/m);
     assert.match(sheet(30), /^2 +Opus 5.5 medium +subagents: judgment, medium, routine, trivial work$/m);
-    assert.match(sheet(96), /^1 +Fable 5.2 high +the session: wrap up/m);
+    assert.match(sheet(96), /^1 +Opus 5.5 high +the session: wrap up/m);
     assert.match(sheet(96), /^2 +Opus 5.5 medium +nothing: wrap up$/m);
+    // Fable 5.2 above the ladder: its meter not read, the hardest task alone;
+    // the week over its line, or its meter: not now; at stop no row
+    assert.match(sheet(10), /^\+ +Fable 5.2 high +a subagent: the hardest contained task, one at a time$/m);
+    assert.match(sheet(18), /^\+ +Fable 5.2 high +a subagent: the hardest contained task, one at a time$/m);
+    assert.match(sheet(22), /^\+ +Fable 5.2 high +not now: the week is over its budget line$/m);
+    assert.match(sheet(30), /^\+ +Fable 5.2 high +not now: the week is well over its budget line$/m);
+    assert.match(sheetRows(dry('2026-11-13T12:00:00Z', 10, '--premium', '40').out).join('\n'), /^\+ +Fable 5.2 high +not now: its meter is well over its budget line$/m);
+    assert.doesNotMatch(sheet(96), /^\+/m);
   });
 });
 
 describe('the premium meter', () => {
   const now = '2026-11-13T12:00:00Z';
   test('below 100 % it is paced on the same line; under it, all models decide', () => {
-    const out = dry(now, 10, '--premium', '12').out;
+    const out = fdry(now, 10, '--premium', '12').out;
     assert.equal(levelOf(out), 'ahead');
     assert.match(out, /Fable 5.2 12 % -> ahead$/m);
     assert.match(out, /^Fable 5.2 used 12 %, delta -8 -> ahead$/m);
     assert.doesNotMatch(out, /out until the reset/);
   });
   test('at 100 % Fable leaves the ladder and the fallback takes tier 1', () => {
-    const out = dry(now, 10, '--premium', '100').out;
+    const out = fdry(now, 10, '--premium', '100').out;
     assert.match(out, /-> ahead, Fable 5.2 out$/m);
     assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
     assert.equal(routeOf(out, 'medium'), 'tier 1 Opus 5.5 high (the session)');
@@ -135,32 +151,32 @@ describe('the premium meter', () => {
     assert.match(out, /^next session: Opus 5.5 high$/m);
   });
   test('the old --fable flag still reads the meter', () => {
-    assert.match(dry(now, 10, '--fable', '100').out, /Fable 5.2 out$/m);
+    assert.match(fdry(now, 10, '--fable', '100').out, /Fable 5.2 out$/m);
   });
   test('fallback none: the remaining tiers move up', () => {
-    sb.config(['fallback', 'none']);
+    fb.config(['fallback', 'none']);
     try {
-      const out = dry(now, 10, '--premium', '100').out;
+      const out = fdry(now, 10, '--premium', '100').out;
       assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 medium (the session)');
       assert.match(out, /^ {2}bulky {4}-> tier 2 Sonnet 5.5 medium/m);
-    } finally { sb.config(['reset']); }
+    } finally { fableTop(); }
   });
   test('premium none: the flag is ignored and no meter row is drawn', () => {
-    sb.config(['premium', 'none']);
+    fb.config(['premium', 'none']);
     try {
-      const out = dry(now, 10, '--premium', '100').out;
+      const out = fdry(now, 10, '--premium', '100').out;
       assert.equal(routeOf(out, 'judgment'), 'tier 1 Fable 5.2 high (the session)');
       assert.doesNotMatch(out, /out until|^Fable 5.2 used/m);
       assert.equal(block(out).filter(l => l.startsWith('Fable')).length, 0);
-    } finally { sb.config(['premium', 'fable']); }
+    } finally { fb.config(['premium', 'fable']); }
   });
   test('every tier on the premium model, no fallback, meter full: wrap up, no crash', () => {
-    sb.config(['set', '2', 'fable', 'medium']); sb.config(['remove', '3']); sb.config(['fallback', 'none']);
+    fb.config(['set', '2', 'fable', 'medium']); fb.config(['remove', '3']); fb.config(['fallback', 'none']);
     try {
-      const r = dry(now, 10, '--premium', '100');
+      const r = fdry(now, 10, '--premium', '100');
       assert.equal(r.code, 0, r.out + r.err);
       assert.match(r.out, /^do: no model left on the ladder/m);
-    } finally { sb.config(['reset']); }
+    } finally { fableTop(); }
   });
 });
 
@@ -185,13 +201,13 @@ describe('the context line', () => {
     assert.match(l, /Never offer a new session: name one only when the session cannot be compacted or the user asks, with a handover \(\/pacing handover\)$/);
   });
   test('the whole-task agent: never below tier 2, judgment on the fallback', () => {
-    const whole = all => (dry(now, all, '--context-tokens', '700000').out.match(/without asking \((.*?)\)/) || [])[1];
+    const whole = all => (fdry(now, all, '--context-tokens', '700000').out.match(/without asking \((.*?)\)/) || [])[1];
     // ahead: every class routes to tier 1, but a whole task goes no lower than tier 2 and judgment to the fallback
     assert.equal(whole(10), 'judgment on Opus 5.5 high, medium on Opus 5.5 medium, routine on Opus 5.5 medium');
     assert.equal(whole(30), 'judgment on Opus 5.5 high, medium on Opus 5.5 medium, routine on Opus 5.5 medium');
     // with no fallback, judgment goes to tier 1
-    sb.config(['fallback', 'none']);
-    try { assert.match(whole(10), /^judgment on Fable 5\.2 high,/); } finally { sb.config(['reset']); }
+    fb.config(['fallback', 'none']);
+    try { assert.match(whole(10), /^judgment on Fable 5\.2 high,/); } finally { fableTop(); }
     // at stop nothing is handed out, only wrapped up
     assert.equal(whole(96), undefined);
   });
@@ -428,9 +444,9 @@ describe('arguments', () => {
     assert.doesNotMatch(r.out, /5-hour/);
   });
   test('the session model by id: upward line on a lower tier', () => {
-    const out = dry('2026-11-13T12:00:00Z', 10, '--session', 'claude-opus-5-5').out;
+    const out = fdry('2026-11-13T12:00:00Z', 10, '--session', 'claude-opus-5-5').out;
     assert.match(out, /^upward: room in the week: .* may go to a Fable 5\.2 xhigh subagent$/m);
-    assert.match(dry('2026-11-13T12:00:00Z', 10, '--session', 'claude-haiku-5-5').out, /^note: the session's model "claude-haiku-5-5" is not on the ladder$/m);
+    assert.match(fdry('2026-11-13T12:00:00Z', 10, '--session', 'claude-haiku-5-5').out, /^note: the session's model "claude-haiku-5-5" is not on the ladder$/m);
   });
 });
 
@@ -439,54 +455,54 @@ describe('upward: subagents above the session where the budget has room', () => 
   const upward = out => (out.match(/^upward: (.*)$/m) || [])[1] || null;
   const WORK = 'work that a stronger model or more effort does better (design, a hard bug with a clear case, a review, the final check of a large change) may go to ';
   test('room in the week and in the per-model meter: the top model, one effort step above the session\'s', () => {
-    assert.equal(upward(dry(now, 10, '--premium', '10').out), 'room in the week and in Fable 5.2\'s meter: ' + WORK + 'a Fable 5.2 xhigh subagent');
-    assert.equal(upward(dry(now, 18, '--premium', '18').out), 'room in the week and in Fable 5.2\'s meter: ' + WORK + 'a Fable 5.2 xhigh subagent');
+    assert.equal(upward(fdry(now, 10, '--premium', '10').out), 'room in the week and in Fable 5.2\'s meter: ' + WORK + 'a Fable 5.2 xhigh subagent');
+    assert.equal(upward(fdry(now, 18, '--premium', '18').out), 'room in the week and in Fable 5.2\'s meter: ' + WORK + 'a Fable 5.2 xhigh subagent');
     // no per-model meter: the week alone
-    assert.equal(upward(dry(now, 18, '--premium', '-').out), 'room in the week: ' + WORK + 'a Fable 5.2 xhigh subagent');
+    assert.equal(upward(fdry(now, 18, '--premium', '-').out), 'room in the week: ' + WORK + 'a Fable 5.2 xhigh subagent');
   });
   test('allowance that would go unused: two steps up, at most max', () => {
     // Sunday, 5 points a day: 40 % goes unused at the reset
     const sunday = '2026-11-15T12:00:00Z';
-    sb.write('log.jsonl', JSON.stringify({ t: new Date(Date.parse(sunday) - 24 * 3600000).toISOString(), all: 35, line: 30, level: 'ahead', reset: RESET }) + '\n');
+    fb.write('log.jsonl', JSON.stringify({ t: new Date(Date.parse(sunday) - 24 * 3600000).toISOString(), all: 35, line: 30, level: 'ahead', reset: RESET }) + '\n');
     try {
-      assert.match(dry(sunday, 40).out, /^unused: /m);
-      assert.equal(upward(dry(sunday, 40).out), 'room in the week: ' + WORK + 'a Fable 5.2 max subagent');
-      sb.config(['set', '1', 'fable', 'medium']);
-      assert.equal(upward(dry(sunday, 40).out), 'room in the week: ' + WORK + 'a Fable 5.2 xhigh subagent');
-      sb.config(['set', '1', 'fable', 'xhigh']);
-      assert.equal(upward(dry(sunday, 40).out), 'room in the week: ' + WORK + 'a Fable 5.2 max subagent');
+      assert.match(fdry(sunday, 40).out, /^unused: /m);
+      assert.equal(upward(fdry(sunday, 40).out), 'room in the week: ' + WORK + 'a Fable 5.2 max subagent');
+      fb.config(['set', '1', 'fable', 'medium']);
+      assert.equal(upward(fdry(sunday, 40).out), 'room in the week: ' + WORK + 'a Fable 5.2 xhigh subagent');
+      fb.config(['set', '1', 'fable', 'xhigh']);
+      assert.equal(upward(fdry(sunday, 40).out), 'room in the week: ' + WORK + 'a Fable 5.2 max subagent');
       // the session on max already: nothing above it
-      sb.config(['set', '1', 'fable', 'max']);
-      assert.equal(upward(dry(sunday, 40, '--session', 'claude-fable-5-2').out), null);
-    } finally { sb.config(['reset']); fs.rmSync(sb.file('log.jsonl'), { force: true }); }
+      fb.config(['set', '1', 'fable', 'max']);
+      assert.equal(upward(fdry(sunday, 40, '--session', 'claude-fable-5-2').out), null);
+    } finally { fableTop(); fs.rmSync(fb.file('log.jsonl'), { force: true }); }
   });
   test('one step at most max without unused', () => {
-    sb.config(['set', '1', 'fable', 'xhigh']);
-    try { assert.equal(upward(dry(now, 18, '--premium', '-').out), 'room in the week: ' + WORK + 'a Fable 5.2 max subagent'); } finally { sb.config(['reset']); }
+    fb.config(['set', '1', 'fable', 'xhigh']);
+    try { assert.equal(upward(fdry(now, 18, '--premium', '-').out), 'room in the week: ' + WORK + 'a Fable 5.2 max subagent'); } finally { fableTop(); }
   });
   test('the per-model meter over its line: no upward line; held: only the held one', () => {
-    assert.equal(upward(dry(now, 10, '--premium', '22').out), null);
-    assert.equal(upward(dry(now, 10, '--premium', '22', '--session', 'claude-opus-5-5').out), null);
-    assert.equal(upward(dry(now, 10, '--premium', '30').out), 'Fable 5.2 is kept for judgment work: one contained hard task with a clear deliverable may go to a Fable 5.2 high subagent; an open debugging hunt may not');
+    assert.equal(upward(fdry(now, 10, '--premium', '22').out), null);
+    assert.equal(upward(fdry(now, 10, '--premium', '22', '--session', 'claude-opus-5-5').out), null);
+    assert.equal(upward(fdry(now, 10, '--premium', '30').out), 'Fable 5.2 is kept for judgment work: one contained hard task with a clear deliverable may go to a Fable 5.2 high subagent; an open debugging hunt may not');
   });
   test('the week over its line: nothing goes up', () => {
-    assert.equal(upward(dry(now, 22, '--premium', '10').out), null);
-    assert.equal(upward(dry(now, 22, '--session', 'claude-opus-5-5').out), null);
-    assert.equal(upward(dry(now, 30, '--session', 'claude-opus-5-5').out), null);
+    assert.equal(upward(fdry(now, 22, '--premium', '10').out), null);
+    assert.equal(upward(fdry(now, 22, '--session', 'claude-opus-5-5').out), null);
+    assert.equal(upward(fdry(now, 30, '--session', 'claude-opus-5-5').out), null);
   });
   test('a session below the top: the top model one step above the higher of its effort and tier 1\'s', () => {
     // Opus 5.5 medium under Fable 5.2 high: from high
-    assert.equal(upward(dry(now, 18, '--premium', '-', '--session', 'claude-opus-5-5').out), 'room in the week: ' + WORK + 'a Fable 5.2 xhigh subagent');
+    assert.equal(upward(fdry(now, 18, '--premium', '-', '--session', 'claude-opus-5-5').out), 'room in the week: ' + WORK + 'a Fable 5.2 xhigh subagent');
     // Sonnet 5.5 xhigh under Opus 5.5 medium: from xhigh
-    sb.config(['apply', 'set', '1', 'opus', 'medium', '+', 'set', '2', 'sonnet', 'xhigh', '+', 'premium', 'none']);
-    try { assert.equal(upward(dry(now, 18, '--session', 'claude-sonnet-5-5').out), 'room in the week: ' + WORK + 'an Opus 5.5 max subagent'); } finally { sb.config(['reset']); sb.config(['premium', 'fable']); }
+    fb.config(['apply', 'set', '1', 'opus', 'medium', '+', 'set', '2', 'sonnet', 'xhigh', '+', 'premium', 'none']);
+    try { assert.equal(upward(fdry(now, 18, '--session', 'claude-sonnet-5-5').out), 'room in the week: ' + WORK + 'an Opus 5.5 max subagent'); } finally { fableTop(); fb.config(['premium', 'fable']); }
   });
   test('no room but the week on pace (a per-model meter off tier 1 over its line): the session below tier 1 may send one task up', () => {
-    sb.config(['premium', 'opus']);
+    fb.config(['premium', 'opus']);
     try {
-      assert.equal(upward(dry(now, 10, '--premium', '22', '--session', 'claude-sonnet-5-5').out), 'this session runs on Sonnet 5.5 medium; one contained hard task with a clear deliverable may go to a Fable 5.2 high subagent');
-      assert.equal(upward(dry(now, 22, '--premium', '22', '--session', 'claude-sonnet-5-5').out), null);
-    } finally { sb.config(['premium', 'fable']); }
+      assert.equal(upward(fdry(now, 10, '--premium', '22', '--session', 'claude-sonnet-5-5').out), 'this session runs on Sonnet 5.5 medium; one contained hard task with a clear deliverable may go to a Fable 5.2 high subagent');
+      assert.equal(upward(fdry(now, 22, '--premium', '22', '--session', 'claude-sonnet-5-5').out), null);
+    } finally { fb.config(['premium', 'fable']); }
   });
 });
 
@@ -576,7 +592,7 @@ describe('the per-model meter, paced on the same line', () => {
   const effort = out => (out.split(/\r?\n/).find(l => l.startsWith('effort: ')) || null);
   const premLine = out => out.split(/\r?\n/).find(l => l.startsWith('Fable 5.2 used ')) || null;
   test('worse than all models while Fable is tier 1: its level decides, and the report says so', () => {
-    const out = dry(now, 10, '--premium', '22').out;
+    const out = fdry(now, 10, '--premium', '22').out;
     assert.equal(levelOf(out), 'over');
     assert.match(out, /-> over \(set by Fable 5.2's meter\)$/m);
     assert.equal(premLine(out), 'Fable 5.2 used 22 %, delta +2 -> over: sets the level');
@@ -585,16 +601,16 @@ describe('the per-model meter, paced on the same line', () => {
     assert.equal(routeOf(out, 'judgment'), 'tier 1 Fable 5.2 high (the session)');
     // no step less effort at its "over" either
     assert.equal(effort(out), null);
-    assert.equal(levelOf(dry(now, 10, '--premium', '17').out), 'on pace');
+    assert.equal(levelOf(fdry(now, 10, '--premium', '17').out), 'on pace');
   });
   test('better than all models: all models decide', () => {
-    const out = dry(now, 22, '--premium', '10').out;
+    const out = fdry(now, 22, '--premium', '10').out;
     assert.equal(levelOf(out), 'over');
     assert.doesNotMatch(out, /\(set by /);
     assert.equal(premLine(out), 'Fable 5.2 used 10 %, delta -10 -> ahead');
   });
   test('at its throttle the session moves to the fallback and keeps Fable for judgment work', () => {
-    const out = dry(now, 10, '--premium', '30', '--session', 'claude-fable-5-2').out;
+    const out = fdry(now, 10, '--premium', '30', '--session', 'claude-fable-5-2').out;
     assert.equal(levelOf(out), 'ahead');
     assert.match(out, /-> ahead, Fable 5.2 held$/m);
     assert.equal(premLine(out), 'Fable 5.2 used 30 %, delta +10 -> throttle: the session moves off it');
@@ -605,7 +621,7 @@ describe('the per-model meter, paced on the same line', () => {
     assert.match(out, /^next session: Opus 5.5 high$/m);
     assert.equal(effort(out), null);
     // the all-models level still routes on the new ladder
-    const over = dry(now, 22, '--premium', '30').out;
+    const over = fdry(now, 22, '--premium', '30').out;
     assert.equal(levelOf(over), 'over');
     // (within 5 points over medium work stays on tier 1, 0.9.59)
     assert.equal(routeOf(over, 'medium'), 'tier 1 Opus 5.5 high (the session)');
@@ -613,44 +629,46 @@ describe('the per-model meter, paced on the same line', () => {
     assert.equal(effort(over), null);
   });
   test('a reader on that model follows the lowest tier while it is held', () => {
-    sb.config(['reader', 'fable', 'low']);
-    try { assert.equal(routeOf(dry(now, 10, '--premium', '30').out, 'reader'), 'tier 3 Sonnet 5.5 medium (pacing:reader), the lowest tier'); } finally { sb.config(['reset']); }
+    fb.config(['reader', 'fable', 'low']);
+    try { assert.equal(routeOf(fdry(now, 10, '--premium', '30').out, 'reader'), 'tier 3 Sonnet 5.5 medium (pacing:reader), the lowest tier'); } finally { fableTop(); }
   });
   test('with no other model to take tier 1, its throttle routes like any other', () => {
-    sb.config(['set', '2', 'fable', 'medium']); sb.config(['remove', '3']); sb.config(['fallback', 'none']);
+    fb.config(['set', '2', 'fable', 'medium']); fb.config(['remove', '3']); fb.config(['fallback', 'none']);
     try {
-      const out = dry(now, 10, '--premium', '30').out;
+      const out = fdry(now, 10, '--premium', '30').out;
       assert.equal(levelOf(out), 'throttle');
       assert.match(out, /set by Fable 5.2's meter/);
       assert.doesNotMatch(out, /held/);
-    } finally { sb.config(['reset']); }
+    } finally { fableTop(); }
   });
   test('shown only when tier 1 is another model', () => {
-    sb.config(['set', '1', 'opus', 'high']);
+    // Fable lower on the ladder (off it entirely, it is above the ladder: the default)
+    fb.config(['apply', 'set', '1', 'opus', 'high', '+', 'set', '2', 'fable', 'medium']);
     try {
-      const out = dry(now, 10, '--premium', '30').out;
+      const out = fdry(now, 10, '--premium', '30').out;
       assert.equal(levelOf(out), 'ahead');
       assert.equal(premLine(out), 'Fable 5.2 used 30 %, delta +10 -> throttle: not tier 1, shown only');
       assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
-    } finally { sb.config(['reset']); }
+    } finally { fableTop(); }
   });
   test('its own trend, from the readings that read it in full', () => {
     // Sunday noon, line 46.7 %: 40 % is under it, but 10 % a day earlier projects 160 %
     const sun = '2026-11-15T12:00:00Z';
     const entry = (hoursBefore, all, premium, extra = {}) => JSON.stringify({ t: new Date(Date.parse(sun) - hoursBefore * 3600000).toISOString(),
       all, premium, premiumModel: 'fable', line: 33.3, level: 'ahead', reset: RESET, ...extra });
-    sb.write('log.jsonl', entry(24, 30, 10) + '\n');
-    const out = dry(sun, 35, '--premium', '40').out;
+    fb.write('log.jsonl', entry(24, 30, 10) + '\n');
+    const out = fdry(sun, 35, '--premium', '40').out;
     assert.match(out, /^Fable 5\.2 trend: \+30 %\/day over 24 h, projected 160 % at reset, reaches 100 % 2026-11-17 12:00$/m);
     assert.match(premLine(out), /-> throttle \(raised by its trend\): the session moves off it$/);
     assert.match(out, /Fable 5.2 held$/m);
     // a carried figure is not a reading of the meter: no trend from it
-    sb.write('log.jsonl', entry(24, 30, 10, { premiumAt: '2026-11-13T12:00:00.000Z', source: 'hook' }) + '\n');
-    assert.doesNotMatch(dry(sun, 35, '--premium', '40').out, /^Fable 5\.2 trend/m);
-    sb.write('log.jsonl', '');
+    fb.write('log.jsonl', entry(24, 30, 10, { premiumAt: '2026-11-13T12:00:00.000Z', source: 'hook' }) + '\n');
+    assert.doesNotMatch(fdry(sun, 35, '--premium', '40').out, /^Fable 5\.2 trend/m);
+    fb.write('log.jsonl', '');
   });
   test('a hold stays: for the rest of the day, and after the line steps until the meter is 5 points under it', () => {
     const s = sandbox();
+    s.writeConfig(FABLE_TOP);
     try {
       const at = (t, prem) => s.budget(['--all', '10', '--reset', RESET, '--premium', String(prem), '--now', t, '--session', 'claude-opus-5-5']).out;
       // Friday, line 20 %: 30 % is its throttle, held
@@ -674,6 +692,7 @@ describe('the per-model meter, paced on the same line', () => {
   });
   test('the log marks the meter that set the level, and a held model', () => {
     const s = sandbox();
+    s.writeConfig(FABLE_TOP);
     try {
       s.budget(['--all', '10', '--reset', RESET, '--premium', '22', '--now', now]);
       s.budget(['--all', '10', '--reset', RESET, '--premium', '30', '--now', '2026-11-13T12:05:00Z']);
@@ -690,6 +709,76 @@ describe('the per-model meter, paced on the same line', () => {
       const j = JSON.parse(s.budget(['--all', '10', '--reset', RESET, '--premium', '22', '--now', '2026-11-13T12:10:00Z', '--source', 'hook', '--dry']).out.trim());
       assert.deepEqual([j.weekLevel, j.premiumHeld], ['ahead', true]);
     } finally { s.cleanup(); }
+  });
+});
+
+describe('Fable above the ladder, by the room in its meter (the default since 0.9.66)', () => {
+  // Monday noon: the line is 60 %, the week at 50 % is ahead
+  const now = '2026-11-16T12:00:00Z';
+  const at = (prem, ...more) => dry(now, 50, '--premium', String(prem), '--session', 'claude-opus-5-5', ...more).out;
+  const upward = out => (out.match(/^upward: (.*)$/m) || [])[1] || null;
+  const fableRow = out => sheetRows(out).find(r => /^[+-] +Fable 5\.2 high/.test(r)) || null;
+  const premLine = out => out.split(/\r?\n/).find(l => l.startsWith('Fable 5.2 used ')) || null;
+  const doLine = out => (out.match(/^do: (.*)$/m) || [])[1] || null;
+  const MORE = 'other work more effort does better to an Opus 5.5 xhigh subagent';
+  const WORK = 'work that a stronger model or more effort does better (design, a hard bug with a clear case, a review, the final check of a large change) may go to ';
+  test('20 %, 40 points under its line: judgment and medium work', () => {
+    const out = at(20);
+    assert.equal(levelOf(out), 'ahead');
+    assert.match(sheetRows(out).join('\n'), /^1 +Opus 5\.5 high +the session: judgment, medium, routine, trivial work$/m);
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +subagents: judgment and medium work with a clear deliverable$/);
+    assert.equal(premLine(out), 'Fable 5.2 used 20 %, delta -40 -> ahead: above the ladder, for subagents');
+    assert.equal(upward(out), 'room in Fable 5.2\'s meter (40 points under its line, and it does not carry over): judgment work and medium work with a clear deliverable may go to a Fable 5.2 high subagent; an open debugging hunt stays here');
+    assert.equal(doLine(out), 'the session\'s model does nearly everything');
+  });
+  test('52 %, ahead: judgment work', () => {
+    const out = at(52);
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +subagents: judgment work with a clear deliverable$/);
+    assert.equal(upward(out), 'room in Fable 5.2\'s meter: judgment work with a clear deliverable (design, a hard bug with a clear case, a review, the final check of a large change) may go to a Fable 5.2 high subagent; an open debugging hunt stays here');
+  });
+  test('58 %, on pace: the hardest task alone, the rest more effort does better to Opus', () => {
+    const out = at(58);
+    assert.equal(levelOf(out), 'ahead');
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +a subagent: the hardest contained task, one at a time$/);
+    assert.equal(premLine(out), 'Fable 5.2 used 58 %, delta -2 -> on pace: above the ladder, for subagents');
+    assert.equal(upward(out), 'Fable 5.2\'s meter is on pace: the hardest contained task with a clear deliverable, one at a time, may go to a Fable 5.2 high subagent; ' + MORE + '; an open debugging hunt stays here');
+    // not read: the same, said so
+    assert.equal(upward(dry(now, 50, '--session', 'claude-opus-5-5').out), 'Fable 5.2\'s meter is not read yet: the hardest contained task with a clear deliverable, one at a time, may go to a Fable 5.2 high subagent; ' + MORE + '; an open debugging hunt stays here');
+  });
+  test('64 %, over its line: not now; it sets no level, holds nothing, and more effort still goes up on Opus', () => {
+    const out = at(64);
+    assert.equal(levelOf(out), 'ahead');
+    assert.doesNotMatch(out, /set by|held/);
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: its meter is over its budget line$/);
+    assert.equal(premLine(out), 'Fable 5.2 used 64 %, delta +4 -> over: above the ladder, for subagents');
+    assert.equal(upward(out), 'room in the week: ' + WORK + 'an Opus 5.5 xhigh subagent');
+    assert.equal(doLine(out), 'the session\'s model does nearly everything');
+    // at its throttle too: the session stays where it is
+    const thr = at(70);
+    assert.match(fableRow(thr), /^\+ +Fable 5\.2 high +not now: its meter is well over its budget line$/);
+    assert.equal(routeOf(thr, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
+    assert.doesNotMatch(thr, /held|belongs on/);
+  });
+  test('100 %: out until the reset, no Fable upward, Opus effort upward while the week has room', () => {
+    const out = at(100);
+    assert.match(out, /-> ahead, Fable 5\.2 out$/m);
+    assert.match(fableRow(out), /^- +Fable 5\.2 high +out until the reset: its meter is at 100 %$/);
+    assert.equal(sheetRows(out).filter(r => /^\+/.test(r)).length, 0);
+    assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
+    assert.equal(upward(out), 'room in the week: ' + WORK + 'an Opus 5.5 xhigh subagent');
+    // an Opus session hears nothing of Fable being out; a Fable session is sent to tier 1
+    assert.equal(doLine(out), 'the session\'s model does nearly everything');
+    assert.doesNotMatch(out, /Fable 5\.2 is out until the reset/);
+    assert.match(doLine(dry(now, 50, '--premium', '100', '--session', 'claude-fable-5-2').out), /^Fable 5\.2 is out until the reset: this session belongs on Opus 5\.5 high now/);
+    // the week over its line: no upward line at all
+    assert.equal(upward(dry(now, 65, '--premium', '100', '--session', 'claude-opus-5-5').out), null);
+  });
+  test('the week over its line: not now, whatever room its meter has', () => {
+    const out = dry(now, 65, '--premium', '20', '--session', 'claude-opus-5-5').out;
+    assert.equal(levelOf(out), 'over');
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: the week is over its budget line$/);
+    assert.equal(upward(out), null);
+    assert.equal(sheetRows(dry(now, 96, '--premium', '20').out).filter(r => /^\+/.test(r)).length, 0);
   });
 });
 
@@ -778,8 +867,8 @@ describe('rate.json: dollars per point of the weekly meter', () => {
     return JSON.parse(r.out.trim());
   };
   const rate = s => JSON.parse(s.read('rate.json'));
-  // a full-price token with no --session: tier 1's input, Fable 5.2 at $8 per million
-  const FULL = 8 / 1e6;
+  // a full-price token with no --session: tier 1's input, Opus 5.5 at $4 per million
+  const FULL = 4 / 1e6;
   test('the first reading is the baseline and drops its --spent-usd; no rate yet', () => {
     const s = sandbox();
     try {
@@ -812,10 +901,10 @@ describe('rate.json: dollars per point of the weekly meter', () => {
       const none = reading(s, 1, null, { dry: true });
       assert.equal(none.rateFrom, null);
       const j = reading(s, 10);
-      // $10 over 10 points; 10 points left at Fable 5.2's $8 per million input
+      // $10 over 10 points; 10 points left at Opus 5.5's $4 per million input
       assert.equal(j.usdPerPoint, 1);
       assert.equal(j.rateFrom, 'estimate');
-      assert.deepEqual(j.left, { points: 10, tokens: 1250000 });
+      assert.deepEqual(j.left, { points: 10, tokens: 2500000 });
       assert.deepEqual(rate(s).estimate, { usd: 10, points: 10, at: Date.parse('2026-11-13T12:00:00Z') });
       // priced afresh at most once an hour: a new response is not seen yet
       fs.appendFileSync(path.join(dir, 'sess.jsonl'), line('f', 'claude-opus-5-5', '2026-11-13T11:30:00Z', { input_tokens: 2.5e6 }) + '\n'); // $10
@@ -840,8 +929,8 @@ describe('rate.json: dollars per point of the weekly meter', () => {
       assert.equal(rate(s).usd, 1);
       const j = reading(s, 12, 1);
       assert.equal(j.usdPerPoint, 1);
-      // 8 points at $1 a point, in Fable 5.2's input tokens at $8 per million
-      assert.deepEqual(j.left, { points: 8, tokens: 1000000 });
+      // 8 points at $1 a point, in Opus 5.5's input tokens at $4 per million
+      assert.deepEqual(j.left, { points: 8, tokens: 2000000 });
       // without --spent-usd the dollars stay; the meter's highest is kept
       reading(s, 15);
       assert.deepEqual(rate(s), { v: 2, reset: RESET, from: 10, to: 15, usd: 2, carried: null });
@@ -854,15 +943,15 @@ describe('rate.json: dollars per point of the weekly meter', () => {
     const s = sandbox();
     try {
       reading(s, 10); reading(s, 15, 1.25);
-      // $0.25 a point, 5 points left: $1.25, at tier 1's (Fable 5.2's) $8 per million input
+      // $0.25 a point, 5 points left: $1.25, at tier 1's (Opus 5.5's) $4 per million input
       const opus = reading(s, 15, null, { more: ['--session', 'claude-opus-5-5'] });
       assert.equal(opus.usdPerPoint, 0.25);
-      assert.deepEqual(opus.left, { points: 5, tokens: 156250 });
-      assert.equal(reading(s, 15, null, { more: ['--session', 'claude-haiku-5-5'] }).left.tokens, 156250);
-      assert.equal(reading(s, 15, null, { more: ['--session', 'claude-mystery-1'] }).left.tokens, 156250);
+      assert.deepEqual(opus.left, { points: 5, tokens: 312500 });
+      assert.equal(reading(s, 15, null, { more: ['--session', 'claude-haiku-5-5'] }).left.tokens, 312500);
+      assert.equal(reading(s, 15, null, { more: ['--session', 'claude-mystery-1'] }).left.tokens, 312500);
       // the account-wide part, for every session's status line
       const line = JSON.parse(s.read('line.json'));
-      assert.deepEqual(line, { t: '2026-11-13T12:00:00.000Z', all: 15, line: 20, ofBudget: 75, usdPerPoint: 0.25, rateFrom: 'week', left: { points: 5, tokens: 156250 }, tokenUsd: FULL, premium: null, premiumAt: null, premiumOut: false });
+      assert.deepEqual(line, { t: '2026-11-13T12:00:00.000Z', all: 15, line: 20, ofBudget: 75, usdPerPoint: 0.25, rateFrom: 'week', left: { points: 5, tokens: 312500 }, tokenUsd: FULL, premium: null, premiumAt: null, premiumOut: false });
       assert.equal(opus.t, line.t);
       // an older reading never replaces a newer one; a dry one writes none
       reading(s, 14, null, { now: '2026-11-13T11:00:00Z' });
@@ -885,14 +974,14 @@ describe('rate.json: dollars per point of the weekly meter', () => {
       reading(s, 10, null, { now: '2026-11-13T11:30:00Z' }); reading(s, 15, 1.25);
       fs.appendFileSync(file, line('b', '2026-11-13T12:20:00Z', 25000) + '\n'); // $0.10
       const j = reading(s, 15, null, { now: '2026-11-13T12:30:00Z' });
-      // ($1.25 left - $0.10) at Fable 5.2's $8 per million
-      assert.deepEqual(j.left, { points: 5, tokens: 143750, sinceUsd: 0.1 });
+      // ($1.25 left - $0.10) at Opus 5.5's $4 per million
+      assert.deepEqual(j.left, { points: 5, tokens: 287500, sinceUsd: 0.1 });
       assert.deepEqual(JSON.parse(s.read('line.json')).left, j.left);
       // a dry reading takes nothing off
-      assert.deepEqual(reading(s, 15, null, { now: '2026-11-13T12:31:00Z', dry: true }).left, { points: 5, tokens: 156250 });
+      assert.deepEqual(reading(s, 15, null, { now: '2026-11-13T12:31:00Z', dry: true }).left, { points: 5, tokens: 312500 });
       // never more than one point: another device, or a rate that lags
       fs.appendFileSync(file, line('c', '2026-11-13T12:40:00Z', 1e6) + '\n'); // $4
-      assert.deepEqual(reading(s, 15, null, { now: '2026-11-13T12:45:00Z' }).left, { points: 5, tokens: 125000, sinceUsd: 0.25 });
+      assert.deepEqual(reading(s, 15, null, { now: '2026-11-13T12:45:00Z' }).left, { points: 5, tokens: 250000, sinceUsd: 0.25 });
       // the meter moved: from here on, nothing yet
       const k = reading(s, 16, null, { now: '2026-11-13T12:50:00Z' });
       assert.equal(k.left.sinceUsd, undefined);

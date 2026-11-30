@@ -6,20 +6,22 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { sandbox, plugin, RESET, levelOf, lineOf, routeOf } from './helpers.mjs';
+import { sandbox, plugin, RESET, FABLE_TOP, levelOf, lineOf, routeOf } from './helpers.mjs';
 
 const NOW = '2026-11-13T12:00:00Z';
 const withHome = fn => () => { const s = sandbox(); try { fn(s); } finally { s.cleanup(); } };
+// on the ladder before 0.9.66, Fable 5.2 high on tier 1
+const withFable = fn => withHome(s => { s.writeConfig(FABLE_TOP); fn(s); });
 const dry = (s, ...a) => s.budget(['--reset', RESET, '--now', NOW, '--dry', ...a]);
 const whole = out => (out.match(/without asking \((.*?)\)/) || [])[1];
 
 describe('a whole task never goes to a model whose meter is full or held', () => {
-  test('the per-model meter on the fallback\'s model (premium opus), Opus out', withHome(s => {
+  test('the per-model meter on the fallback\'s model (premium opus), Opus out', withFable(s => {
     s.config(['premium', 'opus']);
     const out = dry(s, '--all', '10', '--premium', '100', '--context-tokens', '700000').out;
     assert.equal(whole(out), 'judgment on Fable 5.2 high, medium on Sonnet 5.5 medium, routine on Sonnet 5.5 medium');
   }));
-  test('the fallback set to the per-model meter\'s model, that model out or held', withHome(s => {
+  test('the fallback set to the per-model meter\'s model, that model out or held', withFable(s => {
     s.config(['fallback', 'fable', 'high']);
     assert.match(whole(dry(s, '--all', '10', '--premium', '100', '--context-tokens', '700000').out), /^judgment on Opus 5\.5 medium,/);
     assert.match(whole(dry(s, '--all', '10', '--premium', '30', '--context-tokens', '700000').out), /^judgment on Opus 5\.5 medium,/);
@@ -30,7 +32,7 @@ describe('a whole task never goes to a model whose meter is full or held', () =>
 
 describe('the start line with no model to recommend', () => {
   const start = s => { const st = JSON.parse(s.read('state.json')); st.t = new Date().toISOString(); s.write('state.json', JSON.stringify(st)); return JSON.parse(s.hook().out); };
-  test('every tier on the model whose meter is full, no fallback: it says so, never "unknown"', withHome(s => {
+  test('every tier on the model whose meter is full, no fallback: it says so, never "unknown"', withFable(s => {
     s.config(['apply', 'set', '2', 'fable', 'low', '+', 'remove', '3', '+', 'fallback', 'none']);
     s.budget(['--all', '10', '--premium', '100', '--reset', RESET, '--now', NOW]);
     const j = start(s);
@@ -106,7 +108,7 @@ describe('a damaged or hand-edited config.json', () => {
     s.writeConfig({ ...ok, tiers: [{ model: 'fable' }, { model: 'opus' }], lastDayWeight: 0 });
     const r = s.config(['show']);
     assert.equal(r.code, 0, r.err);
-    assert.match(r.out, /^tier 1 {2}Fable 5\.2 high/m);
+    assert.match(r.out, /^tier 1 {2}Opus 5\.5 high/m);
     assert.match(r.out, /^config\.json: 2 tiers without a known model and effort: dropped; fewer than two tiers: the default ladder is used; the last-day weight is not a number from 1 to 3: the default is used$/m);
     assert.doesNotMatch(r.out, /undefined/);
     // a command that only reads leaves the file: the next one says it again
@@ -145,7 +147,7 @@ describe('odd readings', () => {
     // over 100 is a real reading with extra usage on
     assert.equal(levelOf(dry(s, '--all', '150').out), 'stop');
   }));
-  test('"an Opus", "a Fable" in the upward line', withHome(s => {
+  test('"an Opus", "a Fable" in the upward line', withFable(s => {
     assert.match(dry(s, '--all', '10', '--premium', '30').out, /may go to a Fable 5\.2 high subagent/);
     s.config(['apply', 'set', '1', 'opus', 'xhigh', '+', 'set', '2', 'fable', 'low', '+', 'premium', 'opus']);
     assert.match(dry(s, '--all', '10', '--premium', '30').out, /may go to an Opus 5\.5 xhigh subagent/);
@@ -160,7 +162,7 @@ describe('fewer calls, fewer lines', () => {
     s.config(['init']);
     assert.doesNotMatch(dry(s, '--all', '10').out, /^first run:/m);
   }));
-  test('--brief: the level, the routing in one line, what to do; a quarter of the full report', withHome(s => {
+  test('--brief: the level, the routing in one line, what to do; a quarter of the full report', withFable(s => {
     s.config(['init']);
     const args = ['--all', '22', '--premium', '10', '--five', '14', '--five-reset', '2026-11-13T15:00:00Z', '--context', '12', '--context-tokens', '120000', '--session', 'claude-fable-5-2',
       '--categories', 'Messages=90000,System tools=25000,MCP tools=5000'];
@@ -174,7 +176,7 @@ describe('fewer calls, fewer lines', () => {
     ]);
     assert.ok(brief.length * 4 < full.length * 1.2, brief.length + ' against ' + full.length);
   }));
-  test('--brief keeps what advises: the 5-hour hold, the context line, the MCP note, a held model', withHome(s => {
+  test('--brief keeps what advises: the 5-hour hold, the context line, the MCP note, a held model', withFable(s => {
     s.config(['init']);
     const brief = dry(s, '--all', '10', '--premium', '30', '--five', '90', '--five-reset', '2026-11-13T15:00:00Z', '--context-tokens', '440000',
       '--categories', 'Messages=90000,System tools=25000,MCP tools=40000', '--brief').out;
@@ -183,7 +185,7 @@ describe('fewer calls, fewer lines', () => {
     // and leaves out what only describes
     assert.doesNotMatch(brief, /^(day \d|allowance today|spend rate|trend:|tier {2}model)/m);
   }));
-  test('a reading with --brief still logs, and last --brief reports from it', withHome(s => {
+  test('a reading with --brief still logs, and last --brief reports from it', withFable(s => {
     s.config(['init']);
     const r = s.budget(['--all', '10', '--premium', '2', '--reset', RESET, '--now', NOW, '--brief']);
     assert.equal(r.code, 0, r.err);
@@ -231,7 +233,7 @@ describe('fewer calls, fewer lines', () => {
   });
   test('the skills and the setup steps name the cheaper paths', () => {
     const read = (...p) => fs.readFileSync(path.join(plugin, 'skills', ...p), 'utf8');
-    assert.match(read('pacing', 'SETUP.md'), /config\.mjs" apply set 1 fable high \+ add haiku low \+ weight 2/);
+    assert.match(read('pacing', 'SETUP.md'), /config\.mjs" apply set 1 opus xhigh \+ add haiku low \+ weight 2/);
     assert.match(read('pacing', 'SETUP.md'), /the tiers \(2 to 6\)/);
     assert.match(read('pacing', 'SKILL.md'), /\*\*A `first run:` line\*\* in a script's output, and only then:/);
     assert.match(read('pacing', 'SKILL.md'), /config\.mjs" init`, and pass on what it\s+prints as it stands/);

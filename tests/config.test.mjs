@@ -15,10 +15,25 @@ describe('the ladder', () => {
     const r = s.config([]);
     assert.equal(r.code, 0);
     assert.match(r.out, /^config.json created from the defaults$/m);
-    assert.match(r.out, /^tier 1 {2}Fable 5.2 high {7}\[fable\] {2}the session: judgment work$/m);
+    // Opus 5.5 high on top since 0.9.66, Fable 5.2 above the ladder
+    assert.match(r.out, /^tier 1 {2}Opus 5.5 high {8}\[opus\] {2}the session: judgment work$/m);
     assert.match(r.out, /^tier 3 {2}Sonnet 5.5 medium {4}\[sonnet\] {2}subagents: bulky output$/m);
-    assert.match(r.out, /^per-model meter: Fable 5.2; when it is full: Opus 5.5 high takes tier 1$/m);
-    assert.deepEqual(cfgOf(s).tiers.map(t => t.model + ' ' + t.effort), ['fable high', 'opus medium', 'sonnet medium']);
+    assert.match(r.out, /^per-model meter: Fable 5.2; above the ladder: subagents at tier 1's effort, more work the more room its meter has$/m);
+    assert.deepEqual(cfgOf(s).tiers.map(t => t.model + ' ' + t.effort), ['opus high', 'opus medium', 'sonnet medium']);
+  }));
+  test('show: the per-model meter\'s model on the ladder has a fallback, off it none', withHome(s => {
+    s.config(['set', '1', 'fable', 'high']);
+    const on = s.config([]).out;
+    assert.match(on, /^tier 1 {2}Fable 5.2 high {7}\[fable\] {2}the session: judgment work$/m);
+    assert.match(on, /^per-model meter: Fable 5.2; when it is full: Opus 5.5 high takes tier 1$/m);
+    // lower on the ladder it is still on it
+    s.config(['apply', 'set', '1', 'opus', 'high', '+', 'set', '2', 'fable', 'medium']);
+    assert.match(s.config([]).out, /^per-model meter: Fable 5.2; when it is full: /m);
+    s.config(['set', '2', 'opus', 'medium']);
+    assert.match(s.config([]).out, /^per-model meter: Fable 5.2; above the ladder: subagents at tier 1's effort, more work the more room its meter has$/m);
+    // no per-model meter: nothing above the ladder
+    s.config(['premium', 'none']);
+    assert.doesNotMatch(s.config([]).out, /above the ladder/);
   }));
   test('json prints the config', withHome(s => {
     const c = JSON.parse(s.config(['json']).out);

@@ -89,8 +89,11 @@ This session's model is the user's to set; the lever is delegation.
   `set_session_effort`; the app asks; other sessions only), never unasked.
 - **`upward:` line**: work that a stronger model or more effort does
   better goes to the subagent it names, with that model and effort on the
-  Agent call. Routine, trivial and bulky work never goes up, nor
-  open-ended debugging without a clear case.
+  Agent call, as much of it as the line says: with Fable above the ladder,
+  the more room in its meter the more goes to it (the hardest task one at
+  a time, then judgment work, then judgment and medium work). Use that
+  room: it does not carry over. Routine, trivial and bulky work never goes
+  up, nor open-ended debugging without a clear case.
 - **`unused:` line**: allowance is left over at the reset, and it does not
   carry over: keep medium work here and send judgment work up as the
   `upward:` line says. Say it once if the user asks about models or

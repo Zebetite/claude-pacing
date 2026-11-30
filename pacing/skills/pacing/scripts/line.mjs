@@ -147,6 +147,28 @@ export const HOLD_RELEASE = 5;
 // effort, which the level alone does not show.
 export const UNUSED_MIN = 10;
 
+// How freely the per-model meter's model, off the ladder (pace: premUp),
+// goes to subagents: by the room in its meter, more often the more room
+// there is (the user's word, 0.9.66: "fable is used by sub agents if needed
+// when there is room in fable budget, more often when more room"). Only
+// while the week itself is ahead or on pace (a Fable subagent draws on the
+// weekly meter at twice Opus's price):
+//   null        none: out, over its line, or the week over
+//   'hard'      on pace (or no figure): the hardest contained task, one at a time
+//   'judgment'  ahead: any judgment task with a clear deliverable
+//   'free'      PREM_FREE points or more under its line, or its trend leaves
+//               UNUSED_MIN unused at the reset: judgment and medium work
+//               with a clear deliverable
+export const PREM_FREE = 20;
+export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level }) => {
+  if (!premUp || !(level === 'ahead' || level === 'on pace')) return null;
+  if (!premLevel) return 'hard';
+  if (premLevel === 'over' || premLevel === 'throttle') return null;
+  const unused = !!premTrend && !premTrend.short && 100 - premTrend.projected >= UNUSED_MIN;
+  if (premDelta <= -PREM_FREE || unused) return 'free';
+  return premLevel === 'ahead' ? 'judgment' : 'hard';
+};
+
 // The per-model figure an automatic reading carries over: the last one read
 // in the week of `reset` (ms), with the time it was read; null when the week
 // has none. A lower bound: a meter only rises.
@@ -240,6 +262,15 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
   }
   // the model is off tier 1 either way: out (its meter full) or held (over its line)
   const premAway = premOut || premHeld;
+  // The per-model meter's model off the ladder (the default since 0.9.66,
+  // the user's word: Opus 5.5 high on top, so no switch is ever needed, and
+  // Fable runs only as a subagent when a task needs it). No session runs on
+  // it: its meter sets no level and holds nothing (premTop above). It takes
+  // one contained hard task at a time, at tier 1's effort, while its meter
+  // is not out (`premUp`); budget.mjs says when (the upward line).
+  const premOff = !!premium && !!MODELS[premium] && !tiers.some(t => t.model === premium);
+  const premUp = premOff && !premOut && tiers[0] ? { model: premium, label: MODELS[premium].label, effort: tiers[0].effort } : null;
+  const premRoom = premRoomOf({ premUp, premLevel, premDelta, premTrend, level });
 
   const rest = tiers.filter(t => t.model !== premium);
   const ladder = !premAway ? tiers
@@ -276,7 +307,7 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
   const unused = trend && !trend.short && level === 'ahead' && 100 - trend.projected >= UNUSED_MIN ? Math.round(100 - trend.projected) : null;
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,
-    premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway,
+    premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway, premOff, premUp, premRoom,
     ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier };
 };
 
@@ -424,7 +455,10 @@ export const rateOf = (state, { estimate = true } = {}) => {
 // tierNames: each of those numbers as the user reads it, the model with its
 // effort (/pacing-status names models, not tier numbers): the ladder's at
 // that place, else the configured tier's, the reader's or the verifier's.
-export const tierMaps = ({ ladder, tiers, fallbackTier, readerCfg, verifierCfg }) => {
+// `above`: the per-model meter's model off the ladder (pace: premOff), a
+// subagent's alone: a tier number after all the others, so its share in the
+// status line and the pane is its own, not Other.
+export const tierMaps = ({ ladder, tiers, fallbackTier, readerCfg, verifierCfg, above = null }) => {
   const tierOf = {}, agentTierOf = {};
   const idOf = t => (t && MODELS[t.model] ? MODELS[t.model].id : null);
   ladder.forEach((t, i) => {
@@ -438,6 +472,7 @@ export const tierMaps = ({ ladder, tiers, fallbackTier, readerCfg, verifierCfg }
   const last = Math.max(ladder.length, tiers.length);
   if (readerCfg && readerCfg !== 'ladder' && idOf(readerCfg) && !tierOf[idOf(readerCfg)]) tierOf[idOf(readerCfg)] = last + 1;
   if (verifierCfg && verifierCfg !== 'ladder' && idOf(verifierCfg) && !tierOf[idOf(verifierCfg)]) tierOf[idOf(verifierCfg)] = Math.max(last, ...Object.values(tierOf)) + 1;
+  if (above && idOf(above) && !tierOf[idOf(above)]) tierOf[idOf(above)] = Math.max(last, ...Object.values(tierOf)) + 1;
   for (const id of Object.keys(tierOf)) if (!agentTierOf[id]) agentTierOf[id] = tierOf[id];
   const tierNames = {};
   const nameAt = (n, t) => { if (n && t && MODELS[t.model] && !tierNames[n]) tierNames[n] = MODELS[t.model].label + ' ' + t.effort; };
@@ -445,6 +480,7 @@ export const tierMaps = ({ ladder, tiers, fallbackTier, readerCfg, verifierCfg }
   tiers.forEach((t, i) => nameAt(i + 1, t));
   if (readerCfg && readerCfg !== 'ladder') nameAt(tierOf[idOf(readerCfg)], readerCfg);
   if (verifierCfg && verifierCfg !== 'ladder') nameAt(tierOf[idOf(verifierCfg)], verifierCfg);
+  if (above) nameAt(tierOf[idOf(above)], above);
   return { tierOf, agentTierOf, tierNames };
 };
 

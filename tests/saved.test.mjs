@@ -129,7 +129,7 @@ describe('saved.mjs', () => {
     const s = sandbox();
     try {
       reading(s); records(s, plain);
-      assert.equal(JSON.parse(saved(s, ['--json']).out).session.label, 'Fable 5.2');
+      assert.equal(JSON.parse(saved(s, ['--json']).out).session.label, 'Opus 5.5');
       s.write('state.json', JSON.stringify({ next: { model: 'sonnet', label: 'Sonnet 5.5', effort: 'medium' } }));
       assert.deepEqual(JSON.parse(saved(s, ['--json']).out).session, { model: 'sonnet', label: 'Sonnet 5.5', from: 'state' });
       assert.equal(JSON.parse(saved(s, ['--json', '--session', 'opus']).out).session.from, 'flag');

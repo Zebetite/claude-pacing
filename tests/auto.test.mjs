@@ -3,7 +3,7 @@
 // thin, never changes a setting, and answers in one JSON line.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sandbox, RESET } from './helpers.mjs';
+import { sandbox, RESET, FABLE_TOP } from './helpers.mjs';
 
 const NOW = '2026-11-13T12:00:00.000Z';
 const at = min => new Date(Date.parse(NOW) + min * 60000).toISOString();
@@ -14,6 +14,8 @@ const auto = (s, all, now = NOW, more = []) => {
   assert.equal(lines.length, 1, 'one line: ' + r.out);
   return JSON.parse(lines[0]);
 };
+// a sandbox on the ladder before 0.9.66, Fable 5.2 high on tier 1
+const fableTop = () => { const s = sandbox(); s.writeConfig(FABLE_TOP); return s; };
 const log = s => (s.exists('log.jsonl') ? s.read('log.jsonl').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
 
 describe('budget.mjs --source hook', () => {
@@ -41,16 +43,18 @@ describe('budget.mjs --source hook', () => {
     const s = sandbox();
     try {
       const j = auto(s, 10, NOW, ['--dry']);
-      assert.deepEqual(j.tierOf, { 'claude-fable-5-2': 1, 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4 });
+      // Opus 5.5 holds tier 1 and tier 2: the session's turns count at the first
+      assert.deepEqual(j.tierOf, { 'claude-opus-5-5': 1, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4, 'claude-fable-5-2': 5 });
       assert.deepEqual(j.prices['claude-opus-5-5'], [4, 20, 0.2, 5]);
       // each of those places by name, the model with its effort, for /pacing-status
-      assert.deepEqual(j.tierNames, { 1: 'Fable 5.2 high', 2: 'Opus 5.5 medium', 3: 'Sonnet 5.5 medium', 4: 'Haiku 5.5 medium' });
+      assert.deepEqual(j.tierNames, { 1: 'Opus 5.5 high', 2: 'Opus 5.5 medium', 3: 'Sonnet 5.5 medium', 4: 'Haiku 5.5 medium', 5: 'Fable 5.2 high' });
       // the reader and the verifier on the ladder take no tier of their own;
+      // Fable above the ladder takes one after all the others (its subagents' share)
       // a model twice on the ladder keeps its first place
       s.config(['reader', 'ladder']);
       s.config(['verifier', 'ladder']);
       s.config(['add', 'opus', 'low']);
-      assert.deepEqual(auto(s, 10, NOW, ['--dry']).tierOf, { 'claude-fable-5-2': 1, 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3 });
+      assert.deepEqual(auto(s, 10, NOW, ['--dry']).tierOf, { 'claude-opus-5-5': 1, 'claude-sonnet-5-5': 3, 'claude-fable-5-2': 5 });
     } finally { s.cleanup(); }
   });
   test('a fallback off the ladder counts as tier 1, the place it takes', () => {
@@ -97,7 +101,7 @@ describe('budget.mjs --source hook', () => {
 
 describe('the per-model meter, carried over', () => {
   test('from the last reading of the same week, with the time it was read', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       s.budget(['--all', '10', '--reset', RESET, '--premium', '100', '--now', NOW]);
       const j = auto(s, 12, at(40));
@@ -224,7 +228,7 @@ describe('where an automatic reading shows', () => {
 
 describe('the per-model meter, paced from a carried figure', () => {
   test('it sets the level, and the JSON says which meter and from when', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       s.budget(['--all', '10', '--reset', RESET, '--premium', '22', '--now', NOW]);
       const j = auto(s, 11, at(40));
@@ -237,7 +241,7 @@ describe('the per-model meter, paced from a carried figure', () => {
     } finally { s.cleanup(); }
   });
   test('at its throttle the reading says to switch, and the log keeps the flag', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       s.budget(['--all', '10', '--reset', RESET, '--premium', '30', '--now', NOW]);
       const j = auto(s, 11, at(40));
@@ -250,7 +254,7 @@ describe('the per-model meter, paced from a carried figure', () => {
     } finally { s.cleanup(); }
   });
   test('a held flag that goes is logged within 30 min', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       // 26 % against Friday's 20 % line is held; at midnight the line steps
       // to 33.3 % and the same carried 26 % is "ahead" of it, as all models are
@@ -321,7 +325,7 @@ describe('a carried per-model figure is not a current one', () => {
     } finally { s.cleanup(); }
   });
   test('a full reading is asked for once all models moved 2 points, or the figure is an hour old', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       s.budget(['--all', '10', '--premium', '12', '--reset', RESET, '--now', NOW]);
       assert.equal(auto(s, 11, at(20)).needFull, null, 'a point on, 20 min: not yet');
@@ -330,7 +334,7 @@ describe('a carried per-model figure is not a current one', () => {
     } finally { s.cleanup(); }
   });
   test('with the model held off tier 1 the session no longer draws on it: three hours; out, or another model on tier 1: never', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       s.budget(['--all', '10', '--premium', '30', '--reset', RESET, '--now', NOW]);
       const held = auto(s, 14, at(60));
@@ -338,14 +342,26 @@ describe('a carried per-model figure is not a current one', () => {
       assert.equal(held.needFull, null);
       assert.equal(auto(s, 14, at(180)).needFull, 'the Fable 5.2 figure is 3 h old');
     } finally { s.cleanup(); }
-    const t = sandbox();
+    const t = fableTop();
     try {
       t.budget(['--all', '10', '--premium', '100', '--reset', RESET, '--now', NOW]);
       assert.equal(auto(t, 20, at(600)).needFull, null, 'out until the reset');
-      t.config(['set', '1', 'opus', 'high']);
+      t.config(['apply', 'set', '1', 'opus', 'high', '+', 'set', '2', 'fable', 'medium']);
       t.budget(['--all', '10', '--premium', '12', '--reset', RESET, '--now', at(601)]);
       assert.equal(auto(t, 20, at(1200)).needFull, null, 'not tier 1');
     } finally { t.cleanup(); }
+  });
+  test('above the ladder (the default) only its subagents draw on it: three hours, and the weekly meter moving asks nothing', () => {
+    const s = sandbox();
+    try {
+      s.budget(['--all', '10', '--premium', '12', '--reset', RESET, '--now', NOW]);
+      assert.equal(auto(s, 14, at(60)).needFull, null, 'an hour, the weekly meter 4 points on');
+      assert.equal(auto(s, 14, at(170)).needFull, null);
+      assert.equal(auto(s, 14, at(180)).needFull, 'the Fable 5.2 figure is 3 h old');
+      // out: never
+      s.budget(['--all', '14', '--premium', '100', '--reset', RESET, '--now', at(181)]);
+      assert.equal(auto(s, 20, at(600)).needFull, null, 'out until the reset');
+    } finally { s.cleanup(); }
   });
   test('no figure this week yet: asked for; no estimate without two full readings to go by', () => {
     const s = sandbox();
@@ -396,16 +412,23 @@ describe('a carried per-model figure is not a current one', () => {
 });
 
 describe('the tier map for the status line follows the ladder in force', () => {
-  test('default: the configured ladder, the reader and the verifier after it; subagents the same', () => {
+  test('default: the configured ladder, the reader and the verifier after it; Opus subagents at tier 2', () => {
     const s = sandbox();
     try {
       const j = auto(s, 10, NOW, ['--dry', '--premium', '5']);
+      assert.deepEqual(j.tierOf, { 'claude-opus-5-5': 1, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4, 'claude-fable-5-2': 5 });
+      assert.deepEqual(j.agentTierOf, { 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4, 'claude-fable-5-2': 5 });
+    } finally { s.cleanup(); }
+    // Fable 5.2 on tier 1: subagents the same
+    const t = fableTop();
+    try {
+      const j = auto(t, 10, NOW, ['--dry', '--premium', '5']);
       assert.deepEqual(j.tierOf, { 'claude-fable-5-2': 1, 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4 });
       assert.deepEqual(j.agentTierOf, j.tierOf);
-    } finally { s.cleanup(); }
+    } finally { t.cleanup(); }
   });
   test('Fable held: the fallback, Opus 5.5 high, is tier 1 for the session; Opus subagents are tier 2', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       const j = auto(s, 10, NOW, ['--dry', '--premium', '30']);
       assert.equal(j.premiumHeld, true);
@@ -418,7 +441,7 @@ describe('the tier map for the status line follows the ladder in force', () => {
     } finally { s.cleanup(); }
   });
   test('Fable out, fallback none: the remaining tiers move up', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       s.config(['fallback', 'none']);
       const j = auto(s, 10, NOW, ['--dry', '--premium', '100']);
@@ -429,7 +452,7 @@ describe('the tier map for the status line follows the ladder in force', () => {
 
 describe('what the session should run on, for the switch button', () => {
   test('the recommendation, and never a step less effort', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       // 10 % on day 1 of 7: ahead, tier 1 for the session
       const ahead = auto(s, 10);
@@ -446,6 +469,13 @@ describe('what the session should run on, for the switch button', () => {
       assert.deepEqual(throttle.recommend, { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' });
       assert.equal(throttle.effortStep, undefined);
     } finally { s.cleanup(); }
+    // the default ladder: Opus 5.5 high, the per-model meter's model still named
+    const t = sandbox();
+    try {
+      const ahead = auto(t, 10);
+      assert.deepEqual(ahead.recommend, { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'high' });
+      assert.equal(ahead.premiumModelId, 'claude-fable-5-2');
+    } finally { t.cleanup(); }
   });
 });
 
@@ -496,7 +526,7 @@ describe('an automatic reading that read every meter itself: full', () => {
     } finally { s.cleanup(); }
   });
   test('its figure sets the level and feeds the next plain reading, with the time it was read', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       // 22 % against a 20 % line: over, by the per-model meter
       const j = auto(s, 11, NOW, ['--premium', '22']);
@@ -531,7 +561,7 @@ describe('an automatic reading that read every meter itself: full', () => {
     } finally { s.cleanup(); }
   });
   test('`log` and the report from the last reading call it automatic and full', () => {
-    const s = sandbox();
+    const s = fableTop();
     try {
       auto(s, 12, NOW);
       auto(s, 14, at(40), FULL);

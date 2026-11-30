@@ -36,15 +36,19 @@ export const meterLabel = m => (m && MODELS[m] ? MODELS[m].label : 'Fable');
 // (config.mjs adds the install date). The one place the defaults are: what
 // reads a config that lacks a key (budget.mjs through line.mjs, doctor.mjs,
 // saved.mjs, config.mjs's own texts) takes it from here, with setting().
-// The ladder: Fable 5.2 high for the session, Opus 5.5 medium and Sonnet 5.5
-// medium below. fallback: the tier that takes the top place while the
-// per-model meter (premium) is used up. reader, verifier: the models those
+// The ladder: Opus 5.5 high for the session, Opus 5.5 medium and Sonnet 5.5
+// medium below (0.9.66, the user's word: it was Fable 5.2 high on top, whose
+// meter ran out first and held the session off it half the week, a switch
+// each time). premium: Fable 5.2, off the ladder, runs as a subagent for one
+// contained hard task at a time (line.mjs premUp). fallback: the tier that
+// takes the top place while the per-model meter is used up, where its model
+// is on the ladder (set 1 fable high). reader, verifier: the models those
 // two agents run at; 'ladder' there follows the lowest tier. autoCompact:
 // the window Claude Code's /autocompact is set to (the hooks module runs
 // it), a token count, 'auto' (Claude Code's own) or 'off' (left alone).
 export const tier = (model, effort) => ({ model, label: MODELS[model].label, effort });
 export const defaults = () => ({
-  tiers: [tier('fable', 'high'), tier('opus', 'medium'), tier('sonnet', 'medium')],
+  tiers: [tier('opus', 'high'), tier('opus', 'medium'), tier('sonnet', 'medium')],
   lastDayWeight: 1.5,
   setNextModel: true,
   compactAsk: true,
@@ -92,6 +96,7 @@ export const checkConfig = raw => {
   drop('agentNotices', v => typeof v === 'boolean', 'the toasts about running subagents are not on or off');
   drop('switchAsk', v => typeof v === 'boolean', 'the offers to switch model or effort are not on or off');
   drop('autoReload', v => typeof v === 'boolean', 'the reload at a new version is not on or off');
+  drop('paneModels', v => typeof v === 'boolean', "the pane's Models this session is not on or off");
   drop('autoCompact', v => v === 'auto' || v === 'off' || (Number.isInteger(v) && v >= AUTO_COMPACT_MIN && v <= AUTO_COMPACT_MAX), 'the auto-compact window is not a token count from 100k to 1M, auto or off');
   return { cfg: c, problems };
 };
@@ -101,5 +106,5 @@ export const checkConfig = raw => {
 // setting since removed, left in older files and ignored. A new setting goes
 // in SETTINGS; a removed one moves to RETIRED.
 export const SETTINGS = ['tiers', 'lastDayWeight', 'premium', 'fallback', 'reader', 'verifier', 'setNextModel', 'compactAsk',
-  'agentNotices', 'switchAsk', 'autoReload', 'autoCompact', 'installed', 'primary'];
+  'agentNotices', 'switchAsk', 'autoReload', 'autoCompact', 'paneModels', 'installed', 'primary'];
 export const RETIRED = ['agentsPanel'];

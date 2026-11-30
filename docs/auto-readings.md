@@ -2130,3 +2130,33 @@ the engine places at any width (a notification's prompt does not).
 The 5-hour bar drops "full in X at this pace". The per-model bar's note
 says only what changes, naming the model: held, or used up until the weekly
 reset; nothing on, under or a little over its line (the bar shows that).
+
+## Opus on top, Fable as subagents, a tidier pane (0.9.66)
+
+The default ladder is Opus 5.5 high, Opus 5.5 medium, Sonnet 5.5 medium
+(models.mjs `defaults`). Fable 5.2 stays the per-model meter (`premium`) but
+off the ladder (line.mjs `premOff`): it sets no level and holds nothing, and
+runs as a subagent at tier 1's effort (`premUp`) while not out. `premRoomOf`
+grades how freely, only while the week is ahead or on pace: 'free' (20 points
+or more under its line, or its trend leaves UNUSED_MIN unused), 'judgment'
+(ahead), 'hard' (on pace or no figure), null (over, throttle, out). budget.mjs
+draws a `+` row in the sheet and an upward line by that grade; `tierMaps`
+gives it a tier after the others (`above`) so its subagents' share is its
+own. The automatic reading asks for its figure at 3 h (needFull), and `last`
+the same (premWhy).
+
+Compaction is heard at `command.run` for `compact`, not at `session.compact`
+or `session.append`, which an organization's plugin passes on past pacing
+(the engine named each skip at every compaction). Auto-compaction is seen at
+the next measure (`compactedBetween`). A press's own /compact is read by its
+caller (`pr.compacting`).
+
+The pane: Context above Agents at work, Background tasks under them, Models
+this session last and only with `paneModels` (`/pacing models on`). Refresh
+only while `staleIn` says so (REFRESH_STALE 15 min, PREM_STALE 1 h), with one
+redraw set for the moment it turns stale. Each agent's own task list
+(`todoOf`, from TodoWrite, TaskCreate by its result's id, TaskUpdate) folds to
+one row in Background tasks (`st.todoOpen`); its task under way leads its box
+(`nowLine`, `boxOf`), and run results are sentences (`runLine`). An agent
+with no effort on its Agent call takes the session's, marked inherited, which
+the engine's list may correct.

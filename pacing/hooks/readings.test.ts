@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, COMPACTED_READ_AFTER, paneTooNarrow, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
+import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -1110,6 +1110,7 @@ test('now: a pause is warned of once per size; the next pause at about the same 
 test('never while a turn runs, never before a person has typed, gone after the user\'s own /compact', async ($, on) => {
   engine(on)
   big(on)
+  on('command.run', () => ({ text: '' }))
   offers(on)
   // a side session another session drives: its prompt is a peer's
   await $.prompt.submit({ text: 'do the task', origin: { kind: 'peer' } } as any)
@@ -1126,7 +1127,7 @@ test('never while a turn runs, never before a person has typed, gone after the u
   await ui.unmount()
   expect((await bandText($)).text).toContain('450k')
   // the user compacts by hand: the row goes, and the offers start over
-  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'all of it', toolUses: [] }] } as any)
+  await $.command.run({ command: 'compact', args: '' })
   expect((await bandText($)).text).toBe(undefined)
 })
 
@@ -1283,12 +1284,14 @@ test('the pane: /pacing-pane opens it; it shows the budget, what to do and the c
   // never in tokens or dollars, and no Now, parts of the context or largest results
   expect(texts.some((s: string) => /tokens|\$|NOW|LARGEST|Messages|compacts/.test(s))).toBe(false)
   // the meters: a figure each, the weekly one with its budget line
-  for (const s of ['▸ THIS WEEK', 'Weekly', 'budget line 20%', 'Fable 5.2', '40%', '▸ MODELS THIS SESSION', 'Fable 5.2 high', '100%']) expect(texts).toContain(s)
+  for (const s of ['▸ THIS WEEK', 'Weekly', 'budget line 20%', 'Fable 5.2', '40%']) expect(texts).toContain(s)
+  // Models this session: hidden unless /pacing models on (0.9.66)
+  expect(texts).not.toContain('▸ MODELS THIS SESSION')
   // the context: how full it is, one figure
   for (const s of ['▸ CONTEXT', '183k of 1M', '18%']) expect(texts).toContain(s)
-  // drawn, on a surface with Svg: the pane's two edges, the week's dial, the ruler under it, and for the week, the models and the context an edge above, one below and their bars, and the auto-compact switch
+  // drawn, on a surface with Svg: the pane's two edges, the week's dial, the ruler under it, and for the week and the context an edge above, one below and their bars, and the auto-compact switch
   const svgs = await ui.findAll({ type: 'Svg' })
-  expect(svgs.length).toBe(14)
+  expect(svgs.length).toBe(11)
   for (const s of svgs) { expect(s.props.source.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true); expect(s.props.alt.length).toBeGreaterThan(0) }
   await ui.press({ key: 'pacing-pane-refresh' })
   await clock.advance(1)
@@ -1301,6 +1304,28 @@ test('the pane: /pacing-pane opens it; it shows the budget, what to do and the c
   await $.turn.complete(turn('claude-fable-5-2', 1))
   await clock.advance(1)
   expect(usage).toBe(5)
+})
+
+test('Models this session shows in the pane with /pacing models on (paneModels in config.json), and only then', async ($, on) => {
+  engine(on)
+  big(on)
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  let cfg = '{}'
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  on('fs.read', (_: unknown, e: any) => ({ value: /config\.json$/.test(String(e.path)) ? cfg : '{}' }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.prompt.submit({ text: 'work on', asUser: true })
+  await $.session.measure(measure(10, [], 182700))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  const texts = async () => { const ui = await $.ui.mount(PANE); const t = (await ui.findAll({ type: 'Text' })).map((x: any) => x.text); await ui.unmount(); return t }
+  expect(await texts()).not.toContain('▸ MODELS THIS SESSION')
+  cfg = '{"paneModels":true}'
+  // (the config is read again once CONFIG_FRESH has passed)
+  await clock.advance(CONFIG_FRESH + 1)
+  const t = await texts()
+  for (const s of ['▸ MODELS THIS SESSION', 'Fable 5.2 high', '100%']) expect(t).toContain(s)
 })
 
 test('the pane\'s first draw takes fresh figures: the context, and a reading where the last is a minute old or more; later draws do not', async ($, on) => {
@@ -1330,6 +1355,47 @@ test('the pane\'s first draw takes fresh figures: the context, and a reading whe
   await clock.advance(1)
   await again.unmount()
   expect(usage).toBe(3)
+})
+
+// Refresh only while a figure is stale (0.9.66, the user's word)
+test('the pane\'s Refresh shows only while a figure is stale: none on a fresh reading; the pane redraws itself with it once REFRESH_STALE has passed', async ($, on) => {
+  engine(on)
+  offers(on)
+  const opened: any[] = []
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [{ kind: 'seven_day', percentUsed: 11, resetsAt: RESET }] } }))
+  on('ui.open', (_: unknown, e: any) => (opened.push(e), { value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: opened.map(o => ({ id: o.id, title: o.title, isPlaced: true })) }))
+  on('process.run', () => ({ value: answer('ahead', 10, { t: new Date(T0).toISOString() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  const refresh = async () => {
+    const ui = await $.ui.mount(PANE)
+    const keys = (await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key)
+    await ui.unmount()
+    return keys.includes('pacing-pane-refresh')
+  }
+  await $.prompt.submit({ text: 'work on', asUser: true })
+  await $.session.measure(measure(10, [], 182700))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await $.command.run({ command: 'pacing-pane', args: '' } as any)
+  await clock.advance(1)
+  expect(await refresh()).toBe(false)
+  // idle: nothing else draws the pane, so it sets one redraw for the moment it turns stale
+  await clock.advance(REFRESH_STALE - 60000)
+  expect(await refresh()).toBe(false)
+  await clock.advance(62000)
+  expect(await refresh()).toBe(true)
+})
+
+test('staleIn: no reading, failing readings or one REFRESH_STALE old are stale now; a carried per-model figure turns stale PREM_STALE after it was read; one used up does not count', () => {
+  const at = (ms: number) => new Date(T0 + ms).toISOString()
+  expect(staleIn(null, T0, false)).toBe(0)
+  expect(staleIn({ t: at(0) }, T0, true)).toBe(0)
+  expect(staleIn({ t: at(0) }, T0, false)).toBe(REFRESH_STALE)
+  expect(staleIn({ t: at(-REFRESH_STALE) }, T0, false)).toBe(0)
+  expect(staleIn({ t: at(0), premium: 40, premiumAt: null }, T0, false)).toBe(REFRESH_STALE)
+  expect(staleIn({ t: at(0), premium: 40, premiumAt: at(-PREM_STALE + 5 * 60000) }, T0, false)).toBe(5 * 60000)
+  expect(staleIn({ t: at(0), premium: 40, premiumAt: at(-2 * PREM_STALE) }, T0, false)).toBe(0)
+  expect(staleIn({ t: at(0), premium: 100, premiumOut: true, premiumAt: at(-2 * PREM_STALE) }, T0, false)).toBe(REFRESH_STALE)
 })
 
 test('a pane the engine does not place: /pacing-pane says why', async ($, on) => {
@@ -2773,6 +2839,25 @@ test('an agent shows the moment its Agent call comes, before the spawn; the spaw
   expect(during[1]).toBe('⏳ 1 Subagent running · Budget: 10% · usage: Weekly 10% Fable 40%')
   // one agent, not two: the provisional entry was taken over
   expect(seen.toasts).toEqual(['▶️ reader is running "read logs" on Haiku 5.5 medium.'])
+})
+
+// live: an implementer started with no effort on the Agent call showed
+// "Opus 5.5" alone (the user's word, 0.9.66: "cant see effort")
+test('an Agent call with no effort: the agent runs at the session\'s, and its card and toast say so', async ($, on) => {
+  engine(on)
+  big(on)
+  mock.clock(on, { now: T0 })
+  const seen = agentEngine(on, { list: () => [{ id: 'ag1', status: 'running' }] })
+  on('tool.call', { tool: 'Agent' }, async (_: unknown, e: any) => {
+    await $.agent.spawn({ prompt: 'p', description: e.description, subagentType: e.subagent_type, model: e.model, tool_use_id: e.tool_use_id } as any)
+    return { result: {} }
+  })
+  on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null } as any })
+  // the session's turn ran at xhigh
+  for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-opus-5-5', effort: 'xhigh' })) { /* drained */ }
+  await $.session.measure(measure(10))
+  await $.tool.call({ tool: 'Agent', description: 'update tests', prompt: 'p', subagent_type: 'pacing:implementer', model: 'opus' } as any)
+  expect(seen.toasts).toEqual(['▶️ implementer is running "update tests" on Opus 5.5 xhigh.'])
 })
 
 test('an Agent call that spawns nothing leaves the line when it ends', async ($, on) => {
@@ -5626,14 +5711,14 @@ test('the box\'s main tasks: the files it changes, a test, check, build or lint 
   expect(runKind({ tool: 'Bash', command: 'node x.js' })).toBe(null)
   expect(runKind({ tool: 'Read', file_path: 'test.ts' })).toBe(null)
   // its outcome
-  expect(runLine({ tool: 'Bash', command: 'npm test' }, ok('TAP\n# tests 449\n# pass 448\n# fail 0\n# duration_ms 3'))).toBe('Tests: 448 pass')
-  expect(runLine({ tool: 'Bash', command: 'node scripts/release.mjs test', description: 'Run all checks' }, ok('ok   node tests (455 pass), 63 s\nok   kit tests (216 pass), 40 s\nok   validation, 4 s'))).toBe('Checks: 455 pass')
-  expect(runLine({ tool: 'Bash', command: 'node scripts/release.mjs test', description: 'Run all checks' }, ok('ok   node tests (455 pass), 63 s\nfail kit tests (214 pass, 2 fail), 40 s'))).toBe('Checks failed: 2 fail')
-  expect(runLine({ tool: 'Bash', command: 'npm run build' }, { result: {}, text: 'Error: boom\nat x', isError: true })).toBe('Build failed: Error: boom')
-  expect(runLine({ tool: 'Bash', command: 'npm run lint' }, ok(''))).toBe('Lint: ok')
+  expect(runLine({ tool: 'Bash', command: 'npm test' }, ok('TAP\n# tests 449\n# pass 448\n# fail 0\n# duration_ms 3'))).toBe('448 tests passed')
+  expect(runLine({ tool: 'Bash', command: 'node scripts/release.mjs test', description: 'Run all checks' }, ok('ok   node tests (455 pass), 63 s\nok   kit tests (216 pass), 40 s\nok   validation, 4 s'))).toBe('455 checks passed')
+  expect(runLine({ tool: 'Bash', command: 'node scripts/release.mjs test', description: 'Run all checks' }, ok('ok   node tests (455 pass), 63 s\nfail kit tests (214 pass, 2 fail), 40 s'))).toBe('2 checks failed')
+  expect(runLine({ tool: 'Bash', command: 'npm run build' }, { result: {}, text: 'Error: boom\nat x', isError: true })).toBe('The build failed: Error: boom')
+  expect(runLine({ tool: 'Bash', command: 'npm run lint' }, ok(''))).toBe('Lint passed')
   // output that says neither pass nor fail: finished, not a guessed ok
-  expect(runLine({ tool: 'Bash', command: 'npm test' }, ok(['Running 12 suites', 'See the report'].join(String.fromCharCode(10))))).toBe('Tests: finished')
-  expect(runLine({ tool: 'Bash', command: 'npm run build' }, ok('Build succeeded in 3s'))).toBe('Build: ok')
+  expect(runLine({ tool: 'Bash', command: 'npm test' }, ok(['Running 12 suites', 'See the report'].join(String.fromCharCode(10))))).toBe('The tests ran')
+  expect(runLine({ tool: 'Bash', command: 'npm run build' }, ok('Build succeeded in 3s'))).toBe('The build passed')
   expect(runLine({ tool: 'Bash', command: 'npm test' }, { deny: 'no' })).toBe('')
   expect(runLine({ tool: 'Bash', command: 'ls' }, ok('a'))).toBe('')
   // the box: the newest main task first, a kind once, no text twice, at most two
@@ -5646,14 +5731,14 @@ test('the box\'s main tasks: the files it changes, a test, check, build or lint 
   expect(meaningOf(a, { tool: 'Edit', file_path: '/a/pane.mjs' }, ok(''))).toBe(true)
   expect(meaningOf(a, { tool: 'Edit', file_path: '/a/pane.mjs' }, ok(''))).toBe(false)
   expect(meaningOf(a, { tool: 'Bash', command: 'npm test' }, ok('# pass 3'))).toBe(true)
-  expect(a.out).toEqual(['Tests: 3 pass', 'Changing pane.mjs'])
+  expect(a.out).toEqual(['3 tests passed', 'Changing pane.mjs'])
   // how it ended: its report's first clause, a leading "Done." left out; then its newest main task
   expect(doneLine('done', '## Logs read\n- 3 failures')).toBe('Done: Logs read')
   expect(doneLine('done', 'Done. Fable\'s meter now has its own scale; the week keeps its own.')).toBe('Done: Fable\'s meter now has its own scale')
   expect(doneLine('failed', 'The suite would not start: no node')).toBe('Failed: The suite would not start')
   expect(doneLine('done', '')).toBe('')
   expect(doneLine('done', 'x'.repeat(200))).toHaveLength(OUT_MAIN_CHARS)
-  expect(finishedOut(a, 'done', 'Done. The band row waits for the turn.')).toEqual(['Done: The band row waits for the turn', 'Tests: 3 pass'])
+  expect(finishedOut(a, 'done', 'Done. The band row waits for the turn.')).toEqual(['Done: The band row waits for the turn', '3 tests passed'])
   expect(finishedOut({ mean: [{ kind: 'files', text: 'Changing a.mjs' }], files: ['a.mjs'] }, 'done', '')).toEqual(['Changed a.mjs'])
   expect(finishedOut({}, 'stopped', '')).toEqual([])
 })
@@ -5802,6 +5887,68 @@ test('the output box shows for the two agents with the newest output alone; draw
   expect(term).not.toContain('   │ Read pane.mjs → 737 lines')
 })
 
+// An agent's own task list (0.9.66, the user's word): in Background tasks,
+// folded until pressed, and its task under way leads its box
+test('todoOf and nowLine: TodoWrite the whole list, TaskCreate an entry by its result\'s id, TaskUpdate one by id; what it does now in its own words', () => {
+  let l = todoOf(null, { tool: 'TaskCreate', subject: 'Update the tests', activeForm: 'Updating the tests' }, { result: { task: { id: '1', subject: 'Update the tests' } } })
+  l = todoOf(l, { tool: 'TaskCreate', subject: 'Write the docs' }, { result: { task: { id: '2', subject: 'Write the docs' } } })
+  expect(l).toEqual([{ id: '1', text: 'Update the tests', status: 'pending', doing: 'Updating the tests' }, { id: '2', text: 'Write the docs', status: 'pending' }])
+  expect(nowLine(l)).toBe('Next: Update the tests')
+  l = todoOf(l, { tool: 'TaskUpdate', taskId: '1', status: 'in_progress' }, { result: {} })
+  expect(nowLine(l)).toBe('Updating the tests')
+  // a refused call, an unknown id, another tool: nothing changes
+  expect(todoOf(l, { tool: 'TaskUpdate', taskId: '1', status: 'completed' }, { deny: 'no' })).toBe(null)
+  expect(todoOf(l, { tool: 'TaskUpdate', taskId: '9', status: 'completed' }, { result: {} })).toBe(null)
+  expect(todoOf(l, { tool: 'Read', file_path: 'x' }, { result: {} })).toBe(null)
+  l = todoOf(l, { tool: 'TaskUpdate', taskId: '1', status: 'completed' }, { result: {} })
+  l = todoOf(l, { tool: 'TaskUpdate', taskId: '2', status: 'completed' }, { result: {} })
+  expect(nowLine(l)).toBe('All 2 tasks done')
+  expect(todoOf(l, { tool: 'TaskUpdate', taskId: '2', status: 'deleted' }, { result: {} })).toEqual([{ id: '1', text: 'Update the tests', status: 'completed', doing: 'Updating the tests' }])
+  expect(todoOf(null, { tool: 'TodoWrite', todos: [{ content: 'Read', status: 'completed', activeForm: 'Reading' }, { content: 'Fix', status: 'in_progress', activeForm: 'Fixing the band' }] }, { result: {} }).map((t: any) => t.status)).toEqual(['completed', 'in_progress'])
+  expect(nowLine([])).toBe('')
+})
+
+test('an agent\'s task list in Background tasks: one row, folded, "▸ <its task> · N tasks, D done"; a press opens it with a mark each; its task under way leads its box', async ($, on) => {
+  engine(on)
+  big(on)
+  mock.clock(on, { now: T0 })
+  on('agent.spawn', () => ({ model: 'claude-opus-5-5', agentId: 'ag1' }))
+  on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
+  on('fs.read', () => ({ value: '{}' }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
+  let id = 0
+  on('tool.call', (_: unknown, e: any) => ({ result: e.tool === 'TaskCreate' ? { task: { id: String(++id), subject: e.subject } } : {}, text: '' }))
+  await $.session.measure(measure(10))
+  await spawn($, 'pacing:implementer', 'opus', true, 'update node tests')
+  for (const [subject, activeForm] of [['Read the diff', 'Reading the diff'], ['Update the line tests', 'Updating the line tests'], ['Run the suite', 'Running the suite']]) await $.tool.call({ tool: 'TaskCreate', subject, activeForm, agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '1', status: 'completed', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'TaskUpdate', taskId: '2', status: 'in_progress', agentId: 'ag1' } as any)
+  const view = async () => {
+    const ui = await $.ui.mount(PANE)
+    const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
+    const todo = await ui.find({ type: 'Button', key: 'pacing-todo-ag1' })
+    return { ui, texts, label: todo ? (todo.label ?? todo.props?.label) : null }
+  }
+  let v = await view()
+  expect(v.label).toBe('▸ update node tests · 3 tasks, 1 done')
+  expect(v.texts).toContain('▸ BACKGROUND TASKS')
+  expect(v.texts).not.toContain('Update the line tests')
+  // its box: what it does now, in its own words
+  expect(v.texts).toContain('Updating the line tests')
+  await v.ui.press({ key: 'pacing-todo-ag1' })
+  await v.ui.unmount()
+  v = await view()
+  expect(v.label).toBe('▾ update node tests · 3 tasks, 1 done')
+  for (const s of ['✓', 'Read the diff', '▸', 'Update the line tests', '○', 'Run the suite']) expect(v.texts).toContain(s)
+  await v.ui.press({ key: 'pacing-todo-ag1' })
+  await v.ui.unmount()
+  v = await view()
+  expect(v.label).toBe('▸ update node tests · 3 tasks, 1 done')
+  await v.ui.unmount()
+})
+
 test('an agent\'s box in the pane from what the engine hands the module: the files it changes and its last run; no narration, reads, searches or listings; once ended, how it ended for a minute', async ($, on) => {
   engine(on)
   big(on)
@@ -5829,7 +5976,15 @@ test('an agent\'s box in the pane from what the engine hands the module: the fil
   }
   // the box's lines: the Texts between the agent's model tag and the next section
   // (the text right after the tag is the row's time, at the right of the tag's line since 0.9.51)
-  const box = async () => { const t = await paneTexts(); return t.slice(t.indexOf('Haiku 5.5') + 1, t.indexOf('▸ CONTEXT')).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(String(x)))) }
+  // (the Texts alone, up to the next section's heading or the pane's end: the agents are above Background tasks since 0.9.66)
+  const box = async () => {
+    const ui = await $.ui.mount(PANE)
+    const t = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
+    await ui.unmount()
+    const from = t.indexOf('Haiku 5.5') + 1
+    const to = t.findIndex((x: string, i: number) => i >= from && /^▸ /.test(x))
+    return t.slice(from, to < 0 ? t.length : to).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(x)))
+  }
   const step = async (text: string) => { say = text; for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-haiku-5-5', agentId: 'ag1' })) { /* drained */ } }
   await $.session.measure(measure(10))
   await spawn($, 'pacing:reader', 'haiku', true, 'read the logs')
@@ -5851,15 +6006,15 @@ test('an agent\'s box in the pane from what the engine hands the module: the fil
   // the main thread's own step says nothing in the box
   say = 'the session talks'
   for await (const _ of ($.turn as any).step({ turnId: 'm', index: 0, messageCount: 1, model: 'claude-fable-5-2' })) { /* drained */ }
-  expect(await box()).toEqual(['Tests: 448 pass', 'Changing readings.mjs'])
+  expect(await box()).toEqual(['448 tests passed', 'Changing readings.mjs'])
   // a read, a second file and a failing run of the checks: each kind keeps one line
   await $.tool.call({ tool: 'Read', file_path: '/a/pane.mjs', agentId: 'ag1' } as any)
   await $.tool.call({ tool: 'Edit', file_path: '/a/pane.mjs', agentId: 'ag1' } as any)
   await $.tool.call({ tool: 'Bash', command: 'cd /x/pacing && node scripts/release.mjs test', description: 'Run all checks', agentId: 'ag1' } as any)
-  expect(await box()).toEqual(['Checks failed: 2 fail', 'Changing readings.mjs and pane.mjs'])
+  expect(await box()).toEqual(['2 checks failed', 'Changing readings.mjs and pane.mjs'])
   // the same file again: no new name, its line first again
   await $.tool.call({ tool: 'Edit', file_path: '/a/readings.mjs', agentId: 'ag1' } as any)
-  expect(await box()).toEqual(['Changing pane.mjs and readings.mjs', 'Checks failed: 2 fail'])
+  expect(await box()).toEqual(['Changing pane.mjs and readings.mjs', '2 checks failed'])
   let texts = await paneTexts()
   expect(texts).not.toContain('the session talks')
   expect(texts.some((s: string) => /config\.mjs|Read |Grep |Bash |→|band row/.test(s))).toBe(false)
@@ -5893,7 +6048,7 @@ test('contextAt: a breakdown moved to a measure\'s size, its categories kept; wi
   expect(contextAt(null, null as any)).toBe(null)
 })
 
-test('the pane\'s context bar follows each request, not only a turn\'s end; an auto-compact shows the size it compacts at with Compacting…, then the size after; a precompute changes nothing', async ($, on) => {
+test('the pane\'s context bar follows each request, not only a turn\'s end; the engine\'s own compaction shows at the next measure', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -5903,16 +6058,6 @@ test('the pane\'s context bar follows each request, not only a turn\'s end; an a
   on('ui.invalidate', () => ({ value: undefined }))
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
-  let release = () => {}
-  const held = new Promise<void>(r => { release = r })
-  const triggers: string[] = []
-  on('session.compact', async (_: unknown, e: any) => {
-    triggers.push(e.trigger)
-    if (e.trigger === 'precompute') return { messages: [{ role: 'assistant', text: 'kept for later', toolUses: [] }] }
-    await held
-    live = 23000
-    return { messages: [{ role: 'assistant', text: 'the summary', toolUses: [] }], tokensBefore: 400000, tokensAfter: 23000 }
-  })
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
     const used = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)).find((x: string) => / of 1M$/.test(x))
@@ -5927,20 +6072,11 @@ test('the pane\'s context bar follows each request, not only a turn\'s end; an a
   live = 395000
   await $.session.measure(measure(10, [], 395000))
   expect(await shown()).toEqual(['395k of 1M', 'Compact'])
-  // a precompute installs nothing
-  await $.session.compact({ trigger: 'precompute', messages: [{ role: 'user', text: 'work', toolUses: [] }] } as any)
-  expect(await shown()).toEqual(['395k of 1M', 'Compact'])
-  // Claude Code compacts at 400k: that size first, Compacting… while it runs
-  live = 400000
-  const run = $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'work', toolUses: [] }] } as any)
-  await clock.advance(1)
-  expect(await shown()).toEqual(['400k of 1M', 'Compacting…'])
-  release()
-  await run
+  // Claude Code compacts by itself: the next request's measure gives the size after it
+  live = 23000
+  await $.session.measure(measure(10, [], 23000))
   await clock.settle()
-  // then the size after it, no Compact offer
   expect(await shown()).toEqual(['23k of 1M', null])
-  expect(triggers).toEqual(['precompute', 'auto'])
 })
 
 test('a press on the pane\'s Compact: the size it compacts at with Compacting…, then the size after, never a blank bar', async ($, on) => {
@@ -6066,40 +6202,6 @@ test('a /compact queued behind a turn: the toast that it waits is called off whe
   await clock.advance(1)
   expect(toasts.slice(said)).toEqual(['🗜️ compacted.'])
 })
-
-test('a compaction\'s row in the main conversation has the module read the context again a moment on, and redraw; a subagent\'s does not', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  let live = 858000, reads = 0, redraws = 0
-  on('session.usage', (_: unknown, e: any) => {
-    if (e && e.breakdown) reads++
-    return { value: { startedAt: 0, context: { tokens: live, window: 1000000, percent: Math.round(live / 10000), ...(e && e.breakdown ? { breakdown: { ...BREAKDOWN, totalTokens: live, percentage: Math.round(live / 10000) } } : {}) }, rateLimits: [] } }
-  })
-  on('ui.invalidate', () => (redraws++, { value: undefined }))
-  on('ui.toast', () => ({ value: undefined }))
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  await $.session.measure(measure(10, [], 858000))
-  await clock.settle()
-  live = 24000
-  const row = (agentId?: string) => ({ door: 'compaction', origin: { kind: 'engine' }, uuid: 'row-' + (agentId || 'main'), message: { type: 'system', content: [] }, ...(agentId ? { agentId } : {}) })
-  const r0 = reads, d0 = redraws
-  await $.session.append(row('a1') as any)
-  await clock.advance(COMPACTED_READ_AFTER)
-  await clock.settle()
-  expect([reads - r0, redraws - d0]).toEqual([0, 0])
-  await $.session.append(row() as any)
-  await clock.advance(COMPACTED_READ_AFTER - 1)
-  expect(reads - r0).toBe(0)
-  await clock.advance(1)
-  await clock.settle()
-  expect(reads - r0).toBe(1)
-  expect(redraws - d0).toBeGreaterThan(0)
-  expect(await paneUsed($)).toBe('24k of 1M')
-})
-
-// ---- the review of 0.9.53: each defect it found, as a test ----
 
 test('review 0.9.53, the bars: loud only a whole point past the line, the tag from the figure itself, the arrows inside the drawing', () => {
   // less than half a point over: the plain bar, as the words under it say, and no "OVER +0"
@@ -6289,13 +6391,12 @@ test('review 0.9.53: a compaction pacing hears ends the pause timers', async ($,
   const clock = mock.clock(on, { now: T0 })
   on('process.run', () => ({ value: switchReading() }))
   switchEngine(on, { effort: 'medium' })
-  on('session.compact', () => ({ messages: [{ role: 'assistant', text: 's', toolUses: [] }], tokensBefore: 450000, tokensAfter: 40000 }))
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 450000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
   expect(String((await bandText($)).text)).toContain('450k tokens')
-  // Claude Code compacts by itself, or /compact is typed
-  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'all of it', toolUses: [] }] } as any)
+  // /compact is typed
+  await $.command.run({ command: 'compact', args: '' })
   expect((await bandText($)).text).toBe(undefined)
   // and an hour on nothing says the session is 450k tokens
   await clock.advance(50 * 60000)
@@ -6312,8 +6413,8 @@ test('a workflow\'s agents, which no list of the engine names, stay in the line 
   const clock = mock.clock(on, { now: T0 })
   // $.agent.list: "a workflow's are not" in it
   const seen = agentEngine(on, { list: () => [] })
-  on('session.compact', () => ({ messages: [{ role: 'assistant', text: 's', toolUses: [] }], tokensAfter: 40000 }))
-  const wf = (agentIndex: number, description: string) => $.agent.spawn({ prompt: 'p', description, subagentType: 'general-purpose', model: 'haiku', background: false, workflow: { runId: 'wf_abc123', agentIndex } } as any)
+  on('command.run', () => ({ text: '' }))
+  const wf =(agentIndex: number, description: string) => $.agent.spawn({ prompt: 'p', description, subagentType: 'general-purpose', model: 'haiku', background: false, workflow: { runId: 'wf_abc123', agentIndex } } as any)
   await $.session.measure(measure(10))
   await wf(1, 'review a file')
   await wf(2, 'review another')
@@ -6327,7 +6428,7 @@ test('a workflow\'s agents, which no list of the engine names, stay in the line 
   expect(seen.toasts.at(-1)).toMatch(/is done with "review a file"/)
   expect(String(status.at(-1)).startsWith('⏳ 1 ')).toBe(true)
   // a compaction counts the agents again from the engine's list: not these
-  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'all of it', toolUses: [] }] } as any)
+  await $.command.run({ command: 'compact', args: '' })
   await clock.advance(65000)
   expect(String(status.at(-1)).startsWith('⏳ 1 ')).toBe(true)
   // no row to press for a transcript the engine cannot show
@@ -6337,17 +6438,22 @@ test('a workflow\'s agents, which no list of the engine names, stay in the line 
   expect(String(status.at(-1)).startsWith('⏳')).toBe(false)
 })
 
-test('after a compaction the pane shows the compaction\'s own size, though the engine still answers with the old conversation\'s breakdown', async ($, on) => {
+// Pacing hears a compaction at /compact (0.9.66): an organization's plugin
+// ahead of it passes session.compact and session.append on past it, and the
+// engine said so at every compaction.
+test('a typed /compact: the pane shows the size it compacts at with Compacting…, then the size after, read once the command has run; no session.compact or session.append hook', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
-  // the messages are installed once every hook has answered: read inside the hook, the breakdown is the old one
-  let live = 400000
-  on('session.usage', (_: unknown, e: any) => ({ value: { startedAt: 0, context: { tokens: live, window: 1000000, percent: Math.round(live / 10000), ...(e && e.breakdown ? { breakdown: { ...BREAKDOWN, totalTokens: live, percentage: Math.round(live / 10000) } } : {}) }, rateLimits: [] } }))
+  let live = 380000
+  liveUsage(on, () => live)
   on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
-  on('session.compact', () => ({ messages: [{ role: 'assistant', text: 'the summary', toolUses: [] }], tokensBefore: 400000, tokensAfter: 23000 }))
+  let done = () => {}
+  const compacting = new Promise<void>(r => { done = r })
+  on('command.run', async () => { await compacting; live = 23000; return { text: '' } })
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
     const used = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)).find((x: string) => / of 1M$/.test(x))
@@ -6355,16 +6461,16 @@ test('after a compaction the pane shows the compaction\'s own size, though the e
     await ui.unmount()
     return [used, b ? (b.label ?? b.props?.label) : null]
   }
-  await $.session.measure(measure(10, [], 400000))
+  await $.session.measure(measure(10, [], 380000))
   await clock.settle()
-  expect(await shown()).toEqual(['400k of 1M', 'Compact'])
-  // (the first draw's own fresh breakdown is in)
-  await clock.settle()
-  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'all of it', toolUses: [] }] } as any)
-  // now the engine has the new conversation; the pane is read before anything asks it again
-  live = 23000
-  expect(await shown()).toEqual(['23k of 1M', null])
-  await clock.settle()
+  expect(await shown()).toEqual(['380k of 1M', 'Compact'])
+  live = 400000
+  const run = $.command.run({ command: 'compact', args: '' })
+  await clock.advance(1)
+  expect(await shown()).toEqual(['400k of 1M', 'Compacting…'])
+  done()
+  await run
+  // the size after it at once, no Compact offer, and no measure needed
   expect(await shown()).toEqual(['23k of 1M', null])
 })
 

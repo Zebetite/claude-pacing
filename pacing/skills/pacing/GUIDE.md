@@ -15,14 +15,29 @@ session, the lower ones run as subagents):
 
 | tier | model | takes |
 |---|---|---|
-| 1 | Fable 5.2 high | the session: judgment work |
+| 1 | Opus 5.5 high | the session: judgment work |
 | 2 | Opus 5.5 medium | subagents: routine work |
 | 3 | Sonnet 5.5 medium | subagents: bulky output (logs, test runs, many files) |
+| + | Fable 5.2 high | subagents: hard tasks, more of them the more room Fable's meter has |
 
-While Fable's own meter is used up (at 100 %), **Opus 5.5 high** takes
-tier 1 in its place, so judgment work keeps a strong model and routine
-work stays on the cheaper Opus 5.5 medium (`/pacing fallback` changes or
-removes that).
+Fable sits above the ladder: no session runs on it, so its meter never
+moves the session and no switch is needed. The plugin hands it work as
+subagents, by the room in its own meter:
+
+| Fable's meter | goes to Fable |
+|---|---|
+| 20 points or more under the budget line, or set to go unused at the reset | judgment and medium work with a clear deliverable |
+| more than 5 points under | judgment work with a clear deliverable (design, a hard bug with a clear case, a review, the final check of a large change) |
+| within 5 points under, or not read yet | the hardest contained task, one at a time |
+| over the line, or out | nothing; Opus 5.5 at more effort takes what needs it |
+
+Only while the weekly meter is ahead or on pace: a Fable subagent costs
+the week twice what Opus does. Open-ended debugging stays in the session.
+
+Before 0.9.66 Fable 5.2 high was tier 1. `/pacing set 1 fable high` puts
+it back: then its meter is paced with the session's, and while it is used
+up **Opus 5.5 high** takes tier 1 in its place (`/pacing fallback`
+changes or removes that).
 
 <!-- help -->
 ## ⚠️ Setup, two steps
@@ -31,7 +46,7 @@ removes that).
 > defaults.
 >
 > **2.** In the model menu, pick the tier 1 model and effort (the default
-> is **Fable 5.2** with effort **high**).
+> is **Opus 5.5** with effort **high**).
 <!-- /help -->
 
 That is all. <!-- help -->You can see your weekly budget in the status line:
@@ -121,19 +136,22 @@ Fable is held: the fallback tier takes tier 1, and what is left of Fable
 goes to judgment work. The plugin does this through the subagents it
 starts. Only when the session itself runs on Fable, and Fable is out or
 held 20 points or more over its budget line, does it offer to switch the
-session (see "The Switch row"). With another model on tier 1 the meter is
-shown but not acted on. `/pacing premium none` turns it off, with the
-rest of the per-model handling, for a plan without such a meter.
+session (see "The Switch row"). With Fable above the ladder (the
+default) the meter decides only how much work goes to Fable subagents
+(the table under the ladder); with Fable on a lower tier it is shown but
+not acted on. `/pacing premium none` turns it off, with the rest of the
+per-model handling, for a plan without such a meter.
 
 **At "over"** medium tasks go to subagents too. Nothing more changes: the
 session keeps its model and effort, and the plugin never suggests less
 effort for being a little over.
 
-**Room to spare.** While the weekly meter and Fable's own are ahead or on
-pace, work that a stronger model or more effort does better (design, a
-hard bug with a clear case, a review, the final check of a large change)
-may go to a subagent above the session: the tier 1 model one effort step
-higher, two where allowance would go unused at the reset, up to max.
+**Room to spare.** While the weekly meter is ahead or on pace, work that
+a stronger model or more effort does better (design, a hard bug with a
+clear case, a review, the final check of a large change) may go to a
+subagent above the session: to Fable as its meter allows (the table
+under the ladder), otherwise the tier 1 model one effort step higher, two
+where allowance would go unused at the reset, up to max.
 Routine and bulky work never goes up, and the session's own effort stays
 as you set it.
 
@@ -288,26 +306,36 @@ too, until you type `/pacing-pane`. From the top:
 - **This week**: the weekly meter with its budget line, the per-model
   meter with its own, and the 5-hour window: when it resets, and when it
   would be full first at your pace.
-- **Agents at work**: each running agent as a small robot with its task;
-  in the terminal a click on one opens its transcript (the desktop app has no view to open it in). Right under the words a bold bar in
-  the agent's colour: a segment per step it reports, or the time it has
-  run against its estimate. Then its model (↑ or ↓ when stronger or
-  weaker than the session's). For the two agents with the newest output,
-  a small box shows at most two main tasks, newest first: the files it
-  is changing ("Changing readings.mjs and pane.mjs") and its last test,
-  check, build or lint run ("Tests: 455 pass"). Reads, searches and its
-  own narration are left out; with no main task yet there is no box. A
-  finished agent stays a minute with ✓ done and its report's first
-  clause ("Done: …"). Long words, paths and links wrap inside the pane.
 - **Context**: how full the session's context is, one figure, and from
   300 000 tokens a **Compact** button. Under it, where Claude Code
   compacts by itself ("Auto-compact at 750k"), with **−** and **+** (50k a
   step) and **Auto**. A press saves the setting and sets it in Claude
   Code at once. The terminal shows the words and the command instead.
-- **Models this session**: the share each model took.
-- **Background tasks**: shells, monitors and workflows running in the
-  background, how long each has run, and for a minute after one ends,
-  how it ended.
+- **Agents at work**: each running agent as a small robot with its task;
+  in the terminal a click on one opens its transcript (the desktop app has no view to open it in). Right under the words a bold bar in
+  the agent's colour: a segment per step it reports, or the time it has
+  run against its estimate. Then its model and effort (↑ or ↓ when
+  stronger or weaker than the session's). For the two agents with the
+  newest output, a small box says in plain words what it is doing now
+  ("Updating the band row tests", from its own task list), then its
+  newest main task: the files it is changing ("Changing readings.mjs and
+  pane.mjs") or its last test, check, build or lint run ("455 tests
+  passed", "2 checks failed"). Reads, searches and its own narration are
+  left out. A finished agent stays a minute with ✓ done and its report's
+  first clause ("Done: …"). Long words, paths and links wrap inside the
+  pane.
+- **Background tasks**: each running agent's own task list, folded to
+  one row ("▸ update tests · 8 tasks, 3 done"); press it to open the
+  list (✓ done, ▸ under way, ○ to do) and again to fold it. Then shells,
+  monitors and workflows running in the background, how long each has
+  run, and for a minute after one ends, how it ended.
+- **Models this session**: the share each model took. Hidden unless you
+  turn it on: `/pacing models on` (`/pacing models off` hides it again).
+
+**Refresh** shows only while a figure is stale: no reading yet, readings
+failing, the last reading 15 minutes old, or Fable's carried-over figure
+an hour old. Otherwise the pane follows every request, every compaction
+and your other sessions' readings by itself.
 
 The colours say how far over a budget line you are. From the line the
 weekly bar, the dial, the figures and the words blend from their normal
@@ -660,6 +688,7 @@ so, as in `Pacing: no reading to show (the last reading is 45 min old).
 | `/pacing next on`, `/pacing next off` | lets the skill set, or stop setting, the default model of new sessions |
 | `/pacing switch on`, `/pacing switch off` | turns the Switch row on (the default) or off |
 | `/pacing reload on`, `/pacing reload off` | turns the new-version row on (the default) or off; off, one toast per version says the same. The plugin runs nothing itself either way |
+| `/pacing models on`, `/pacing models off` | shows or hides the pane's Models this session (hidden by default) |
 | `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default) or off: when one starts, when one ends, and every 5 minutes while any runs; the status line and the row above the prompt still show them |
 | `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |
 | `/pacing autocompact 750k`, `/pacing autocompact auto`, `/pacing autocompact off` | where Claude Code compacts a session by itself: pacing sets its `/autocompact` at each session start and when the model changes, so the session compacts at this figure (Claude Code compacts a buffer of about 33k short of the window it is given, so pacing gives it that much more; 750k by default; 100k to 1M, as 750000, 750k or 0.75M). auto: Claude Code's own default (the pane then shows one dim line saying so, with no − or +). off: pacing leaves `/autocompact` alone, and the pane shows one dim line saying so |

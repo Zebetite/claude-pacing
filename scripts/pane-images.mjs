@@ -112,9 +112,9 @@ const SHOTS = [
         // (the two with the newest output show its box: the implementer and the
         // researcher that just finished; the reviewer's is older)
         { id: 'a1', text: 'reviewer: the release notes, step 1 of 3 · 6m', words: 'reviewer: the release notes, reading', prog: '1/3', time: '6m', model: 'claude-fable-5-2', effort: 'high', on: 'Fable 5.2 high', bar: { done: 1, total: 3 },
-          out: ['Checks: 12 pass'], outAt: 10 },
+          out: ['12 checks passed'], outAt: 10 },
         { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { done: 2, total: 4 },
-          out: ['Tests: 448 pass', 'Changing readings.mjs and pane.mjs'], outAt: 30 },
+          out: ['Updating the band row tests', '448 tests passed'], outAt: 30 },
         { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },
         { id: 'a4', done: true, text: 'researcher: the hooks API ✓ done · 3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null,
@@ -122,6 +122,14 @@ const SHOTS = [
       ]),
       // a shell in the background, as the pane's last section lists it
       tasks: [{ kind: 'shell', what: 'Run the dev server', state: 'running', time: '12m' }],
+      // the implementer's own task list, opened, and the reviewer's, folded (0.9.66)
+      todos: [
+        { id: 'a2', title: 'implementer: the band row', open: true, items: [
+          { text: 'Read the band row code', status: 'completed' }, { text: 'Update the band row tests', status: 'in_progress' },
+          { text: 'Run the suite', status: 'pending' }, { text: 'Report what changed', status: 'pending' }] },
+        { id: 'a1', title: 'reviewer: the release notes', open: false, items: [
+          { text: 'Read the notes', status: 'completed' }, { text: 'Check the links', status: 'pending' }, { text: 'Report', status: 'pending' }] },
+      ],
     },
   },
   {

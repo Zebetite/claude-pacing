@@ -11,10 +11,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { sandbox, scripts, RESET, levelOf as printedLevel, lineOf as printedLine } from './helpers.mjs';
+import { sandbox, scripts, RESET, FABLE_TOP, levelOf as printedLevel, lineOf as printedLine } from './helpers.mjs';
 import { MODELS, modelOf, meterLabel, defaults, setting } from '../pacing/skills/pacing/scripts/models.mjs';
 import { DAY, HOUR, r1, inForce, lineOf, paced, levelOf, below, trendOf, floorOf, sameWeek, pace, carriedPremium, premiumSince, fiveTrendOf,
-  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText } from '../pacing/skills/pacing/scripts/line.mjs';
+  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, PREM_FREE, UNUSED_MIN } from '../pacing/skills/pacing/scripts/line.mjs';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, (what || '') + ' ' + a + ' is not ' + b);
 // a week's allowance is 7.5 units by default: six days at 1 and the last 24 h
@@ -26,7 +26,8 @@ describe('the settings in force', () => {
   test('no config: the defaults, the one place they are', () => {
     for (const cfg of [null, undefined, {}]) {
       const s = inForce(cfg);
-      assert.deepEqual(names(s.tiers), ['fable high', 'opus medium', 'sonnet medium']);
+      // Opus 5.5 high on top since 0.9.66; Fable 5.2 above the ladder, by its meter
+      assert.deepEqual(names(s.tiers), ['opus high', 'opus medium', 'sonnet medium']);
       assert.deepEqual(s.fallbackTier, { model: 'opus', label: 'Opus 5.5', effort: 'high' });
       assert.deepEqual([s.readerCfg, s.verifierCfg], [{ model: 'haiku', effort: 'medium' }, { model: 'haiku', effort: 'medium' }]);
       assert.deepEqual([s.lastDayWeight, s.setNextModel, s.premium, s.premLabel], [1.5, true, 'fable', 'Fable 5.2']);
@@ -179,6 +180,8 @@ const reset = new Date(RESET), now = new Date('2026-11-15T12:00:00.000Z');
 const L = lineOf({ reset, now, lastDayWeight: 1.5 }).budget;
 const at = h => new Date(now.getTime() + h * HOUR).toISOString();
 const run = (used, more = {}, cfg = null) => pace({ settings: inForce(cfg), entries: [], used, prem: null, premAt: now.getTime(), reset, now, ...more });
+// the same on the ladder before 0.9.66, Fable 5.2 high on tier 1 (helpers.mjs FABLE_TOP)
+const onTop = (used, more = {}, cfg = {}) => run(used, more, { ...FABLE_TOP, ...cfg });
 // a logged reading of this week, h hours from now
 const entry = (h, more = {}) => ({ t: at(h), all: 10, premium: null, premiumModel: 'fable', line: r1(L), level: 'ahead', reset: RESET, ...more });
 
@@ -249,9 +252,10 @@ describe('the routing', () => {
     assert.deepEqual([p.level, p.trend.bumped, p.routeLevel], ['throttle', true, 'on pace']);
     assert.equal(run(L + 3).routeLevel, 'on pace');
     assert.equal(run(L + 6).routeLevel, 'throttle');
-    assert.deepEqual(names(run(L).ladder), ['fable high', 'opus medium', 'sonnet medium']);
+    assert.deepEqual(names(run(L).ladder), ['opus high', 'opus medium', 'sonnet medium']);
     // a session runs on tier 1, and on tier 2 only from SESSION_DOWN (20) points over the weekly line, or at stop
-    assert.deepEqual([run(L - 10).sessionTier.model, run(L + 10).sessionTier.model, run(L + 19).sessionTier.model, run(L + 20).sessionTier.model, run(96).sessionTier.model], ['fable', 'fable', 'fable', 'opus', 'opus']);
+    assert.deepEqual(names([run(L - 10), run(L + 10), run(L + 19), run(L + 20), run(96)].map(p => p.sessionTier)), ['opus high', 'opus high', 'opus high', 'opus medium', 'opus medium']);
+    assert.deepEqual([onTop(L - 10).sessionTier.model, onTop(L + 19).sessionTier.model, onTop(L + 20).sessionTier.model], ['fable', 'fable', 'opus']);
     // a ladder of two: the routes are clamped to it
     const two = run(96, {}, { tiers: [{ model: 'opus', effort: 'high' }, { model: 'haiku', effort: 'low' }] });
     assert.equal(two.pick('L').model, 'haiku');
@@ -270,14 +274,20 @@ describe('the routing', () => {
     assert.deepEqual([out.readerTier, out.verifierTier.model], [null, 'haiku']);
   });
   test('the tier numbers the hooks module counts by, and their names', () => {
-    const s = inForce(null);
-    const plain = tierMaps({ ...s, ladder: run(L).ladder });
+    // the default ladder: Opus holds two places, the session's turns count at
+    // the first, its subagents' at the first below tier 1
+    const d = tierMaps({ ...inForce(null), ladder: run(L).ladder });
+    assert.deepEqual(d.tierOf, { 'claude-opus-5-5': 1, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4 });
+    assert.deepEqual(d.agentTierOf, { 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4 });
+    assert.deepEqual(d.tierNames, { 1: 'Opus 5.5 high', 2: 'Opus 5.5 medium', 3: 'Sonnet 5.5 medium', 4: 'Haiku 5.5 medium' });
+    // Fable 5.2 on tier 1
+    const s = inForce(FABLE_TOP);
+    const plain = tierMaps({ ...s, ladder: onTop(L).ladder });
     assert.deepEqual(plain.tierOf, { 'claude-fable-5-2': 1, 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-haiku-5-5': 4 });
     assert.deepEqual(plain.agentTierOf, { 'claude-opus-5-5': 2, 'claude-sonnet-5-5': 3, 'claude-fable-5-2': 1, 'claude-haiku-5-5': 4 });
     assert.deepEqual(plain.tierNames, { 1: 'Fable 5.2 high', 2: 'Opus 5.5 medium', 3: 'Sonnet 5.5 medium', 4: 'Haiku 5.5 medium' });
-    // the per-model meter out: Opus holds two places, the session's turns
-    // count at the first, its subagents' at the first below tier 1
-    const out = tierMaps({ ...s, ladder: run(L, { prem: 100 }).ladder });
+    // the per-model meter out: Opus holds two places, as on the default ladder
+    const out = tierMaps({ ...s, ladder: onTop(L, { prem: 100 }).ladder });
     assert.deepEqual([out.tierOf['claude-opus-5-5'], out.agentTierOf['claude-opus-5-5'], out.tierOf['claude-fable-5-2'], out.tierOf['claude-haiku-5-5']], [1, 2, 1, 4]);
     assert.deepEqual(out.tierNames, { 1: 'Opus 5.5 high', 2: 'Opus 5.5 medium', 3: 'Sonnet 5.5 medium', 4: 'Haiku 5.5 medium' });
     // a verifier on a model of its own comes after the reader's
@@ -288,59 +298,59 @@ describe('the routing', () => {
 
 describe('the per-model meter and its hold', () => {
   test('worse than the weekly meter while its model is tier 1: it sets the level', () => {
-    const p = run(L - 10, { prem: L + 2 });
+    const p = onTop(L - 10, { prem: L + 2 });
     assert.deepEqual([p.level, p.levelBy, p.levelBefore, p.premLevel, p.premHeld, p.premTop], ['over', 'premium', 'ahead', 'over', false, true]);
     near(p.premDelta, 2);
     // better than it: the weekly meter decides
-    assert.deepEqual([run(L + 2, { prem: L - 10 }).level, run(L + 2, { prem: L - 10 }).levelBy], ['over', 'all']);
+    assert.deepEqual([onTop(L + 2, { prem: L - 10 }).level, onTop(L + 2, { prem: L - 10 }).levelBy], ['over', 'all']);
     // tier 1 on another model: shown only
-    const other = run(L - 10, { prem: L + 8 }, { tiers: [{ model: 'opus', effort: 'high' }, { model: 'sonnet', effort: 'medium' }] });
+    const other = onTop(L - 10, { prem: L + 8 }, { tiers: [{ model: 'opus', effort: 'high' }, { model: 'sonnet', effort: 'medium' }] });
     assert.deepEqual([other.level, other.levelBy, other.premLevel, other.premHeld, other.premTop], ['ahead', 'all', 'throttle', false, false]);
     // a plan without the meter
-    assert.equal(run(L - 10, { prem: null }).premLevel, null);
+    assert.equal(onTop(L - 10, { prem: null }).premLevel, null);
   });
   test('at 100 % it is out: the fallback takes tier 1, or the rest moves up, or no model is left', () => {
-    const p = run(L - 10, { prem: 100 });
+    const p = onTop(L - 10, { prem: 100 });
     assert.deepEqual([p.premOut, p.premLevel, p.premAway, p.level], [true, null, true, 'ahead']);
     assert.deepEqual(names(p.ladder), ['opus high', 'opus medium', 'sonnet medium']);
-    assert.deepEqual(names(run(L - 10, { prem: 100 }, { fallback: null }).ladder), ['opus medium', 'sonnet medium']);
+    assert.deepEqual(names(onTop(L - 10, { prem: 100 }, { fallback: null }).ladder), ['opus medium', 'sonnet medium']);
     // a fallback that is a tier already is not added twice
-    assert.deepEqual(names(run(L - 10, { prem: 100 }, { fallback: { model: 'opus', effort: 'medium' } }).ladder), ['opus medium', 'sonnet medium']);
-    const none = run(L - 10, { prem: 100 }, { tiers: [{ model: 'fable', effort: 'high' }, { model: 'fable', effort: 'low' }], fallback: null });
+    assert.deepEqual(names(onTop(L - 10, { prem: 100 }, { fallback: { model: 'opus', effort: 'medium' } }).ladder), ['opus medium', 'sonnet medium']);
+    const none = onTop(L - 10, { prem: 100 }, { tiers: [{ model: 'fable', effort: 'high' }, { model: 'fable', effort: 'low' }], fallback: null });
     assert.deepEqual([none.ladder, none.sessionTier], [[], null]);
   });
   test('at its throttle the model is held: the session moves to the fallback, the level stays the week\'s', () => {
-    const p = run(L - 10, { prem: L + 6 });
+    const p = onTop(L - 10, { prem: L + 6 });
     assert.deepEqual([p.premLevel, p.premHeld, p.premKept, p.premHeldLine, p.level, p.levelBy], ['throttle', true, false, r1(L), 'ahead', 'all']);
     assert.deepEqual(names(p.ladder), ['opus high', 'opus medium', 'sonnet medium']);
     assert.equal(p.sessionTier.model, 'opus');
     // with no other model to take tier 1, its throttle routes like any other
-    const alone = run(L - 10, { prem: L + 6 }, { tiers: [{ model: 'fable', effort: 'high' }, { model: 'fable', effort: 'low' }], fallback: null });
+    const alone = onTop(L - 10, { prem: L + 6 }, { tiers: [{ model: 'fable', effort: 'high' }, { model: 'fable', effort: 'low' }], fallback: null });
     assert.deepEqual([alone.premHeld, alone.level, alone.levelBy], [false, 'throttle', 'premium']);
     // never at stop
-    assert.deepEqual([run(96, { prem: 99 }).premHeld, run(96, { prem: 99 }).level], [false, 'stop']);
+    assert.deepEqual([onTop(96, { prem: 99 }).premHeld, onTop(96, { prem: 99 }).level], [false, 'stop']);
   });
   test('a hold stays for the rest of the day, by the line of the day it began', () => {
     const held = (line, more = {}) => [entry(-1, { premium: L + 6, premiumHeld: true, premiumHeldLine: line, ...more })];
     // the same day: held however far under the line the figure is now
-    const same = run(L - 10, { prem: L - 20, entries: held(r1(L)) });
+    const same = onTop(L - 10, { prem: L - 20, entries: held(r1(L)) });
     assert.deepEqual([same.premHeld, same.premKept, same.premHeldLine, same.premLevel], [true, true, r1(L), 'ahead']);
     // a day on: held while less than 5 points under, and the hold keeps its day
-    const next = run(L - 10, { prem: L - 3, entries: held(r1(L) - 13.3) });
+    const next = onTop(L - 10, { prem: L - 3, entries: held(r1(L) - 13.3) });
     assert.deepEqual([next.premHeld, next.premKept, next.premHeldLine], [true, true, r1(L) - 13.3]);
     // 5 points under or more: let back
-    const back = run(L - 10, { prem: L - 6, entries: held(r1(L) - 13.3) });
+    const back = onTop(L - 10, { prem: L - 6, entries: held(r1(L) - 13.3) });
     assert.deepEqual([back.premHeld, back.premKept, back.premHeldLine, names(back.ladder)[0]], [false, false, null, 'fable high']);
     // at its throttle again it is a hold of today
-    const again = run(L - 10, { prem: L + 6, entries: held(r1(L) - 13.3) });
+    const again = onTop(L - 10, { prem: L + 6, entries: held(r1(L) - 13.3) });
     assert.deepEqual([again.premHeld, again.premKept, again.premHeldLine], [true, false, r1(L)]);
     // an older entry carries no day of the hold: its own line stands in
-    const old = run(L - 10, { prem: L - 20, entries: held(undefined) });
+    const old = onTop(L - 10, { prem: L - 20, entries: held(undefined) });
     assert.deepEqual([old.premHeld, old.premHeldLine], [true, r1(L)]);
     // only the last reading counts, of this week, held on this model
-    assert.equal(run(L - 10, { prem: L - 20, entries: [...held(r1(L)), entry(-0.5)] }).premHeld, false);
-    assert.equal(run(L - 10, { prem: L - 20, entries: held(r1(L), { reset: '2026-11-26T12:00:00.000Z' }) }).premHeld, false);
-    assert.equal(run(L - 10, { prem: L - 20, entries: held(r1(L), { premiumModel: 'opus' }) }).premHeld, false);
+    assert.equal(onTop(L - 10, { prem: L - 20, entries: [...held(r1(L)), entry(-0.5)] }).premHeld, false);
+    assert.equal(onTop(L - 10, { prem: L - 20, entries: held(r1(L), { reset: '2026-11-26T12:00:00.000Z' }) }).premHeld, false);
+    assert.equal(onTop(L - 10, { prem: L - 20, entries: held(r1(L), { premiumModel: 'opus' }) }).premHeld, false);
   });
   // The day of a hold is told by its line, and the line is one figure from a
   // local midnight to the next: on the 23 h Sunday of March and the 25 h
@@ -350,11 +360,11 @@ describe('the per-model meter and its hold', () => {
     const march = '2026-04-02T12:00:00.000Z', m = held('2026-03-28T23:30:00.000Z', 45.6, march);
     const [late, mon, monNear] = inZone('Europe/Stockholm', [
       // held Sunday 00:30, before the clocks change; 23:30 the same day, far under its line
-      { reset: march, now: '2026-03-29T21:30:00.000Z', used: 5, prem: 38, entries: m },
+      { cfg: FABLE_TOP, reset: march, now: '2026-03-29T21:30:00.000Z', used: 5, prem: 38, entries: m },
       // Monday 00:10: the day is over, 21 points under lets it back
-      { reset: march, now: '2026-03-29T22:10:00.000Z', used: 5, prem: 38, entries: m },
+      { cfg: FABLE_TOP, reset: march, now: '2026-03-29T22:10:00.000Z', used: 5, prem: 38, entries: m },
       // 3 points under is not yet enough
-      { reset: march, now: '2026-03-29T22:10:00.000Z', used: 5, prem: 56, entries: m },
+      { cfg: FABLE_TOP, reset: march, now: '2026-03-29T22:10:00.000Z', used: 5, prem: 56, entries: m },
     ]);
     assert.deepEqual([late.premHeld, late.premKept, late.premHeldLine, late.top], [true, true, 45.6, 'opus']);
     assert.deepEqual([mon.premHeld, mon.top], [false, 'fable']);
@@ -362,8 +372,8 @@ describe('the per-model meter and its hold', () => {
     const october = '2026-10-29T12:00:00.000Z', o = held('2026-10-24T22:30:00.000Z', 46.1, october);
     const [day, after25] = inZone('Europe/Stockholm', [
       // 24 h after the hold began it is still Sunday, 23:30
-      { reset: october, now: '2026-10-25T22:30:00.000Z', used: 5, prem: 38, entries: o },
-      { reset: october, now: '2026-10-25T23:10:00.000Z', used: 5, prem: 38, entries: o },
+      { cfg: FABLE_TOP, reset: october, now: '2026-10-25T22:30:00.000Z', used: 5, prem: 38, entries: o },
+      { cfg: FABLE_TOP, reset: october, now: '2026-10-25T23:10:00.000Z', used: 5, prem: 38, entries: o },
     ]);
     assert.deepEqual([day.premHeld, day.premKept], [true, true]);
     assert.equal(after25.premHeld, false);
@@ -371,7 +381,7 @@ describe('the per-model meter and its hold', () => {
   test('the same day far from UTC: Saturday in Pacific/Auckland is two days in UTC', () => {
     // held Saturday 01:00 there (line 26.1 %); 23:30 the same day is past UTC's midnight
     const e = [{ t: '2026-11-13T12:00:00.000Z', all: 5, premium: 33, premiumModel: 'fable', premiumHeld: true, premiumHeldLine: 26.1, line: 26.1, level: 'ahead', reset: RESET }];
-    const calls = [{ reset: RESET, now: '2026-11-14T10:30:00.000Z', used: 5, prem: 15, entries: e }, { reset: RESET, now: '2026-11-14T11:10:00.000Z', used: 5, prem: 15, entries: e }];
+    const calls = [{ cfg: FABLE_TOP, reset: RESET, now: '2026-11-14T10:30:00.000Z', used: 5, prem: 15, entries: e }, { cfg: FABLE_TOP, reset: RESET, now: '2026-11-14T11:10:00.000Z', used: 5, prem: 15, entries: e }];
     const [same, sunday] = inZone('Pacific/Auckland', calls);
     assert.deepEqual([same.premHeld, same.premKept, same.premHeldLine], [true, true, 26.1]);
     assert.equal(sunday.premHeld, false);
@@ -383,7 +393,7 @@ describe('the per-model meter and its hold', () => {
     // day's 100 %, and the log holds both as 100.0
     const R = '2026-11-19T00:02:00.000Z';
     const e = [{ t: '2026-11-18T23:00:00.000Z', all: 50, premium: 97, premiumModel: 'fable', premiumHeld: true, premiumHeldLine: 100, line: 100, level: 'ahead', reset: R }];
-    const [wed, last] = inZone('UTC', [{ reset: R, now: '2026-11-18T23:30:00.000Z', used: 50, prem: 90, entries: e }, { reset: R, now: '2026-11-19T00:01:00.000Z', used: 50, prem: 90, entries: e }]);
+    const [wed, last] = inZone('UTC', [{ cfg: FABLE_TOP, reset: R, now: '2026-11-18T23:30:00.000Z', used: 50, prem: 90, entries: e }, { cfg: FABLE_TOP, reset: R, now: '2026-11-19T00:01:00.000Z', used: 50, prem: 90, entries: e }]);
     assert.equal(wed.premHeld, true, 'Wednesday, the day of the hold');
     assert.equal(last.premHeld, false, 'Thursday\'s two minutes: 10 points under lets it back');
   });
@@ -404,6 +414,57 @@ describe('the per-model meter and its hold', () => {
     assert.deepEqual(premiumSince({ weekLog, premium: 'fable', premFrom: null, prem: 32, used: 17 }), { allMoved: null, ratio: 3, estimate: null });
     assert.equal(premiumSince({ weekLog: weekLog.slice(1), premium: 'fable', premFrom: { premium: 32, at: at(-10) }, prem: 32, used: 17 }).estimate, null);
     assert.equal(premiumSince({ weekLog, premium: 'fable', premFrom: { premium: 32, at: at(-10) }, prem: 32, used: 60 }).estimate, 100);
+  });
+});
+
+describe('the per-model meter\'s model above the ladder (the default since 0.9.66)', () => {
+  test('its meter sets no level and holds nothing; out, it goes up to no subagent', () => {
+    const p = run(L - 10, { prem: L + 6 });
+    assert.deepEqual([p.premOff, p.premTop, p.premLevel, p.premHeld, p.premAway, p.level, p.levelBy], [true, false, 'throttle', false, false, 'ahead', 'all']);
+    assert.deepEqual(names(p.ladder), ['opus high', 'opus medium', 'sonnet medium']);
+    // above the ladder at tier 1's effort while not out
+    assert.deepEqual(run(L - 10, { prem: L - 3 }).premUp, { model: 'fable', label: 'Fable 5.2', effort: 'high' });
+    assert.deepEqual(run(L - 10, { prem: L - 3 }, { tiers: [{ model: 'opus', effort: 'xhigh' }, { model: 'sonnet', effort: 'low' }] }).premUp.effort, 'xhigh');
+    const out = run(L - 10, { prem: 100 });
+    assert.deepEqual([out.premOut, out.premUp, out.premRoom, names(out.ladder)[0]], [true, null, null, 'opus high']);
+    // on the ladder, or no per-model meter: none
+    assert.deepEqual([onTop(L - 10, { prem: L - 30 }).premOff, onTop(L - 10, { prem: L - 30 }).premUp, onTop(L - 10, { prem: L - 30 }).premRoom], [false, null, null]);
+    assert.deepEqual([run(L - 10, {}, { premium: null }).premOff, run(L - 10, {}, { premium: null }).premUp], [false, null]);
+  });
+  test('how freely it goes to subagents: by the room in its meter, while the week is ahead or on pace', () => {
+    const room = (used, prem, more = {}) => run(used, { prem, ...more }).premRoom;
+    // PREM_FREE points or more under its line: free; ahead: judgment; on pace: hard
+    assert.equal(PREM_FREE, 20);
+    assert.deepEqual([room(L - 10, L - 20), room(L - 10, L - 25), room(L - 10, L - 19.9), room(L - 10, L - 5.1), room(L - 10, L - 5), room(L - 10, L)],
+      ['free', 'free', 'judgment', 'judgment', 'hard', 'hard']);
+    // over or at throttle: none
+    assert.deepEqual([room(L - 10, L + 0.1), room(L - 10, L + 6)], [null, null]);
+    // no figure: the hardest task alone
+    assert.equal(room(L - 10, null), 'hard');
+    // the week on pace takes the same; over, throttle or stop: none, whatever its meter
+    assert.deepEqual([room(L - 3, L - 25), room(L - 3, L - 10), room(L - 3, L)], ['free', 'judgment', 'hard']);
+    assert.deepEqual([room(L + 3, L - 30), room(L + 10, L - 30), room(96, 10)], [null, null, null]);
+  });
+  test('its trend leaving UNUSED_MIN points unused at the reset makes it free, a short one does not', () => {
+    // Sunday, 4 days to go: a point a day on both meters ends far under 100 %
+    const slow = [entry(-24, { all: L - 11, premium: L - 11 })];
+    const p = run(L - 10, { prem: L - 10, entries: slow });
+    assert.ok(100 - p.premTrend.projected >= UNUSED_MIN);
+    assert.deepEqual([p.premLevel, p.premRoom], ['ahead', 'free']);
+    assert.equal(run(L - 10, { prem: L - 3, entries: slow }).premRoom, 'free');
+    // a sample under 20 h: by the figure alone
+    assert.equal(run(L - 10, { prem: L - 10, entries: [entry(-5, { all: L - 11, premium: L - 11 })] }).premRoom, 'judgment');
+    // a carried figure is no reading of its meter: no trend
+    assert.equal(run(L - 10, { prem: L - 10, entries: [entry(-24, { all: L - 11, premium: L - 11, premiumAt: at(-30) })] }).premRoom, 'judgment');
+  });
+  test('premRoomOf: each grade from its inputs', () => {
+    const up = { model: 'fable', label: 'Fable 5.2', effort: 'high' };
+    const g = more => premRoomOf({ premUp: up, premLevel: 'ahead', premDelta: -10, premTrend: null, level: 'ahead', ...more });
+    assert.deepEqual([g({}), g({ premDelta: -20 }), g({ premLevel: 'on pace', premDelta: -3 }), g({ premLevel: 'over', premDelta: 2 }), g({ premLevel: 'throttle', premDelta: -30 })],
+      ['judgment', 'free', 'hard', null, null]);
+    assert.deepEqual([g({ premLevel: null, premDelta: null }), g({ premUp: null }), g({ level: 'over' }), g({ level: 'throttle' }), g({ level: 'stop' })], ['hard', null, null, null, null]);
+    assert.deepEqual([g({ premLevel: 'on pace', premDelta: -3, premTrend: { short: false, projected: 90 } }), g({ premTrend: { short: false, projected: 90.1 } }), g({ premTrend: { short: true, projected: 50 } })],
+      ['free', 'judgment', 'judgment']);
   });
 });
 
@@ -527,6 +588,7 @@ describe('budget.mjs where the clocks change', () => {
   });
   test('Europe/Stockholm: a hold begun before the clocks change stays to that day\'s midnight, then is let back', () => {
     const s = sandbox();
+    s.writeConfig(FABLE_TOP);
     try {
       const at = (now, prem) => s.budget(['--all', '10', '--premium', String(prem), '--reset', R, '--now', now, '--session', 'claude-opus-5-5'], zone).out;
       assert.match(at('2026-03-28T23:30:00.000Z', 52), /Fable 5.2 held$/m);

@@ -81,7 +81,7 @@ describe('many processes at once', () => {
       assert.equal(JSON.parse(s.read('state.json')).t, '2026-11-13T12:19:00.000Z');
       // the user's settings file keeps its other keys, and parses
       const settings = JSON.parse(s.read('../settings.json'));
-      assert.deepEqual([settings.theme, settings.permissions.allow[0], settings.model], ['dark', 'Bash(ls)', 'fable']);
+      assert.deepEqual([settings.theme, settings.permissions.allow[0], settings.model], ['dark', 'Bash(ls)', 'opus']);
     } finally { s.cleanup(); }
   });
   test('two sessions filing the same handover away, and two asking for a new one in the same minute', async () => {

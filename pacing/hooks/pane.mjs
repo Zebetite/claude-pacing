@@ -691,6 +691,8 @@ export const DIAL_SIZE = 124;
 //     (value)). While `own` (Claude Code's own auto-compact, set by
 //     /autocompact auto) or `off` (pacing leaves it alone) `text` alone,
 //     one dim line, on every surface
+//   todos [{ id, title, items: [{ text, status }], open }]: each running
+//     agent's own task list, first in Background tasks, folded unless open
 //   tasks [{ kind, what, state, time }]: the background tasks, the last
 //     section; state 'running', 'done', 'failed' or 'stopped'
 //   running items may also carry tag (the model, ↑ or ↓ against the
@@ -698,10 +700,12 @@ export const DIAL_SIZE = 124;
 //     (its latest output, or a finished run's report, a few lines: drawn
 //     in a small dim box under the row) and done (a run that ended)
 //   empty (text, when there is no reading)
-// `o`: surface, placement, onRefresh, onAgent(id), onCompact, onAutoCompact(v), dial (a key of
+// `o`: surface, placement, onRefresh, onAgent(id), onCompact, onAutoCompact(v), onTodo(id), dial (a key of
 // DIALS), now (ms: where the animations stand, see phased; absent in a still
 // picture).
 export const TASK_MARKS = { done: '✓ done', failed: '✗ failed', stopped: '■ stopped' };
+// an agent's own task's mark in Background tasks: done, under way, to do
+export const TODO_MARKS = { completed: '✓', in_progress: '▸', pending: '○' };
 export const paneView = (t, m, o = {}) => {
   const { Box, Text, Button } = t;
   // the terminal's table may carry an Svg that draws nothing: go by the surface
@@ -793,6 +797,57 @@ export const paneView = (t, m, o = {}) => {
     ]))], { rowGap: 1 }));
   }
 
+  // the context: how full it is, one figure and one bar; and from a size
+  // worth cutting (m.compact) a button that compacts it. A second press
+  // while one runs does nothing (o.onCompact sees to that); the terminal
+  // gets the words, since /compact is typed there.
+  // The pane's buttons (Compact, − and +, Refresh): the surface's own
+  // button with its label, on every surface. The user asked for smaller
+  // ones (0.9.50), and three tries did not give one: a caption Text in it
+  // (0.9.49) and a footnote Text (0.9.50) changed nothing, since a desktop
+  // draws its button at one size whatever it holds, and a `plain` one in a
+  // Box that drew an outline (0.9.51) came out larger, the plain button as
+  // large as the app's own in a pane and the outline's padding round it.
+  // Shown nine ways to draw them side by side in the app, the user chose
+  // the app's own (0.9.53). Nothing a plugin passes makes it smaller.
+  // Its label is dim at rest and full under the pointer or the focus: less
+  // to see where it is not in use (the user's word, 0.9.63).
+  const small = (key, words, onPress) => Button({ key, label: words, variant: 'secondary', dimColor: true, onPress });
+  // a line of room above it (the user's word, 0.9.50)
+  const compact = !m.compact ? null
+    : o.surface === 'terminal' ? cap(m.compact === 'running' ? 'Compacting…' : '/compact cuts it.')
+    : row([small('pacing-pane-compact', m.compact === 'running' ? 'Compacting…' : 'Compact', o.onCompact || (() => {}))], { marginTop: 1 });
+  // The auto-compact window pacing sets: its words with − and + (a step
+  // each) at the row's right end, small (`small`). Claude Code's own auto-compact
+  // ('auto') or left alone ('off'): one dim line, no buttons (the switch
+  // for Claude Code's own is gone, the user's word, 0.9.49).
+  const ac = m.autoCompact;
+  const setTo = v => () => (o.onAutoCompact ? o.onAutoCompact(v) : undefined);
+  const step = (key, sign, v) => (v == null ? null : small(key, sign, setTo(v)));
+  const autoCompact = !ac ? null
+    : ac.off || ac.own ? cap(ac.text)
+    : row([
+      Text({ size: 'caption', children: ac.text }),
+      row([step('pacing-pane-autocompact-less', '−', ac.less), step('pacing-pane-autocompact-more', '+', ac.more)], { columnGap: 1 }),
+    ], { justifyContent: 'space-between', alignItems: 'center', columnGap: 1, marginTop: 1 });
+  if (m.context) {
+    const c = m.context;
+    // its own green up to CONTEXT_WARM tokens, then blending to red at the
+    // bar's end: the drawn bar cell by cell, the figure and a text bar by
+    // where the figure stands
+    const warm = contextWarmAt(c.max);
+    const tone = c.pct != null ? contextTone(c.pct, warm) : ACCENTS.context;
+    const alt = c.pct != null ? 'Context ' + Math.round(c.pct) + '% full' : '';
+    sections.push(panel('context', [head('Context', ACCENTS.context),
+      between(Text({ weight: 'medium', children: c.used + (c.of ? ' of ' + c.of : '') }), c.pct != null ? Text({ tabular: true, mono: true, weight: 'semibold', color: tone, children: Math.round(c.pct) + '%' }) : null),
+      c.pct == null ? null
+        : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: ACCENTS.context }], null, 480, 34, false, warm), alt })
+        : bar([{ pct: c.pct, color: tone }], null, alt),
+      compact,
+      autoCompact,
+    ]));
+  } else if (m.contextNote) sections.push(panel('context', [head('Context', ACCENTS.context), cap(m.contextNote), compact, autoCompact]));
+
   if (m.running && m.running.length) {
     // an agent's words: a Button where a press can open its transcript (a
     // Button holds text alone, so the robot stays beside it), else text.
@@ -854,56 +909,33 @@ export const paneView = (t, m, o = {}) => {
     })], { rowGap: 1, minWidth: 0 }));
   }
 
-  // the context: how full it is, one figure and one bar; and from a size
-  // worth cutting (m.compact) a button that compacts it. A second press
-  // while one runs does nothing (o.onCompact sees to that); the terminal
-  // gets the words, since /compact is typed there.
-  // The pane's buttons (Compact, − and +, Refresh): the surface's own
-  // button with its label, on every surface. The user asked for smaller
-  // ones (0.9.50), and three tries did not give one: a caption Text in it
-  // (0.9.49) and a footnote Text (0.9.50) changed nothing, since a desktop
-  // draws its button at one size whatever it holds, and a `plain` one in a
-  // Box that drew an outline (0.9.51) came out larger, the plain button as
-  // large as the app's own in a pane and the outline's padding round it.
-  // Shown nine ways to draw them side by side in the app, the user chose
-  // the app's own (0.9.53). Nothing a plugin passes makes it smaller.
-  // Its label is dim at rest and full under the pointer or the focus: less
-  // to see where it is not in use (the user's word, 0.9.63).
-  const small = (key, words, onPress) => Button({ key, label: words, variant: 'secondary', dimColor: true, onPress });
-  // a line of room above it (the user's word, 0.9.50)
-  const compact = !m.compact ? null
-    : o.surface === 'terminal' ? cap(m.compact === 'running' ? 'Compacting…' : '/compact cuts it.')
-    : row([small('pacing-pane-compact', m.compact === 'running' ? 'Compacting…' : 'Compact', o.onCompact || (() => {}))], { marginTop: 1 });
-  // The auto-compact window pacing sets: its words with − and + (a step
-  // each) at the row's right end, small (`small`). Claude Code's own auto-compact
-  // ('auto') or left alone ('off'): one dim line, no buttons (the switch
-  // for Claude Code's own is gone, the user's word, 0.9.49).
-  const ac = m.autoCompact;
-  const setTo = v => () => (o.onAutoCompact ? o.onAutoCompact(v) : undefined);
-  const step = (key, sign, v) => (v == null ? null : small(key, sign, setTo(v)));
-  const autoCompact = !ac ? null
-    : ac.off || ac.own ? cap(ac.text)
-    : row([
-      Text({ size: 'caption', children: ac.text }),
-      row([step('pacing-pane-autocompact-less', '−', ac.less), step('pacing-pane-autocompact-more', '+', ac.more)], { columnGap: 1 }),
-    ], { justifyContent: 'space-between', alignItems: 'center', columnGap: 1, marginTop: 1 });
-  if (m.context) {
-    const c = m.context;
-    // its own green up to CONTEXT_WARM tokens, then blending to red at the
-    // bar's end: the drawn bar cell by cell, the figure and a text bar by
-    // where the figure stands
-    const warm = contextWarmAt(c.max);
-    const tone = c.pct != null ? contextTone(c.pct, warm) : ACCENTS.context;
-    const alt = c.pct != null ? 'Context ' + Math.round(c.pct) + '% full' : '';
-    sections.push(panel('context', [head('Context', ACCENTS.context),
-      between(Text({ weight: 'medium', children: c.used + (c.of ? ' of ' + c.of : '') }), c.pct != null ? Text({ tabular: true, mono: true, weight: 'semibold', color: tone, children: Math.round(c.pct) + '%' }) : null),
-      c.pct == null ? null
-        : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: ACCENTS.context }], null, 480, 34, false, warm), alt })
-        : bar([{ pct: c.pct, color: tone }], null, alt),
-      compact,
-      autoCompact,
-    ]));
-  } else if (m.contextNote) sections.push(panel('context', [head('Context', ACCENTS.context), cap(m.contextNote), compact, autoCompact]));
+  // the background tasks, under the agents (the user's word, 0.9.66: the
+  // context above the agents, the background tasks right under them): the
+  // kind, what it is, and how long it has run; one that ended, its minute, with how it ended. Its
+  // frame is the week's shape in its own accent.
+  // Above them each running agent's own task list (m.todos), as the app's
+  // Running panel shows it (the user's word, 0.9.66): one row that folds
+  // and opens it (o.onTodo), "▸ update tests · 8 tasks, 3 done", folded at
+  // first; open, each task under it with its mark.
+  const todoRows = (m.todos || []).flatMap(x => {
+    const done = x.items.filter(i => i.status === 'completed').length;
+    const label = (x.open ? '▾ ' : '▸ ') + x.title + ' · ' + x.items.length + (x.items.length === 1 ? ' task' : ' tasks') + ', ' + done + ' done';
+    const words = Text({ wrap: 'wrap', children: hasSvg ? breakable(label) : label });
+    const top = o.onTodo ? Button({ key: 'pacing-todo-' + x.id, plain: true, label, onPress: () => o.onTodo(x.id), children: words }) : words;
+    if (!x.open) return [top];
+    return [top, ...x.items.map(i => row([
+      Text({ mono: true, ...(i.status === 'completed' ? { color: 'success' } : i.status === 'in_progress' ? { color: ACCENTS.tasks } : { dimColor: true }), children: TODO_MARKS[i.status] || TODO_MARKS.pending }),
+      Text({ wrap: 'wrap', dimColor: i.status === 'completed', children: hasSvg ? breakable(i.text) : i.text }),
+    ], { columnGap: 1, paddingLeft: 2, flexShrink: 1, minWidth: 0 }))];
+  });
+  if ((m.tasks && m.tasks.length) || todoRows.length) {
+    sections.push(panel('tasks', [head('Background tasks', ACCENTS.tasks), ...todoRows, ...(m.tasks || []).map(x => {
+      const mark = TASK_MARKS[x.state];
+      return between(
+        row([Text({ mono: true, ...(mark ? { dimColor: true } : { color: ACCENTS.tasks }), children: x.kind }), Text({ wrap: 'wrap', dimColor: !!mark, children: hasSvg ? breakable(x.what || '') : x.what || '' })], { columnGap: 1, flexShrink: 1, minWidth: 0 }),
+        Text({ tabular: true, mono: true, ...(x.state === 'done' ? { color: 'success' } : x.state === 'failed' ? { color: 'error' } : { dimColor: true }), children: (mark ? mark + ' · ' : '') + x.time }));
+    })]));
+  }
 
   if (m.mix && m.mix.length) {
     const segs = m.mix.map((x, i) => ({ pct: x.share, color: PALETTE[i % PALETTE.length] }));
@@ -912,21 +944,10 @@ export const paneView = (t, m, o = {}) => {
       ...m.mix.map((x, i) => legend(segs[i].color, x.name, x.share + '%'))]));
   }
 
-  // the background tasks, the last section: the kind, what it is, and how
-  // long it has run; one that ended, its minute, with how it ended. Its
-  // frame is the week's shape in its own accent.
-  if (m.tasks && m.tasks.length) {
-    sections.push(panel('tasks', [head('Background tasks', ACCENTS.tasks), ...m.tasks.map(x => {
-      const mark = TASK_MARKS[x.state];
-      return between(
-        row([Text({ mono: true, ...(mark ? { dimColor: true } : { color: ACCENTS.tasks }), children: x.kind }), Text({ wrap: 'wrap', dimColor: !!mark, children: hasSvg ? breakable(x.what || '') : x.what || '' })], { columnGap: 1, flexShrink: 1, minWidth: 0 }),
-        Text({ tabular: true, mono: true, ...(x.state === 'done' ? { color: 'success' } : x.state === 'failed' ? { color: 'error' } : { dimColor: true }), children: (mark ? mark + ' · ' : '') + x.time }));
-    })]));
-  }
-
   if (m.notes && m.notes.length) sections.push(col(m.notes.map(n => cap(n)), { rowGap: 1 }));
 
-  // `onRefresh: null` draws no button (a second drawing of the pane in one tree)
+  // `onRefresh: null` draws no button: the figures are fresh (readings.mjs
+  // staleIn), or a second drawing of the pane in one tree
   if (o.onRefresh !== null) sections.push(row([small('pacing-pane-refresh', 'Refresh', o.onRefresh || (() => {}))]));
   // framed, where there are drawings: an edge above and one below
   if (hasSvg && o.frame !== false) { sections.unshift(t.Svg({ source: edgeSvg(false), alt: 'The upper edge of the pane' })); sections.push(t.Svg({ source: edgeSvg(true), alt: 'The lower edge of the pane' })); }
