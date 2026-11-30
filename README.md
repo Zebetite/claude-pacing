@@ -1,13 +1,34 @@
 # claude-pacing
 
-**Pacing** is a plugin for Claude Code. Claude plans have a weekly usage
-limit. Pacing lets you use better models and still make the week last:
-your best model does the hard work, and easier work goes to subagents on
-cheaper models. A day-by-day budget decides how much moves down. While you
-are under it, nearly everything stays on the best model; the further over
-it you go, the more goes to the cheaper ones, so the week doesn't run out
-before the reset. You choose how many tiers there are, and the model and
-effort of each.
+**Get more done with Claude Code: faster, on fewer tokens, and with a week
+that lasts.**
+
+**Pacing hands your tasks out to subagents, each in a set role, and picks
+the model and effort each task needs.** You ask Claude as usual. The
+session keeps the plan and the decisions, and brings the results back to
+you. You don't start agents, pick models or switch anything: it all runs
+by itself, so your tasks finish faster and on fewer tokens.
+
+- **The right role for each task.** A *reader* takes the bulky reading
+  (logs, searches, unfamiliar code), an *implementer* makes the change, a
+  *verifier* runs the tests and builds, a *researcher* looks things up.
+  Each keeps notes per project and is reused for the next task of its
+  kind, so a follow-up costs a fraction of a fresh start.
+- **The right model for each job.** Opus 5.5 high runs the session.
+  Fable 5.2 takes the hardest tasks as a subagent, more of them the more
+  room its own meter has. Routine work goes to Opus 5.5 medium, bulky
+  output to Sonnet 5.5, reading and plain test runs to Haiku 5.5.
+- **Faster.** Independent parts of a task run side by side, and bulky
+  output stays out of your session's context, so every turn stays quick.
+- **Fewer tokens.** Easy work runs on cheaper models, kept agents are
+  reused, and a large session is offered a compact at the right moment.
+- **A week that lasts.** A day-by-day budget watches the weekly allowance:
+  while there is room, the strong models do more; when the week runs
+  fast, more work moves down the tiers, so it doesn't run out before the
+  reset.
+
+Everything is on view in a status line and a pane beside the chat. The
+tiers, models and efforts are yours to change.
 
 <p>
 <img src="docs/images/pane-agents.png" width="260" alt="The pacing pane with sample figures: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, the 5-hour window at 46%, the context at 18%, five agents at work with their models and step bars (a Fable 5.2 high subagent among them), two with a box saying what they are doing or how they ended, and the background tasks with one agent's task list opened">

@@ -2167,3 +2167,11 @@ the engine's list may correct.
 ladder: no Models this session (`mix: []`), no Refresh (`onRefresh: null`),
 the session on Opus 5.5 high, Fable's bar without a note under its line.
 Both READMEs describe Fable 5.2 above the ladder as subagents.
+
+## The intros say what pacing does (0.9.68)
+
+Both READMEs open with what a new reader needs first: pacing hands tasks
+out to subagents in set roles and picks each task's model and effort,
+while the session keeps the plan. The plugin description in
+`plugin.json` and the marketplace entry says the same (474 characters;
+`tests/docs.test.mjs` holds it to 500 and the two copies equal).

@@ -1,12 +1,21 @@
 # pacing — a Claude Code plugin that paces the weekly allowance
 
-Claude plans have a weekly usage limit. Pacing lets you use better models
-and still make the week last: your best model does the hard work, and
-easier work goes to subagents on cheaper models. A day-by-day budget
-decides how much moves down. While you are under it, nearly everything
-stays on the best model; the further over it you go, the more goes to the
-cheaper ones, so the week doesn't run out before the reset. You choose how
-many tiers there are, and the model and effort of each.
+**Get more done with Claude Code: faster, on fewer tokens, and with a week
+that lasts.**
+
+**Pacing hands your tasks out to subagents, each in a set role (reader,
+implementer, verifier, researcher), and picks the model and effort each
+task needs.** You ask Claude as usual. The session keeps the plan and
+the decisions, and brings the results back to you. You don't start
+agents, pick models or switch anything: it all runs by itself, so your
+tasks finish faster and on fewer tokens.
+
+Fable 5.2 takes the hardest tasks while its meter has room, Opus 5.5
+runs the session and routine work, Sonnet and Haiku take bulky output,
+reading and test runs. Independent parts run side by side, bulky output
+stays out of your context, and kept agents are reused. A day-by-day
+budget moves more work to cheaper models only when the week runs fast,
+so it lasts until the reset. The tiers are yours to change.
 
 **Who it is for:** anyone who uses Claude Code on a Claude plan with
 weekly usage limits. It does most in the Claude desktop app, where it
