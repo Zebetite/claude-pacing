@@ -6,9 +6,11 @@ that lasts.**
 **Pacing hands your tasks out to subagents, each in a set role (reader,
 implementer, verifier, researcher), and picks the model and effort each
 task needs.** You ask Claude as usual. The session keeps the plan and
-the decisions, and brings the results back to you. You don't start
-agents, pick models or switch anything: it all runs by itself, so your
-tasks finish faster and on fewer tokens.
+the decisions, and brings the results back to you. While the subagents
+work, your session stays free: go on talking to it and start other
+tasks at the same time, without waiting for the first ones to finish.
+You don't start agents, pick models or switch anything: it all runs by
+itself, so your tasks finish faster and on fewer tokens.
 
 Fable 5.2 takes the hardest tasks while its meter has room, Opus 5.5
 runs the session and routine work, Sonnet and Haiku take bulky output,

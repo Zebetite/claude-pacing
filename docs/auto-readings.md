@@ -2182,3 +2182,9 @@ The titles, the opening lines, "Who it is for", the marketplace's own
 description and the GitHub About say "Claude" so that readers who do not
 write code are not put off. "Claude Code" stays where the exact product
 matters: installing, the Node.js PATH, hooks-module versions, the test kit.
+
+## The session stays free while subagents work (0.9.70)
+
+Both READMEs say what a new reader may not expect: while subagents work,
+the session takes new messages, so other tasks can start without waiting
+for the first ones to finish.

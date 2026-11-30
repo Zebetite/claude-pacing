@@ -6,8 +6,11 @@ that lasts.**
 **Pacing hands your tasks out to subagents, each in a set role, and picks
 the model and effort each task needs.** You ask Claude as usual. The
 session keeps the plan and the decisions, and brings the results back to
-you. You don't start agents, pick models or switch anything: it all runs
-by itself, so your tasks finish faster and on fewer tokens.
+you. **While the subagents work, your session stays free:** go on
+talking to it and start other tasks at the same time, without waiting
+for the first ones to finish. You don't start agents, pick models or
+switch anything: it all runs by itself, so your tasks finish faster and
+on fewer tokens.
 
 - **The right role for each task.** A *reader* takes the bulky reading
   (logs, searches, unfamiliar code), an *implementer* makes the change, a
@@ -18,8 +21,9 @@ by itself, so your tasks finish faster and on fewer tokens.
   Fable 5.2 takes the hardest tasks as a subagent, more of them the more
   room its own meter has. Routine work goes to Opus 5.5 medium, bulky
   output to Sonnet 5.5, reading and plain test runs to Haiku 5.5.
-- **Faster.** Independent parts of a task run side by side, and bulky
-  output stays out of your session's context, so every turn stays quick.
+- **Faster.** Independent parts of a task run side by side, your session
+  takes the next task while the last one is still at work, and bulky
+  output stays out of its context, so every turn stays quick.
 - **Fewer tokens.** Easy work runs on cheaper models, kept agents are
   reused, and a large session is offered a compact at the right moment.
 - **A week that lasts.** A day-by-day budget watches the weekly allowance:
