@@ -1,6 +1,6 @@
 {
   "name": "claude-pacing",
-  "description": "Pacing for Claude Code: spend the weekly plan allowance on purpose over a ladder of models.",
+  "description": "Pacing for Claude: spend the weekly plan allowance on purpose over a ladder of models.",
   "owner": {
     "name": "Daniel Rönnelin",
     "email": "daniel.ronnelin@cloudbackend.com"

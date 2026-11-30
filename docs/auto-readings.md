@@ -2175,3 +2175,10 @@ out to subagents in set roles and picks each task's model and effort,
 while the session keeps the plan. The plugin description in
 `plugin.json` and the marketplace entry says the same (474 characters;
 `tests/docs.test.mjs` holds it to 500 and the two copies equal).
+
+## Claude, not Claude Code, in the opening texts (0.9.69)
+
+The titles, the opening lines, "Who it is for", the marketplace's own
+description and the GitHub About say "Claude" so that readers who do not
+write code are not put off. "Claude Code" stays where the exact product
+matters: installing, the Node.js PATH, hooks-module versions, the test kit.

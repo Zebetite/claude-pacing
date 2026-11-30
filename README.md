@@ -1,6 +1,6 @@
 # claude-pacing
 
-**Get more done with Claude Code: faster, on fewer tokens, and with a week
+**Get more done with Claude: faster, on fewer tokens, and with a week
 that lasts.**
 
 **Pacing hands your tasks out to subagents, each in a set role, and picks
@@ -40,7 +40,7 @@ The pacing pane, with sample figures.
 
 ## Who it is for
 
-Anyone who uses Claude Code on a Claude plan with weekly usage limits and
+Anyone on a Claude plan with weekly usage limits who
 runs into them, or wants a stronger model without running out. It does
 most in the Claude desktop app, where it reads every usage meter by
 itself and shows the pane. In a plain terminal session it has the weekly

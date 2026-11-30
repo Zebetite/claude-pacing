@@ -1,6 +1,6 @@
-# pacing — a Claude Code plugin that paces the weekly allowance
+# pacing — a Claude plugin that paces the weekly allowance
 
-**Get more done with Claude Code: faster, on fewer tokens, and with a week
+**Get more done with Claude: faster, on fewer tokens, and with a week
 that lasts.**
 
 **Pacing hands your tasks out to subagents, each in a set role (reader,
@@ -17,7 +17,7 @@ stays out of your context, and kept agents are reused. A day-by-day
 budget moves more work to cheaper models only when the week runs fast,
 so it lasts until the reset. The tiers are yours to change.
 
-**Who it is for:** anyone who uses Claude Code on a Claude plan with
+**Who it is for:** anyone on a Claude plan with
 weekly usage limits. It does most in the Claude desktop app, where it
 reads every usage meter by itself and shows a pane beside the chat; a
 plain terminal session has the weekly meter and the 5-hour window. It
