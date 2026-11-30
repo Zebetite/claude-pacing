@@ -93,27 +93,29 @@ const base = {
   level: 'ok', levelText: 'Within budget',
   budget: { big: '9h 30m', sub: 'left to use today to stay on budget' },
   notes: [],
-  mix: [{ name: 'Opus 5.5 high', share: 64 }, { name: 'Sonnet 5.5 medium', share: 24 }, { name: 'Haiku 5.5 medium', share: 12 }],
+  // Models this session is hidden by default since 0.9.66 (/pacing models on)
+  mix: [],
   context: { used: '183k', of: '1M', pct: 18 }, contextNote: '', empty: '',
 };
 const SHOTS = [
   {
-    // Fable held, the session on the fallback tier, agents on several models
+    // the default ladder (0.9.66): the session on Opus 5.5 high, Fable 5.2
+    // high above it as a subagent, agents on several models
     name: 'pane-agents',
     m: {
       ...base,
       meters: [
         { label: 'Weekly', pct: 55, line: 73.3, note: 'budget line 73%' },
-        { label: 'Fable 5.2', pct: 83, line: 73.3, loud: true, over: true, note: 'Fable is saved for hard tasks. Other work uses other models.' },
+        { label: 'Fable 5.2', pct: 52, line: 73.3, loud: true, over: false, note: '' },
         { label: '5-hour', pct: 46, line: null, five: true, note: 'resets in 2h 10m' },
       ],
-      ...made({ all: 55, line: 73.3, premium: 83, premiumHeld: true, premiumLabel: 'Fable 5.2' },
+      ...made({ all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2' },
       { model: 'claude-opus-5-5', effort: 'high' }, [
         // (the two with the newest output show its box: the implementer and the
         // researcher that just finished; the reviewer's is older)
         { id: 'a1', text: 'reviewer: the release notes, step 1 of 3 · 6m', words: 'reviewer: the release notes, reading', prog: '1/3', time: '6m', model: 'claude-fable-5-2', effort: 'high', on: 'Fable 5.2 high', bar: { done: 1, total: 3 },
           out: ['12 checks passed'], outAt: 10 },
-        { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { done: 2, total: 4 },
+        { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 2, total: 4 },
           out: ['Updating the band row tests', '448 tests passed'], outAt: 30 },
         { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },
@@ -140,10 +142,9 @@ const SHOTS = [
       budget: { big: '14h', sub: 'left to use today to stay on budget' },
       meters: [
         { label: 'Weekly', pct: 38, line: 57.1, note: 'budget line 57%' },
-        { label: 'Fable 5.2', pct: 44, line: 57.1, loud: true, over: false, note: 'budget line 57%' },
+        { label: 'Fable 5.2', pct: 44, line: 57.1, loud: true, over: false, note: '' },
         { label: '5-hour', pct: 18, line: null, five: true, note: 'resets in 3h 40m' },
       ],
-      mix: [{ name: 'Opus 5.5 high', share: 58 }, { name: 'Fable 5.2 xhigh', share: 30 }, { name: 'Haiku 5.5 medium', share: 12 }],
       ...made({ all: 38, line: 57.1, premium: 44, premiumLabel: 'Fable 5.2' },
       { model: 'claude-opus-5-5', effort: 'high' }, [
         { id: 'a1', text: 'reviewer: the settings page, step 3 of 5 · 7m', words: 'reviewer: the settings page, reading', prog: '3/5', time: '7m', model: 'claude-fable-5-2', effort: 'xhigh', on: 'Fable 5.2 xhigh', bar: { done: 3, total: 5 } },
@@ -164,15 +165,14 @@ const SHOTS = [
       budget: { big: '1h 40m', sub: 'over today\'s budget' },
       meters: [
         { label: 'Weekly', pct: 77, line: 73.3, note: 'budget line 73%' },
-        { label: 'Fable 5.2', pct: 68, line: 73.3, loud: true, over: false, note: 'budget line 73%' },
+        { label: 'Fable 5.2', pct: 68, line: 73.3, loud: true, over: false, note: '' },
         { label: '5-hour', pct: 71, line: null, five: true, note: 'resets in 1h 30m' },
       ],
       ...made({ all: 77, line: 73.3, premium: 68, premiumLabel: 'Fable 5.2', level: 'over', weekLevel: 'over' },
-      { model: 'claude-fable-5-2', effort: 'high' }, [
+      { model: 'claude-opus-5-5', effort: 'high' }, [
         { id: 'a1', text: 'researcher: reading the API docs · 1m 20s, about 2m left', words: 'researcher: the API docs, on the web', prog: '~40%', time: '1m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { frac: 0.4 } },
         { id: 'a2', text: 'implementer: step 1 of 3, the settings page · 2m', words: 'implementer: the settings page, editing', prog: '1/3', time: '2m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 1, total: 3 } },
       ]),
-      mix: [{ name: 'Fable 5.2 high', share: 48 }, { name: 'Opus 5.5 medium', share: 34 }, { name: 'Sonnet 5.5 medium', share: 18 }],
       context: { used: '312k', of: '1M', pct: 31 },
       compact: 'offer',
       autoCompact: paneModel({ autoCompact: 400000 }).autoCompact,
@@ -237,7 +237,8 @@ const crop = png => {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pane-images-'));
 const W = stress ? 360 : 400, H = stress ? 3200 : 2200;
 for (const s of stress ? [STRESS] : SHOTS) {
-  const body = paneView(t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: () => {} });
+  // (no Refresh: the app shows it only while a figure is stale, 0.9.66)
+  const body = paneView(t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: null });
   // (the pane's own width; in the stress shot what is drawn past it shows on red)
   const html = '<!doctype html><meta charset="utf-8"><body style="margin:0;background:' + (stress ? '#7f1d1d' : '#1f1f1e') + ';color:#e5e7eb;font-family:system-ui,Segoe UI,sans-serif">'
     + '<div id="pane" style="width:' + (W - 32) + 'px;padding:16px;background:#1f1f1e">' + body.html + '</div></body>';

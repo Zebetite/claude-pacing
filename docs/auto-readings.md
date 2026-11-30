@@ -2160,3 +2160,10 @@ one row in Background tasks (`st.todoOpen`); its task under way leads its box
 (`nowLine`, `boxOf`), and run results are sentences (`runLine`). An agent
 with no effort on its Agent call takes the session's, marked inherited, which
 the engine's list may correct.
+
+## Screenshots and READMEs for the new ladder (0.9.67)
+
+`scripts/pane-images.mjs` draws the samples as a fresh pane on the default
+ladder: no Models this session (`mix: []`), no Refresh (`onRefresh: null`),
+the session on Opus 5.5 high, Fable's bar without a note under its line.
+Both READMEs describe Fable 5.2 above the ladder as subagents.

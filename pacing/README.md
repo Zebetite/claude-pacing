@@ -34,11 +34,12 @@ needs Node.js 18 or later.
   `~/.claude/settings.json` (on Windows also into the desktop app's
   default for new local sessions). `/pacing next off` turns that off.
 
-The default tiers are Fable 5.2 high for the session, Opus 5.5 medium and
-Sonnet 5.5 medium for subagents; while Fable's own meter is used up, Opus
-5.5 high takes the top place. The budget line is drawn against the weekly
-meter ("Weekly · all models"), and against Fable's meter while Fable
-runs the session. `skills/pacing/GUIDE.md` explains the
+The default tiers are Opus 5.5 high for the session, Opus 5.5 medium and
+Sonnet 5.5 medium for subagents. Fable 5.2 high sits above them as
+subagents only: more hard tasks go to it the more room its own meter has,
+none once that meter is over its line or used up, so no switch is ever
+needed. The budget line is drawn against the weekly meter ("Weekly · all
+models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
 rules; `skills/pacing/SKILL.md` (reports and settings) and
 `skills/route/SKILL.md` (delegating work) are what Claude follows.
 
@@ -51,7 +52,7 @@ box of their main tasks, the context and the models. Sample figures
 (on the organization library's page, open them under `images/` in the
 file list: the page shows a README's pictures as their descriptions):
 
-![The pacing pane: the week at 55% with 9h 30m left today, Fable 5.2 at 83% and 10 points over its budget line, five agents at work with step bars, two with a box of their main tasks](images/pane-agents.png)
+![The pacing pane: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, five agents at work with step bars (a Fable 5.2 high subagent among them), two with a box saying what they are doing, and one agent's task list in the background tasks](images/pane-agents.png)
 
 ![The pacing pane within budget: the week at 38% with 14h left today, Fable 5.2 at 44% under its budget line of 57%, two agents at work with step bars](images/pane-within.png)
 

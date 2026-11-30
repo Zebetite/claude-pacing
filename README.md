@@ -10,9 +10,9 @@ before the reset. You choose how many tiers there are, and the model and
 effort of each.
 
 <p>
-<img src="docs/images/pane-agents.png" width="260" alt="The pacing pane with sample figures: the week at 55% with 9h 30m left today, Fable 5.2 at 83% and 10 points over its budget line, the 5-hour window at 46%, five agents at work with their models and step bars, two of them with a box of their main tasks (one just done, with its report's first clause), the context at 18% and the models this session">
-<img src="docs/images/pane-within.png" width="260" alt="The pacing pane with sample figures: the week at 38% with 14h left today, Fable 5.2 at 44% under its budget line of 57%, the 5-hour window at 18%, two agents at work with their models and step bars">
-<img src="docs/images/pane-week-over.png" width="260" alt="The pacing pane with the week over its budget line: the week at 77% against a line of 73%, 4 points over it, 1h 40m over today's budget, Fable 5.2 at 68% under its line, the 5-hour window at 71%, two agents at work with their models and step bars">
+<img src="docs/images/pane-agents.png" width="260" alt="The pacing pane with sample figures: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, the 5-hour window at 46%, the context at 18%, five agents at work with their models and step bars (a Fable 5.2 high subagent among them), two with a box saying what they are doing or how they ended, and the background tasks with one agent's task list opened">
+<img src="docs/images/pane-within.png" width="260" alt="The pacing pane with sample figures: the week at 38% with 14h left today, Fable 5.2 at 44% under its budget line of 57%, the 5-hour window at 18%, the context at 10% with the auto-compact window, two agents at work with their models and step bars">
+<img src="docs/images/pane-week-over.png" width="260" alt="The pacing pane with the week over its budget line: the week at 77% against a line of 73%, 4 points over it, 1h 40m over today's budget, Fable 5.2 at 68% under its line, the 5-hour window at 71%, the context at 31% with a Compact button, two agents at work with their models and step bars">
 </p>
 
 The pacing pane, with sample figures.
@@ -57,16 +57,18 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
 
 ## What it does
 
-- **Tiers of models.** By default Fable 5.2 high runs the session, and
-  Opus 5.5 medium and Sonnet 5.5 medium take work as subagents. While
-  Fable's own meter is used up, Opus 5.5 high takes the top place.
-  The number of tiers and each tier's model and effort are yours to set.
+- **Tiers of models.** By default Opus 5.5 high runs the session, and
+  Opus 5.5 medium and Sonnet 5.5 medium take work as subagents. Fable
+  5.2 high sits above the ladder: it takes hard tasks as subagents, more
+  of them the more room its own meter has, and none once that meter is
+  over its line or used up. No session runs on it, so no switch is
+  needed. The number of tiers and each tier's model and effort are yours
+  to set (`/pacing set 1 fable high` puts Fable back on top).
 - **A budget line for every day.** The weekly meter is compared with a
   budget line that steps up at midnight. Ahead of it, the top model does nearly
   everything; past it, more work moves down the tiers. The logged trend
   can raise the level before the meter gets there. Fable's meter is
-  paced on the same budget line while Fable runs the session, so a long session
-  cannot drain it unseen.
+  paced on the same budget line, and decides how much work goes to Fable.
 - **A status line after every turn:**
 
   ```
