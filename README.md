@@ -3,14 +3,13 @@
 **Get more done with Claude: faster, on fewer tokens, and with a week
 that lasts.**
 
-**Pacing hands your tasks out to subagents, each in a set role, and picks
-the model and effort each task needs.** You ask Claude as usual. The
-session keeps the plan and the decisions, and brings the results back to
-you. **While the subagents work, your session stays free:** go on
-talking to it and start other tasks at the same time, without waiting
-for the first ones to finish. You don't start agents, pick models or
-switch anything: it all runs by itself, so your tasks finish faster and
-on fewer tokens.
+**You ask Claude as usual, and pacing does the rest.** It plans the work
+and hands each task to a subagent in the role that fits
+it, on the model and effort that task needs. While the subagents work,
+the session stays free: you can go on talking to it and start the next
+task without waiting. As each task finishes, its result comes back to
+you in the same chat. There are no agents to start, models to pick or
+settings to switch, and your work gets done sooner on fewer tokens.
 
 - **The right role for each task.** A *reader* takes the bulky reading
   (logs, searches, unfamiliar code), an *implementer* makes the change, a

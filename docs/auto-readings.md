@@ -2188,3 +2188,10 @@ matters: installing, the Node.js PATH, hooks-module versions, the test kit.
 Both READMEs say what a new reader may not expect: while subagents work,
 the session takes new messages, so other tasks can start without waiting
 for the first ones to finish.
+
+## One intro in the order things happen (0.9.71)
+
+The READMEs' opening paragraph follows the work: you ask Claude as usual,
+pacing plans the work and hands each task to a subagent in the role and on
+the model it needs, the session stays free meanwhile, and each result
+comes back in the same chat.
