@@ -729,7 +729,7 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
     assert.match(fableRow(out), /^\+ +Fable 5\.2 high +subagents: judgment and medium work with a clear deliverable$/);
     assert.equal(premLine(out), 'Fable 5.2 used 20 %, delta -40 -> ahead: above the ladder, for subagents');
     assert.equal(upward(out), 'room in Fable 5.2\'s meter (40 points under its line, and it does not carry over): judgment work and medium work with a clear deliverable may go to a Fable 5.2 high subagent; an open debugging hunt stays here');
-    assert.equal(doLine(out), 'the session\'s model does nearly everything');
+    assert.equal(doLine(out), 'the session\'s model keeps judgment and quick work; still hand out bulky reading to the reader, test and build runs to the verifier, and the contained hard tasks the upward line names, so the work is done sooner and the session\'s context stays small');
   });
   test('52 %, ahead: judgment work', () => {
     const out = at(52);
@@ -752,7 +752,7 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
     assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: its meter is over its budget line$/);
     assert.equal(premLine(out), 'Fable 5.2 used 64 %, delta +4 -> over: above the ladder, for subagents');
     assert.equal(upward(out), 'room in the week: ' + WORK + 'an Opus 5.5 xhigh subagent');
-    assert.equal(doLine(out), 'the session\'s model does nearly everything');
+    assert.equal(doLine(out), 'the session\'s model keeps judgment and quick work; still hand out bulky reading to the reader, test and build runs to the verifier, and the contained hard tasks the upward line names, so the work is done sooner and the session\'s context stays small');
     // at its throttle too: the session stays where it is
     const thr = at(70);
     assert.match(fableRow(thr), /^\+ +Fable 5\.2 high +not now: its meter is well over its budget line$/);
@@ -767,7 +767,7 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
     assert.equal(routeOf(out, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
     assert.equal(upward(out), 'room in the week: ' + WORK + 'an Opus 5.5 xhigh subagent');
     // an Opus session hears nothing of Fable being out; a Fable session is sent to tier 1
-    assert.equal(doLine(out), 'the session\'s model does nearly everything');
+    assert.equal(doLine(out), 'the session\'s model keeps judgment and quick work; still hand out bulky reading to the reader, test and build runs to the verifier, and the contained hard tasks the upward line names, so the work is done sooner and the session\'s context stays small');
     assert.doesNotMatch(out, /Fable 5\.2 is out until the reset/);
     assert.match(doLine(dry(now, 50, '--premium', '100', '--session', 'claude-fable-5-2').out), /^Fable 5\.2 is out until the reset: this session belongs on Opus 5\.5 high now/);
     // the week over its line: no upward line at all

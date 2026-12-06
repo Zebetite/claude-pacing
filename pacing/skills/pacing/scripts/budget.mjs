@@ -529,7 +529,10 @@ if (!ladder.length) {
   // left out of an automatic reading, which only the module reads.
   const offered = t => '; a toast tells the user' + (auto ? '' : ' (without the hooks module: model menu ' + t.label + ', effort ' + t.effort + ')');
   const notes = {
-    'ahead': 'the session\'s model does nearly everything',
+    // under the line the session keeps judgment and quick work, and still
+    // hands out what a subagent does sooner or keeps out of its context
+    // (the user's word, 0.9.72: CloudMe Web started none for two weeks)
+    'ahead': 'the session\'s model keeps judgment and quick work; still hand out bulky reading to the reader, test and build runs to the verifier, and the contained hard tasks the upward line names, so the work is done sooner and the session\'s context stays small',
     'on pace': 'the default split',
     'throttle': 'no manual change now: the session dispatches everything to ' + name(t2) + ' subagents and does itself only what they would get wrong. The next session belongs on ' + name(sessionTier) + offered(sessionTier),
     'stop': extraOn ? 'the week is nearly used; from 100 % the work is charged to extra usage, so go on only with the user\'s word' : 'wrap up, the week is nearly used',
@@ -664,11 +667,10 @@ if (!opt.dry) {
     }
   }
 }
-if (opt.brief && !auto) {
-  // The full report says the routing three times (the sheet, the paragraph
-  // under it, the routing lines) for a person to read. After a task the
-  // session needs the level, what to do and what advises: one line each,
-  // the routing in one line.
+// The routing in one line: each class of work and the model it goes to,
+// then bulky work, the reader and the verifier. --brief prints it; the
+// hooks module puts it in the session's instructions every turn.
+const routeParts = () => {
   const byTier = new Map();
   if (ladder.length) for (const cls of CLASSES) { const t = pick(route[cls]); byTier.set(t, [...(byTier.get(t) || []), cls]); }
   const parts = [...byTier].map(([t, cls]) => cls.join(', ') + ' -> ' + name(t) + (ladder.indexOf(t) === 0 ? ' (the session)' : ''));
@@ -677,6 +679,14 @@ if (opt.brief && !auto) {
     parts.push('reader -> ' + name(readerTier || pick('L')));
     parts.push('verifier -> ' + name(verifierTier || pick('L')) + (verifierTier ? ' (plain runs; checks to judge -> ' + name(pick('L')) + ')' : ''));
   }
+  return parts;
+};
+if (opt.brief && !auto) {
+  // The full report says the routing three times (the sheet, the paragraph
+  // under it, the routing lines) for a person to read. After a task the
+  // session needs the level, what to do and what advises: one line each,
+  // the routing in one line.
+  const parts = routeParts();
   const keep = l => /^(Weekly used |last reading |last week:|first run:|config.json: |do: |effort: |upward: |unused: |note: |next session: |settings.json|desktop app preset)/.test(l)
     || (premLabel && l.startsWith(premLabel + ' used '))
     || (/^(5-hour window|fixed overhead|context) /.test(l) && l.includes(' -> '))
@@ -894,5 +904,11 @@ if (auto) {
     premiumModelId: premium && MODELS[premium] ? MODELS[premium].id : null,
     // this session's id, for the hooks module to find the side sessions it started
     hostSessionId: /^[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || '') ? process.env.CLAUDE_CODE_HOST_SESSION_ID : null,
-    spawned: spawnedSession(), logged, do: doLine ? doLine.slice(4) : null }));
+    spawned: spawnedSession(), logged, do: doLine ? doLine.slice(4) : null,
+    // for the session's instructions (readings.mjs delegationText): the
+    // routing in one line, and the model above the ladder with how much
+    // work its meter has room for (line.mjs premRoomOf); no figures, so the
+    // text stays the same between readings and the prompt cache holds
+    route: ladder.length ? routeParts().join('; ') : null,
+    upward: premRoom && premUp && level !== 'stop' ? { label: name(premUp), meter: premLabel, room: premRoom } : null }));
 }

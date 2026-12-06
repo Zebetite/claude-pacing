@@ -72,7 +72,7 @@ Windows also into the desktop app's default for new local sessions);
 | word | means |
 |---|---|
 | budget line | how much of the week may be used by now; it steps up at midnight |
-| ahead, on pace | the weekly meter is under the budget line: tier 1 does nearly everything |
+| ahead, on pace | the weekly meter is under the budget line: tier 1 keeps judgment and quick work; bulky reading, test runs and contained hard tasks still go to subagents |
 | over | up to 5 points past the line: some work moves down a tier |
 | throttle | more than 5 points past it: nearly all work goes to cheaper models |
 | stop | the weekly meter is at 95 % or more: wrap up |
@@ -664,6 +664,11 @@ name, colon, skill name); `/pacing` below stands for that. Typing "usage"
 in plain words works too. The rules for delegating work are a second,
 smaller skill, `/pacing:route`, which Claude loads by itself before it
 first hands work to a subagent; a plain report never loads them. Where
+Claude Code has hooks modules, a short form of those rules, with the
+routing in force, is in the session's instructions every turn, so a
+compacted or resumed session still hands work out. It holds no figures:
+it changes only with the level, so the prompt cache keeps the
+conversation. Where
 Claude Code has hooks modules, `/pacing-pane` (the pane), `/pacing-usage` (the report),
 `/pacing-help` (the short help) and `/pacing-guide` (this guide) answer
 at once, without using the model. `/pacing-usage` shows the report in a

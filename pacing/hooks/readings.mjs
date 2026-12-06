@@ -1121,6 +1121,46 @@ export const HEAD_MAX = 33;
 // "ahead" read as spending ahead of the budget, the opposite of its meaning.
 const PHRASE = { 'ahead': 'under budget', 'on pace': 'on budget', 'over': 'close to budget', 'throttle': 'far over budget', 'stop': 'stop' };
 export const levelPhrase = level => PHRASE[level] || level || '';
+
+// The delegation rules in the session's instructions, every turn (the
+// user's word, 0.9.72). The session-start line alone said "load the
+// pacing:route skill before the first delegation": a session that never
+// thought of delegating never loaded it, and a compaction or a resume took
+// even that line away (CloudMe Web started no subagent for two weeks). A
+// section of the system prompt is composed again for every request, so it
+// outlives both. It holds no figures: the system prompt sits ahead of the
+// whole conversation in the prompt cache, and a text that changed with
+// every reading would have the conversation read again at full price. The
+// level, the routing (budget.mjs route) and how much room the model above
+// the ladder has (budget.mjs upward) change a few times a week.
+export const DELEGATION_ID = 'pacing:delegation';
+// what goes up to the model above the ladder, by the room in its meter
+// (line.mjs premRoomOf)
+const ROOM_WORK = {
+  free: 'judgment work and medium work with a clear deliverable (a design, a review, a bug with a clear case, a report)',
+  judgment: 'judgment work with a clear deliverable (a design, a review, a bug with a clear case)',
+  hard: 'the hardest contained task with a clear deliverable, one at a time',
+};
+export const delegationText = j => {
+  const level = j ? j.routeLevel || j.level : null;
+  const out = ['# Delegating work (the pacing plugin)', '',
+    'Hand work to subagents, so the user\'s tasks are done sooner and this session\'s context stays small. Subagents run in the background: the user can go on talking to you meanwhile, and you give each result here when it comes.'];
+  if (level === 'stop') {
+    out.push('', 'The weekly allowance is nearly used: wrap up, and start no new subagent unless the user asks.');
+    return out.join('\n');
+  }
+  if (level && j.route) out.push('', 'The week is ' + level + '. Who takes what now: ' + j.route + '. Give each subagent that model and effort.');
+  out.push('', 'At every level:',
+    '- bulky reading (logs, searches over many files, unfamiliar code) goes to pacing:reader;',
+    '- test suites, builds and checks go to pacing:verifier, which runs them and quotes what failed;',
+    '- a specified change goes to pacing:implementer where the routing gives its class a subagent, and documentation and the web to pacing:researcher;');
+  const up = j && j.upward;
+  if (up && ROOM_WORK[up.room]) out.push('- while ' + up.meter + '\'s meter has room: ' + ROOM_WORK[up.room] + ' goes to a ' + up.label + ' subagent;');
+  out.push('- independent tasks go out together, in one message.', '',
+    'Kept here: decisions, an open debugging hunt, anything that needs the user\'s input on the way, and quick greps or one-file reads.',
+    'Before the first delegation in this session, load the pacing:route skill: it says how to brief, keep and record the role agents.');
+  return out.join('\n');
+};
 // What is left under today's budget line, wherever it shows: in tokens, by
 // the tokens per point of the weekly meter budget.mjs learned from what the
 // sessions spent ("Budget tokens: 850K", "1.2M" from a million, "-120K"
@@ -2933,6 +2973,15 @@ export const register = on => {
   // account's and the process's. The dollars not yet handed to budget.mjs
   // go with it: a reading's worth at most. And the store's keys under the
   // ending session's id are deleted (dropKeys).
+  // the delegation rules, every turn (see DELEGATION_ID): only where the
+  // request offers the Agent tool, so a role agent's own prompt and a
+  // teammate's render of its lead's go without
+  on('prompt.compose', async ($, e, next) => {
+    const r = await next(e);
+    const tools = e.tools || [];
+    if (!(tools.includes('Agent') || tools.includes('Task')) || (e.traits || []).includes('teammate')) return r;
+    return { sections: [...r.sections.filter(x => x.id !== DELEGATION_ID), { id: DELEGATION_ID, text: delegationText(reading), scope: 'session' }] };
+  });
   on('session.end', async ($, e, next) => {
     try {
       if (e.reason === 'clear' || e.reason === 'resume') {

@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
+import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt, delegationText, DELEGATION_ID } from './readings.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -6539,4 +6539,51 @@ test('Models this session: a model off the ladder in force is named by itself, n
   expect(tierMix(own, k.tierOf, prices, {}, k.tierOf, k.tierNames).map(x => tierName(k, x.tier))).toEqual(['Fable 5.2 high'])
   // without names (an older budget.mjs): by tier, as before
   expect(tierMix(own, j.tierOf, prices, {}, j.agentTierOf).map(x => x.tier)).toEqual([1])
+})
+
+// the delegation rules in the system prompt (0.9.72): a session that never
+// loaded pacing:route, or lost it to a compaction, still hands work out
+const ROUTE = 'judgment, medium, routine, trivial -> Opus 5.5 high (the session); bulky -> Sonnet 5.5 medium; reader -> Haiku 5.5 medium; verifier -> Haiku 5.5 medium'
+const UPWARD = { label: 'Fable 5.2 high', meter: 'Fable 5.2', room: 'free' }
+// what the engine composes a system prompt from, the tools and traits as given
+const composeOf = (tools: string[], traits: string[] = []) => ({ model: 'claude-opus-5-5', promptModel: 'claude-opus-5-5', surfaces: [], tools, outputStyle: null, traits }) as any
+
+test('the delegation rules go into the system prompt every turn, last and on the session side, where the Agent tool is offered', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routeLevel: 'ahead', route: ROUTE, upward: UPWARD }) }))
+  on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'the engine', scope: 'shared' }] }))
+  const ours = (r: any) => r.sections.find((x: any) => x.id === DELEGATION_ID)
+
+  // before any reading: the standing rules, without the routing
+  let r: any = await $.prompt.compose(composeOf(['Agent', 'Bash']))
+  expect(r.sections.length).toBe(2)
+  expect(r.sections[1].id).toBe(DELEGATION_ID)
+  expect(r.sections[1].scope).toBe('session')
+  expect(ours(r).text).toMatch(/pacing:reader/)
+  expect(ours(r).text).not.toMatch(/The week is/)
+
+  await $.session.measure(measure(10))
+  r = await $.prompt.compose(composeOf(['Agent', 'Bash']))
+  expect(ours(r).text).toMatch(/The week is ahead\. Who takes what now: judgment, medium/)
+  expect(ours(r).text).toMatch(/goes to a Fable 5\.2 high subagent/)
+
+  // a role agent's prompt (no Agent tool) and a teammate's render go without
+  r = await $.prompt.compose(composeOf(['Bash', 'Read']))
+  expect(r.sections.length).toBe(1)
+  r = await $.prompt.compose(composeOf(['Agent'], ['teammate']))
+  expect(r.sections.length).toBe(1)
+})
+
+test('the delegation text holds no figures: two readings at one level read the same; near the end of the week it says wrap up', () => {
+  const a = delegationText({ level: 'ahead', routeLevel: 'ahead', all: 5, line: 46.7, route: ROUTE, upward: UPWARD })
+  const b = delegationText({ level: 'ahead', routeLevel: 'ahead', all: 9, line: 50, route: ROUTE, upward: UPWARD })
+  expect(a).toBe(b)
+  expect(a).not.toMatch(/\d+ ?%/)
+  // no room above the ladder: no line for it
+  expect(delegationText({ level: 'on pace', routeLevel: 'on pace', route: ROUTE, upward: null })).not.toMatch(/Fable/)
+  const stop = delegationText({ level: 'stop', routeLevel: 'stop', route: ROUTE })
+  expect(stop).toMatch(/wrap up/)
+  expect(stop).not.toMatch(/pacing:reader/)
+  // with no reading at all
+  expect(delegationText(null)).toMatch(/pacing:verifier/)
 })

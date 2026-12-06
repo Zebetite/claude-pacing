@@ -2195,3 +2195,23 @@ The READMEs' opening paragraph follows the work: you ask Claude as usual,
 pacing plans the work and hands each task to a subagent in the role and on
 the model it needs, the session stays free meanwhile, and each result
 comes back in the same chat.
+
+## The delegation rules in every turn (0.9.72)
+
+A long session started no subagent for two weeks: the session-start line
+said to load `pacing:route` "before the first delegation", so a session
+that never thought of delegating never loaded the rules, and each
+compaction or resume took even that line away. The hooks module now
+answers `prompt.compose` with a section of its own, `pacing:delegation`,
+appended last on the `session` side whenever the request offers the Agent
+tool (not for a teammate's render). `delegationText` builds it from the
+reading: the level, `route` (the routing in one line, as `--brief` prints
+it) and `upward` (the model above the ladder, its meter and the room
+`premRoomOf` grades). It holds no figures, so the text changes only with
+the level or the room, and the conversation behind it stays in the prompt
+cache. At "stop" it says wrap up.
+
+At "ahead" the `do:` line no longer says the session does nearly
+everything: it keeps judgment and quick work and still hands out bulky
+reading, test and build runs and the contained hard tasks the upward line
+names.
