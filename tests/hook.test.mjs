@@ -40,6 +40,8 @@ test('the delegation rules come after the facts, at every start and after a comp
   assert.match(rulesOf(start), /goes to pacing:reader/);
   assert.match(rulesOf(start), /go to pacing:verifier, which runs them/);
   assert.match(rulesOf(start), /the user can go on talking to you meanwhile/);
+  // a brief of several parts asks for them: the pane's progress bar (0.9.75)
+  assert.match(rulesOf(start), /- a brief of several parts lists them and asks the agent to report them \(`part 0 <n>` first, then each one done\), so the user sees its progress bar\./);
   // a debugging hunt keeps its reasoning, not its legwork (0.9.74)
   assert.match(rulesOf(start), /Kept here: decisions, the reasoning of a debugging hunt,/);
   assert.match(rulesOf(start), /A debugging hunt hands out its legwork too: a run over a minute .* goes to pacing:verifier, and a read across many files or of a long log to pacing:reader/);
@@ -60,7 +62,8 @@ test('the delegation rules hold no figures, and at stop say wrap up', withHome(s
   const a = rulesOf(parse(s.hook()));
   state(s, { all: 44, line: 52.5 });
   assert.equal(rulesOf(parse(s.hook())), a);
-  assert.doesNotMatch(a, /\d/);
+  // (the one digit is the command's own: `part 0 <n>`)
+  assert.doesNotMatch(a.replace('`part 0 <n>`', ''), /\d/);
   state(s, { level: 'stop', all: 97 });
   const stop = rulesOf(parse(s.hook()));
   assert.match(stop, /wrap up, and start no new subagent unless the user asks/);

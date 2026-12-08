@@ -2245,3 +2245,14 @@ go to `pacing:verifier`, reads across many files or of a long log to
 last result. The route skill's "Every level" bullet and the guide say the
 same. The upward line's "an open debugging hunt stays here" is unchanged: it
 is about the hunt itself going to the model above the ladder.
+
+## A brief of several parts asks for them (0.9.75)
+
+A verifier on Haiku 5.5, briefed to run three suites one after another, said
+no part, and the pane drew no progress bar beside it: `stepBarOf` has the
+parts (`config.mjs part`) or an estimate from three runs of its type, and a
+verifier's runs vary too much for the estimate. The parts rule is in every
+role's start-up text (BRIEF.md), but a smaller model can pass it by. Now the
+session puts it in the task itself: `delegationText` and the route skill
+say a brief of several parts lists them and asks for `part 0 <n>` first,
+then each one done. The route skill stays at 1100 words.

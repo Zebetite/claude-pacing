@@ -42,19 +42,21 @@ This session's model is the user's to set; the lever is delegation.
   judges a result against points the task names. Tier 1 work stays here.
   The roles fetch their rules and notes themselves: the prompt holds only
   the task, the project folder, the files, the goal and what was ruled
-  out. Start independent agents in one message.
+  out. A task of several parts lists them and asks for `part 0 <n>`
+  first, for the pane's progress bar. Start
+  independent agents in one message.
 - **Retain them**: keep each agent's id and send the role's next task to
   it with SendMessage. A fresh one when the routing gives that work
   another tier (an agent keeps its model), when the task is unrelated to
   what it read, or when pacing says the role needs one (about five tasks
   or 150 000 tokens: its history is re-sent every task). Never start two
   of one role over the same files.
-  Several small tasks for one role go to the kept agent in one message, never one start each
-  (a start costs many times a follow-up); a task too small for a start waits for the next batch or stays in the session.
+  Several small tasks for one role go to the kept agent in one message, never one start each;
+  a task too small for a start waits for the next batch or stays in the session.
   `config.mjs agents` lists the kept ones when a summary lost the ids.
   Without the hooks module (no pacing status line), record each finished task: `config.mjs agent
   <role> <agent id> <model> <effort> <tokens>`, beside the next tool call, never alone.
-- **Results come back here**, and the plan and decisions stay here. Check
+- **Results come back here**; the plan and decisions stay here. Check
   each result against the task, then give the user the whole outcome here: what changed, what was verified and how, what is open, any decision needed,
   and the important content itself, verbatim (texts the user will see,
   example lines, drafts, each choice and why). Pass on a part's update in
