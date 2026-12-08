@@ -20,8 +20,9 @@ session, the lower ones run as subagents):
 | 3 | Sonnet 5.5 medium | subagents: bulky output (logs, test runs, many files) |
 | + | Fable 5.2 high | subagents: hard tasks, more of them the more room Fable's meter has |
 
-Fable sits above the ladder: its meter never moves the session and no
-switch is needed. The plugin hands it work as subagents, by the room in
+Fable sits above the ladder: its meter never moves a session on Opus,
+and a session on Fable is told to move to Opus 5.5 high once Fable's
+room ends (below). The plugin hands it work as subagents, by the room in
 its own meter, and while that room is large it is also the default model for new sessions:
 
 | Fable's meter | goes to Fable |
@@ -81,13 +82,15 @@ lower tiers. `/pacing-status` shows how much each model is used.<!-- /help -->
 in the desktop app, a pane beside the chat with the week as a dial, the
 meters and the agents at work; a toast when the budget gets far over its
 line or the week is nearly used; now and then a row above the prompt that
-offers to compact a large session or, when Fable is out or far over its
-line, to switch model (nothing is compacted or switched without your click);
+offers to compact a large session or to switch to less effort, and for a
+session on Fable a toast that recommends another model when Fable is out
+or far over its line (nothing is compacted or switched without your click);
 and one line from Claude when it hands work to a subagent. Work that
 splits into independent parts goes to several agents at once, so it is
-done sooner. After a reading you ask for, the recommended model and
-effort for *new* sessions are written into `~/.claude/settings.json` (on
-Windows also into the desktop app's default for new local sessions);
+done sooner. The recommended model and effort for *new* sessions are
+written into `~/.claude/settings.json` (on Windows also into the desktop
+app's default for new local sessions), after a reading you ask for, and
+after an automatic one when that default moves onto Fable or off it;
 `/pacing next off` turns that off.
 
 **A few words first** (the whole list is under "Words used here"):
@@ -96,7 +99,7 @@ Windows also into the desktop app's default for new local sessions);
 |---|---|
 | budget line | how much of the week may be used by now; it steps up at midnight |
 | ahead, on pace | the weekly meter is under the budget line: tier 1 keeps judgment and quick work; bulky reading, test runs and contained hard tasks still go to subagents |
-| over | up to 5 points past the line: some work moves down a tier |
+| over | up to 5 points past the line: the routing stays as on pace |
 | throttle | more than 5 points past it: nearly all work goes to cheaper models |
 | stop | the weekly meter is at 95 % or more: wrap up |
 | Fable held | Fable's own meter is well past its budget line: Opus 5.5 high takes tier 1 and Fable is kept for the hardest tasks |

@@ -14,17 +14,21 @@ settings to switch, and your work gets done sooner on fewer tokens.
 - **The right role for each task.** A *reader* takes the bulky reading
   (logs, searches, unfamiliar code), an *implementer* makes the change, a
   *verifier* runs the tests and builds, a *researcher* looks things up.
-  Each keeps notes per project and is reused for the next task of its
-  kind, so a follow-up costs a fraction of a fresh start.
-- **The right model for each job.** Opus 5.5 high runs the session.
-  Fable 5.2 takes the hardest tasks as a subagent, more of them the more
-  room its own meter has. Routine work goes to Opus 5.5 medium, bulky
-  output to Sonnet 5.5, reading and plain test runs to Haiku 5.5.
+  Each keeps notes per project, so the next agent of its role starts
+  with what the last one learned. An agent is kept only while the next
+  task builds on its last; otherwise a fresh one is cheaper.
+- **The right model for each job.** Fable 5.2 takes the hardest tasks
+  as a subagent, more of them the more room its own meter has; while
+  that room is large and the week is ahead, it runs the session too.
+  Otherwise Opus 5.5 high runs the session. Routine work goes to Opus
+  5.5 medium, bulky output and unfamiliar code to Sonnet 5.5, logs,
+  searches and plain test runs to Haiku 5.5.
 - **Faster.** Independent parts of a task run side by side, your session
   takes the next task while the last one is still at work, and bulky
   output stays out of its context, so every turn stays quick.
-- **Fewer tokens.** Easy work runs on cheaper models, kept agents are
-  reused, and a large session is offered a compact at the right moment.
+- **Fewer tokens.** Easy work runs on cheaper models, an agent is kept
+  only where that costs less than a fresh one, and a large session is
+  offered a compact at the right moment.
 - **A week that lasts.** A day-by-day budget watches the weekly allowance:
   while there is room, the strong models do more; when the week runs
   fast, more work moves down the tiers, so it doesn't run out before the
@@ -60,20 +64,24 @@ It needs Node.js 18 or later on the PATH of the shell Claude Code uses.
   meters.
 - **A pane beside the chat** in the desktop app (the pictures above): the
   week as a dial, the meters, the agents at work with a bar for their
-  steps and a box of their main tasks, the session's context.
+  steps and a box of their main tasks, the session's context. A click on
+  an agent opens its transcript in a pane of its own.
 - **Short messages.** A toast when the budget gets far over its line or
   the week is nearly used, and now and then a row above the prompt that
-  offers to compact a large session or, when Fable is out or far over its
-  line, to switch model. Nothing is compacted or switched without your
-  click.
+  offers to compact a large session or to switch to less effort. A
+  session that runs on Fable gets a toast that recommends Opus 5.5 high
+  when Fable is out, or 20 points or more over its line. Nothing is
+  compacted or switched without your click.
 - **Work handed to subagents.** Claude says in one line which agent it
   started, on which model, and for what, and gives you the result in the
   same session. Independent parts of a task go to several agents at once,
   so the work is done sooner.
-- **Two settings written for you.** After a reading you ask for, the
-  recommended model and effort for *new* sessions go into
-  `~/.claude/settings.json` (on Windows also into the desktop app's
-  default for new local sessions). `/pacing next off` turns that off.
+- **Two settings written for you.** The recommended model and effort
+  for *new* sessions go into `~/.claude/settings.json` (on Windows also
+  into the desktop app's default for new local sessions): after a
+  reading you ask for, and after one the plugin takes by itself when
+  that default moves onto Fable or off it. `/pacing next off` turns
+  that off.
   Everything else the plugin keeps is in `~/.claude/pacing`.
 
 The plugin lives in [`pacing/`](pacing/); its [README](pacing/README.md)
@@ -81,18 +89,32 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
 
 ## What it does
 
-- **Tiers of models.** By default Opus 5.5 high runs the session, and
-  Opus 5.5 medium and Sonnet 5.5 medium take work as subagents. Fable
-  5.2 high sits above the ladder: it takes hard tasks as subagents, more
-  of them the more room its own meter has, and none once that meter is
-  over its line or used up. No session runs on it, so no switch is
-  needed. The number of tiers and each tier's model and effort are yours
-  to set (`/pacing set 1 fable high` puts Fable back on top).
+- **Tiers of models.** By default the ladder is Opus 5.5 high, Opus 5.5
+  medium and Sonnet 5.5 medium, with Fable 5.2 high above it. Fable
+  takes hard tasks as subagents, more of them the more room its own
+  meter has, and none once that meter is over its line or used up. With
+  free room (its meter 20 points or more under its line, or 10 under
+  and set to go unused at the reset), judgment work with a clear
+  deliverable goes to a Fable subagent by default.
+- **Fable or Opus for the session.** While Fable's meter has that free
+  room and the week is ahead, Fable 5.2 high is the default for new
+  sessions; otherwise it is Opus 5.5 high. The default moves once a day
+  at most, by the meters' own figures, never by a trend. A session on
+  Fable is told to move to Opus 5.5 high when Fable's room ends, with a
+  toast from 20 points over its line.
+- **Work handed out.** The session keeps judgment and quick work. A
+  specified change of several files or more than a few minutes goes to
+  an implementer subagent at every level: on Opus 5.5 high, and on
+  Fable only while the week itself has 20 points of room or allowance
+  set to go unused. Routine work goes to Opus 5.5 medium. The number of
+  tiers and each tier's model and effort are yours to set (`/pacing set
+  1 fable high` brings back the older ladder with Fable as tier 1).
 - **A budget line for every day.** The weekly meter is compared with a
-  budget line that steps up at midnight. Ahead of it, the top model does nearly
-  everything; past it, more work moves down the tiers. The logged trend
-  can raise the level before the meter gets there. Fable's meter is
-  paced on the same budget line, and decides how much work goes to Fable.
+  budget line that steps up at midnight. Up to 5 points past it, the
+  routing stays as it is; further past it, nearly all work moves down
+  the tiers. The logged trend can raise the level before the meter gets
+  there. Fable's meter is paced on the same budget line, and decides how
+  much work goes to Fable.
 - **A status line after every turn:**
 
   ```
@@ -108,7 +130,11 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   drawn as a ship's console: a reactor dial for the week, the time left
   today to stay on budget, the meters, the agents at work as small
   robots with their model, a bold bar of their steps and a box of their main
-  tasks, the context and the models (`/pacing-pane` reopens it). Past
+  tasks, the context and the models. A click on an agent opens its
+  transcript: in the terminal in the main view, in the desktop app in an
+  "Agent transcript" pane that follows the agent while it runs.
+  `/pacing-pane` reopens the pane; with no view of the session attached
+  yet, it waits and opens when one is. Past
   its budget line, Fable's own meter gets an `OVER` tag; on every bar
   the stretch over the line blends to yellow by 5 points over, then
   orange and red the further over (Fable's meter is yellow only at 20
@@ -119,19 +145,24 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   pictures at the top are drawn by the pane's own code with sample
   figures (`node scripts/pane-images.mjs` makes them again); the desktop
   app's type and spacing differ a little.
-- **Role agents the session keeps.** A reader (Haiku 5.5 by default) for
-  logs, searches and unfamiliar code, a verifier for tests and checks, an
-  implementer for specified edits, and a researcher for documentation.
-  Each leaves notes per project for the next agent of its role. Several
+- **Four role agents.** A reader for logs and searches (Haiku 5.5 by
+  default) and for unfamiliar code (the lowest tier, never above it), a
+  verifier for tests and checks, an implementer for specified edits, and
+  a researcher for documentation. Each leaves notes per project for the
+  next agent of its role. An agent is kept while the next task builds on
+  its last, and replaced after five tasks or 150 000 tokens; the
+  verifier and the researcher start fresh by default, and so does any
+  role whose records show that fresh is cheaper. Several
   run at once on independent parts of a task, so it is done sooner; never
   two on the same files, and the session gives you the combined result.
 - **A long session kept affordable.** From 400 000 tokens a row offers
   to compact it; a handover is written only when a new session is the only way.
 - **A start line in every new session** with the last reading. It asks
   you to switch model only when Fable is out until the reset.
-- **A switch that knows what it costs.** A recommendation to change model
-  says what it costs in a large session, since a new model stores it all
-  again: compact first.
+- **A switch that knows what it costs.** A session on Fable is
+  recommended Opus 5.5 high when Fable's room ends. The recommendation
+  says what the change costs in a large session, since a new model
+  stores it all again: compact first.
 - **Room left over.** The pane and `/pacing-status` say when the week
   would end with allowance unused: it does not carry over.
 - **Weekly summaries** with `/pacing week`.

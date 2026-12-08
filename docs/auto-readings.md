@@ -2390,3 +2390,14 @@ empty))". The pane opened at a session's start already waits for a surface
 answers `no-surface`, the command sets `paneDue` and says so
 (`PANE_WAIT_TEXT`): the `session.attach` hook or the next prompt opens the
 pane once a view of the session is attached.
+
+## The docs say what 0.9.77 does (0.9.78)
+
+The user's words: "adjust docs and about if needed after the 10 changes". A
+read of the user-facing docs found them still saying Opus always runs the
+session, that only a reading the session takes writes the default model,
+that kept agents are always reused, and nothing of the clickable agent rows
+or of `/pacing-pane` waiting. Both READMEs, GUIDE.md, SKILL.md, INTERNALS.md
+and the plugin's description (plugin.json and marketplace.json, which
+docs.test keeps equal) now say what 0.9.77 does. The GitHub repository's
+About text names no session model and stays as it was.

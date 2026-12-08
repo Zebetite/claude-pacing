@@ -90,6 +90,8 @@ over its line, name the
 fact in a few words, as above: where the hooks module runs (a pacing
 status line shows), it tells the user itself, so give no steps and ask
 nothing; without it (as in a terminal), the line starts "switch the
-session to <model> <effort>", in the model menu's words. When the script printed a `desktop app preset:` line, say new
+session to <model> <effort>", in the model menu's words. The same when
+the `do:` line says this session belongs on another model (a session on
+Fable once Fable's room has ended). When the script printed a `desktop app preset:` line, say new
 sessions now start on that model. Name models with their effort ("Opus
 5.5 high"), never a tier number.

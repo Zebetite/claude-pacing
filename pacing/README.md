@@ -12,12 +12,15 @@ waiting. As each task finishes, its result comes back to you in the
 same chat. There are no agents to start, models to pick or settings to
 switch, and your work gets done sooner on fewer tokens.
 
-Fable 5.2 takes the hardest tasks while its meter has room, Opus 5.5
-runs the session and routine work, Sonnet and Haiku take bulky output,
-reading and test runs. Independent parts run side by side, bulky output
-stays out of your context, and kept agents are reused. A day-by-day
-budget moves more work to cheaper models only when the week runs fast,
-so it lasts until the reset. The tiers are yours to change.
+Fable 5.2 takes the hardest tasks while its meter has room, and the
+session itself while that room is large and the week is ahead; otherwise
+Opus 5.5 runs the session. Routine work goes to Opus 5.5 medium, bulky
+output and unfamiliar code to Sonnet, logs, searches and plain test runs
+to Haiku. Independent parts run side by side, bulky output stays out of
+your context, and an agent is kept only where that costs less than a
+fresh one. A day-by-day budget moves more work to cheaper models only
+when the week runs fast, so it lasts until the reset. The tiers are
+yours to change.
 
 **Who it is for:** anyone on a Claude plan with
 weekly usage limits. It does most in the Claude desktop app, where it
@@ -31,35 +34,53 @@ needs Node.js 18 or later.
   `Budget: 2h 10m left · usage: Weekly 36% Fable 40%`: how long what
   today's budget still allows will last at your pace, then the weekly
   meters;
-- the pacing pane beside the chat, in the desktop app;
+- the pacing pane beside the chat, in the desktop app; a click on an
+  agent there opens its transcript in a pane of its own;
 - a toast when the budget gets far over its line or the week is nearly
   used, and now and then a row above the prompt that offers to compact a
-  large session or, when Fable is out or far over its line, to switch
-  model (nothing is compacted or switched without your click);
+  large session or to switch to less effort; a session that runs on
+  Fable gets a toast that recommends Opus 5.5 high when Fable is out, or
+  20 points or more over its line (nothing is compacted or switched
+  without your click);
 - one line from Claude when it hands work to a subagent, saying which
   agent, which model and what for, and the result in the same session;
   independent parts of a task go to several agents at once, so the work
   is done sooner;
-- two settings written for you: after a reading you ask for, the
-  recommended model and effort for *new* sessions go into
-  `~/.claude/settings.json` (on Windows also into the desktop app's
-  default for new local sessions). `/pacing next off` turns that off.
+- two settings written for you: the recommended model and effort for
+  *new* sessions go into `~/.claude/settings.json` (on Windows also into
+  the desktop app's default for new local sessions), after a reading you
+  ask for, and after one the plugin takes by itself when that default
+  moves onto Fable or off it. `/pacing next off` turns that off.
 
-The default tiers are Opus 5.5 high for the session, Opus 5.5 medium and
-Sonnet 5.5 medium for subagents. Fable 5.2 high sits above them as
-subagents only: more hard tasks go to it the more room its own meter has,
-none once that meter is over its line or used up, so no switch is ever
-needed. The budget line is drawn against the weekly meter ("Weekly · all
-models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
+The default tiers are Opus 5.5 high, Opus 5.5 medium and Sonnet 5.5
+medium, with Fable 5.2 high above them. More hard tasks go to Fable
+subagents the more room its own meter has, none once that meter is over
+its line or used up. While it has free room (20 points or more under its
+line, or 10 under and set to go unused at the reset), judgment work with
+a clear deliverable goes to a Fable subagent by default, and while the
+week is ahead too, Fable 5.2 high is the default for new sessions;
+otherwise that is Opus 5.5 high. The default moves once a day at most,
+by the meters' own figures, never by a trend, and a session on Fable is
+told to move to Opus 5.5 high when Fable's room ends. A specified change
+of several files or more than a few minutes goes to an implementer
+subagent at every level (on Fable only while the week itself has 20
+points of room or allowance set to go unused), routine work to Opus 5.5
+medium. The reader takes logs and searches on Haiku and unfamiliar code
+on the lowest tier, never above it. The budget line is drawn against the
+weekly meter ("Weekly · all models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
 rules; `skills/pacing/SKILL.md` (reports and settings) and
 `skills/route/SKILL.md` (delegating work) are what Claude follows.
 
 ## The pacing pane
 
 Open beside the chat from the session's start (`/pacing-pane` reopens
-it): the week as a dial, the time left today to stay on budget, the
+it; with no view of the session attached yet, it waits and opens when
+one is): the week as a dial, the time left today to stay on budget, the
 meters, the agents at work with their model, a bold bar of their steps and a
-box of their main tasks, the context and the models. Sample figures
+box of their main tasks, the context and the models. A click on an agent
+opens its transcript: in the terminal in the main view, in the desktop
+app in an "Agent transcript" pane that follows the agent while it runs.
+Sample figures
 (on the organization library's page, open them under `images/` in the
 file list: the page shows a README's pictures as their descriptions):
 
@@ -79,7 +100,7 @@ file list: the page shows a README's pictures as their descriptions):
 | `skills/pacing/GUIDE.md`, `BRIEF.md` | the user guide, and the standing brief for subagents, which `config.mjs start` prints for each agent with its notes and the user's own rules |
 | `skills/pacing/INTERNALS.md` | how it works inside: the automatic readings in detail, how the budget in tokens is learned, when a report reuses the last reading, how `/pacing-status` splits use by model, how a new version is found. Nothing loads it automatically |
 | `skills/pacing/SETUP.md`, `HANDOVER.md` | the steps for `setup` and for writing a handover, read only when needed so that `SKILL.md` stays short |
-| `agents/*.md` | the four role agents the session delegates to and keeps for its whole run: `reader`, `verifier`, `implementer`, `researcher` |
+| `agents/*.md` | the four role agents the session delegates to: `reader`, `verifier`, `implementer`, `researcher`. One is kept while the next task builds on its last; the verifier and the researcher start fresh by default |
 | `skills/pacing/scripts/*.mjs` | `budget.mjs` (the rule), `config.mjs` (the ladder), `hook.mjs` (session start), `models.mjs` (the model table), `line.mjs` (the budget line, the pace and the trends, without files), `paths.mjs` (every path: Claude Code's folder, the data folder, a project's notes and handovers, the desktop app's files), `safe.mjs` (writes that several sessions can make at once without losing one), `doctor.mjs` (the self-check: is pacing working here, and what to do if not), `saved.mjs` (what handing work to agents on cheaper models saved this week), `estimate.mjs` (what this week's local sessions cost, from their transcripts: the first "Budget tokens" figure before the rate is learned) |
 | `hooks/hooks.json` | a SessionStart hook that shows the last reading and the recommended model, hands the session the delegation rules in short (again after each compaction), and says when another session has been at work in the project; a SessionEnd hook that takes this session's mark off the project |
 | `hooks/readings.json`, `readings.mjs` | automatic readings after a turn, a status line with what is left of the budget and the weekly meters' usage (both always whole) and how many subagents run (that part shrinks to keep the line within 70 characters in the desktop app), the reports `/pacing-status`, `/pacing-usage`, `/pacing-doctor` and `/pacing-saved` without a model call, and a toast when a large session resumes after an hour's pause, through a hooks module, on a Claude Code version that has them; an older one reads the file's empty `hooks` block and skips the module. `readings.test.ts` tests it (`claude plugin test`) |
@@ -131,7 +152,9 @@ folder, which an update replaces:
 
 With the next-session switch on, the skill also writes the recommended
 model into `~/.claude/settings.json` (`model`, `effortLevel`) and, on
-Windows, into the desktop app's built-in preset for new local sessions.
+Windows, into the desktop app's built-in preset for new local sessions:
+after a reading you ask for, and after an automatic one when that
+default moves onto Fable or off it (once a day at most).
 On macOS and Linux the preset is not touched; the session start line says
 when to change the model menu by hand.
 

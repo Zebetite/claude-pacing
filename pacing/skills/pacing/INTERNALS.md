@@ -41,9 +41,12 @@ reading. That happens once, and again an hour later if no reading came;
 the next session's start line says so too. `/pacing log` marks such a
 figure with its age.
 
-An automatic reading of either kind never changes the next session's
-model: that stays with the readings the session takes. On an older
-Claude Code the plugin works without automatic readings.
+An automatic reading of either kind changes the default model of new
+sessions only when they move onto Fable or off it (the table under the
+ladder in GUIDE.md), once a day at most; it then writes settings.json
+and the desktop app's preset as a reading the session takes does. Any
+other change of that default stays with the readings the session takes.
+On an older Claude Code the plugin works without automatic readings.
 
 ## The budget in tokens
 
@@ -77,7 +80,7 @@ point.
 
 The per-model figure in it must be under 30 minutes old too, or under an
 hour while it is 15 points or more under the budget line, because it
-routes the work while Fable runs tier 1. The report then says when the
+decides how much work goes to Fable. The report then says when the
 reading was taken and what it lacks (the session's context, extra
 usage). Anything older, or `/pacing usage now`, reads the meters afresh.
 `/pacing-usage` shows the same report without the model at all: when the
