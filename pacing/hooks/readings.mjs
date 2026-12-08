@@ -764,10 +764,30 @@ const countOf = (text, word) => {
 // '' for a call that is no run
 const RUN_WORDS = { Tests: ['test', 'tests', 'The tests'], Checks: ['check', 'checks', 'The checks'], Build: ['build step', 'build steps', 'The build'], Lint: ['lint check', 'lint checks', 'Lint'] };
 const counted = (n, w) => n + ' ' + (n === 1 ? w[0] : w[1]);
+// A run started in the background has not run yet: its call answers at once
+// ("Command running in background with ID: …"). It is said as running (the
+// user's word, 0.9.76: the box said "The tests ran" for a suite that had
+// only started) until a later output of the agent gives its counts
+// (settledLine).
+const RUN_GOING = { Tests: 'Running the tests…', Checks: 'Running the checks…', Build: 'Running the build…', Lint: 'Running lint…' };
+const BACKGROUND_SAID = /\brunning in background\b/i;
+export const runStarted = (e, r) => !!(e && e.run_in_background) || !!(r && r.result && r.result.backgroundTaskId) || BACKGROUND_SAID.test(textsOf(r).join('\n'));
+// a running background run's outcome, from an output that gives a pass or
+// fail count (the agent reading its log); '' when this output gives none
+export const settledLine = (kind, r) => {
+  const w = RUN_WORDS[kind];
+  if (!w || !r || r.deny) return '';
+  const text = textsOf(r).join('\n');
+  const pass = countOf(text, 'pass(?:ed|es|ing)?'), fail = countOf(text, 'fail(?:ed|ing|ures?|s)?');
+  if (fail > 0) return cut(counted(fail, w) + ' failed', OUT_CHARS);
+  if (pass !== null) return cut(counted(pass, w) + ' passed', OUT_CHARS);
+  return '';
+};
 export const runLine = (e, r) => {
   const kind = runKind(e);
   if (!kind || !r || r.deny) return '';
   const w = RUN_WORDS[kind];
+  if (!r.isError && runStarted(e, r)) return RUN_GOING[kind];
   const text = textsOf(r).join('\n');
   const pass = countOf(text, 'pass(?:ed|es|ing)?'), fail = countOf(text, 'fail(?:ed|ing|ures?|s)?');
   if (r.isError || fail > 0) {
@@ -808,14 +828,31 @@ export const meaningOf = (a, e, r) => {
     a.files = [...(a.files || []).filter(f => f !== file), file];
     a.mean = noteMeaning(a.mean, 'files', changedLine(a.files));
   }
-  a.mean = noteMeaning(a.mean, 'run', runLine(e, r));
+  const line = runLine(e, r);
+  if (line) {
+    a.mean = noteMeaning(a.mean, 'run', line);
+    // a background run waits for its counts (settledLine)
+    a.going = runStarted(e, r) && !r.isError ? runKind(e) : null;
+  } else if (a.going) {
+    const settled = settledLine(a.going, r);
+    if (settled) { a.mean = noteMeaning(a.mean, 'run', settled); a.going = null; }
+  }
   a.out = (a.mean || []).map(x => x.text);
   return JSON.stringify(a.mean || []) !== before;
 };
-// a running agent's box: what it is doing now (nowLine), then its newest
-// main task, OUT_MAIN lines at most
-export const boxOf = a => {
-  const lines = [nowLine(a && a.todo), ...((a && a.out) || [])].filter(Boolean);
+// What an agent is doing while one of its commands runs long (the user's
+// word, 0.9.76: the box did not change for other commands): the command's
+// own description, once it has run DOING_AFTER, until it answers. Quick
+// reads and greps answer before that, so they are never shown.
+export const DOING_AFTER = 10 * 1000;
+export const doingOf = (e, now) => (e && (e.tool === 'Bash' || e.tool === 'PowerShell') && !e.run_in_background
+  && typeof e.description === 'string' && e.description.trim() && !PART_CALL.test(String(e.command || ''))
+  ? { text: cut(e.description.trim(), OUT_MAIN_CHARS), at: now } : null);
+const doingLine = (a, now) => (a && a.doing && typeof now === 'number' && now - a.doing.at >= DOING_AFTER ? a.doing.text : '');
+// a running agent's box: what it is doing now (nowLine, else its long
+// command: doingLine), then its newest main task, OUT_MAIN lines at most
+export const boxOf = (a, now) => {
+  const lines = [nowLine(a && a.todo) || doingLine(a, now), ...((a && a.out) || [])].filter(Boolean);
   return lines.filter((l, i) => lines.indexOf(l) === i).slice(0, OUT_MAIN);
 };
 // a finished run's box: how it ended with its report's first clause, then
@@ -2707,8 +2744,27 @@ export const register = on => {
     } catch { /* no step known */ }
     if (e.agentId) {
       // a subagent's call: a file it changed or a run's outcome is a line
-      // of its output box (meaningOf); other calls are not shown
-      const r = await next(e);
+      // of its output box (meaningOf); other calls are not shown, but one
+      // that runs long says what it does (doingOf), drawn at DOING_AFTER
+      let doing = null;
+      try {
+        const a = agents.get(e.agentId);
+        doing = a ? doingOf(e, await $.clock.now()) : null;
+        if (doing) {
+          a.doing = doing;
+          $.clock.after(DOING_AFTER, () => { if (a.doing === doing) redraw($); });
+        }
+      } catch { /* not shown */ }
+      let r;
+      try { r = await next(e); } finally {
+        try {
+          const a = agents.get(e.agentId);
+          if (a && doing && a.doing === doing) {
+            a.doing = null;
+            if ((await $.clock.now()) - doing.at >= DOING_AFTER) redraw($);
+          }
+        } catch { /* the next draw */ }
+      }
       try {
         const a = agents.get(e.agentId);
         if (a && meaningOf(a, e, r)) { a.outAt = await $.clock.now(); redraw($); }
@@ -3148,7 +3204,7 @@ export const register = on => {
         words: (a.kind === 'session' ? 'side session ' : '') + detail(a, now, { task: TASK_MAX, step: 1 })
           + (a.kind === 'session' && a.description ? ', ' + a.description : ''),
         prog: progFigure(a, now), time: dur(now - a.startedAt),
-        model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), out: boxOf(a), outAt: a.outAt || 0 })),
+        model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), out: boxOf(a, now), outAt: a.outAt || 0 })),
       // the runs that ended in the last TASK_DONE_FOR, after them
       ...[...finished.entries()].filter(([, f]) => now - f.endedAt < TASK_DONE_FOR).map(([id, f]) => ({ id, done: true,
         text: finishedText(f.a, f.state, f.endedAt - f.a.startedAt),

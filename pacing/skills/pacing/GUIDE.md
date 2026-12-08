@@ -317,11 +317,14 @@ too, until you type `/pacing-pane`. From the top:
   run against its estimate. Then its model and effort (↑ or ↓ when
   stronger or weaker than the session's). For the two agents with the
   newest output, a small box says in plain words what it is doing now
-  ("Updating the band row tests", from its own task list), then its
-  newest main task: the files it is changing ("Changing readings.mjs and
-  pane.mjs") or its last test, check, build or lint run ("455 tests
-  passed", "2 checks failed"). Reads, searches and its own narration are
-  left out. A finished agent stays a minute with ✓ done and its report's
+  ("Updating the band row tests", from its own task list; without one,
+  a command that has run 10 seconds or more, by its description: "Wait
+  for the site suite to finish"), then its newest main task: the files it
+  is changing ("Changing readings.mjs and pane.mjs") or its last test,
+  check, build or lint run ("455 tests passed", "2 checks failed"). A run
+  started in the background says "Running the tests…" until the agent
+  reads its counts. Quick reads, searches and its own narration are left
+  out. A finished agent stays a minute with ✓ done and its report's
   first clause ("Done: …"). Long words, paths and links wrap inside the
   pane.
 - **Background tasks**: each running agent's own task list, folded to

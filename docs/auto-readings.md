@@ -2256,3 +2256,23 @@ role's start-up text (BRIEF.md), but a smaller model can pass it by. Now the
 session puts it in the task itself: `delegationText` and the route skill
 say a brief of several parts lists them and asks for `part 0 <n>` first,
 then each one done. The route skill stays at 1100 words.
+
+## A long command said, a background run running (0.9.76)
+
+The user's words: the agents' box said only "The tests ran", and did not
+change for other commands. A verifier had started a 13-minute suite with
+`run_in_background`: the call answered at once, its output gave no counts,
+and `runLine` said "ran". Now a run started in the background (the call's
+`run_in_background`, the result's `backgroundTaskId`, or "running in
+background" in its text) is "Running the tests…", and the agent keeps the
+run's kind (`a.going`) until a later output of its own gives a pass or fail
+count (`settledLine`: the agent reading the log), which says how it came
+out. The module never hears the end itself: a subagent's task notification
+goes to the subagent.
+
+Calls that are no main task still leave the box alone, but one that runs
+long says what it does: `doingOf` takes a shell call's description (not a
+background start, not a `part` call), `boxOf(a, now)` draws it as the first
+line once it has run `DOING_AFTER` (10 s), and the hook draws again at that
+moment and when the call answers. An agent's own task list (nowLine) still
+comes first. Neither `doing` nor `going` is kept across a reload.

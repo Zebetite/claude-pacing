@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt } from './readings.mjs'
+import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt, settledLine, doingOf, DOING_AFTER, boxOf } from './readings.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -5732,6 +5732,22 @@ test('the box\'s main tasks: the files it changes, a test, check, build or lint 
   expect(meaningOf(a, { tool: 'Edit', file_path: '/a/pane.mjs' }, ok(''))).toBe(false)
   expect(meaningOf(a, { tool: 'Bash', command: 'npm test' }, ok('# pass 3'))).toBe(true)
   expect(a.out).toEqual(['3 tests passed', 'Changing pane.mjs'])
+  // a run started in the background is running, not run (0.9.76), until an
+  // output of the agent gives its counts
+  const bg = { tool: 'Bash', command: 'npm test', run_in_background: true }
+  expect(runLine(bg, ok('Command running in background with ID: b1'))).toBe('Running the tests…')
+  expect(runLine({ tool: 'Bash', command: 'npm run build' }, ok('Command running in background with ID: b2. Output is being written to: x'))).toBe('Running the build…')
+  const g: any = {}
+  expect(meaningOf(g, bg, ok('Command running in background with ID: b1'))).toBe(true)
+  expect(g.out).toEqual(['Running the tests…'])
+  expect(meaningOf(g, { tool: 'Bash', command: 'tail -3 out/run.log' }, ok('=== metroid06 @ phone ==='))).toBe(false)
+  expect(g.out).toEqual(['Running the tests…'])
+  expect(meaningOf(g, { tool: 'Bash', command: 'tail -3 out/run.log' }, ok('# pass 12\n# fail 2'))).toBe(true)
+  expect(g.out).toEqual(['2 tests failed'])
+  // settled once: a later count is no longer this run's
+  expect(meaningOf(g, { tool: 'Bash', command: 'cat other.log' }, ok('# pass 99'))).toBe(false)
+  expect(settledLine('Tests', ok('nothing counted'))).toBe('')
+  expect(settledLine('Checks', ok('ok   node tests (455 pass)'))).toBe('455 checks passed')
   // how it ended: its report's first clause, a leading "Done." left out; then its newest main task
   expect(doneLine('done', '## Logs read\n- 3 failures')).toBe('Done: Logs read')
   expect(doneLine('done', 'Done. Fable\'s meter now has its own scale; the week keeps its own.')).toBe('Done: Fable\'s meter now has its own scale')
@@ -5741,6 +5757,27 @@ test('the box\'s main tasks: the files it changes, a test, check, build or lint 
   expect(finishedOut(a, 'done', 'Done. The band row waits for the turn.')).toEqual(['Done: The band row waits for the turn', '3 tests passed'])
   expect(finishedOut({ mean: [{ kind: 'files', text: 'Changing a.mjs' }], files: ['a.mjs'] }, 'done', '')).toEqual(['Changed a.mjs'])
   expect(finishedOut({}, 'stopped', '')).toEqual([])
+})
+
+test('a command an agent runs long is said in its box from DOING_AFTER on; quick ones, background starts and parts never', () => {
+  const T = 1000000
+  const wait = { tool: 'Bash', command: 'until [ -f out/run.log.done ]; do sleep 30; done', description: 'Wait for the metroid06 run to finish' }
+  const d = doingOf(wait, T)
+  expect(d).toEqual({ text: 'Wait for the metroid06 run to finish', at: T })
+  expect(DOING_AFTER).toBe(10000)
+  expect(boxOf({ doing: d }, T + 5000)).toEqual([])
+  expect(boxOf({ doing: d }, T + DOING_AFTER)).toEqual(['Wait for the metroid06 run to finish'])
+  // under the newest main task's line, which stays
+  expect(boxOf({ doing: d, out: ['Running the tests…'] }, T + 60000)).toEqual(['Wait for the metroid06 run to finish', 'Running the tests…'])
+  // its own task list says what it does first
+  expect(boxOf({ doing: d, todo: [{ text: 'run the suites', doing: 'Running the suites', status: 'in_progress' }] }, T + 60000)).toEqual(['Running the suites'])
+  // without a time: as before
+  expect(boxOf({ doing: d })).toEqual([])
+  expect(doingOf({ ...wait, run_in_background: true }, T)).toBe(null)
+  expect(doingOf({ tool: 'Bash', command: 'node "/p/scripts/config.mjs" part 1 3', description: 'Report part 1' }, T)).toBe(null)
+  expect(doingOf({ tool: 'Bash', command: 'ls' }, T)).toBe(null)
+  expect(doingOf({ tool: 'Read', file_path: 'a', description: 'x' } as any, T)).toBe(null)
+  expect(doingOf({ ...wait, description: 'x'.repeat(200) }, T)!.text).toHaveLength(OUT_MAIN_CHARS)
 })
 
 test('an agent\'s figures have places of their own on the desktop: the progress at its bar\'s right end, the time at the right of the tag\'s line, the words without both', () => {
@@ -6033,6 +6070,48 @@ test('an agent\'s box in the pane from what the engine hands the module: the fil
   texts = await paneTexts()
   expect(texts.some((s: string) => s.startsWith('reader: read the logs'))).toBe(false)
   expect(texts).not.toContain('Done: Logs read')
+})
+
+test('a suite an agent starts in the background is running, its long wait is said after DOING_AFTER, and the counts it reads settle the run (0.9.76)', async ($, on) => {
+  engine(on)
+  big(on)
+  const clock = mock.clock(on, { now: T0 })
+  on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'ag1' }))
+  on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
+  on('fs.read', () => ({ value: '{}' }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
+  let release = () => {}
+  const gate = new Promise<void>(r => { release = r })
+  on('tool.call', async (_: unknown, e: any) => {
+    if (e.run_in_background) return { result: { backgroundTaskId: 'b1' }, text: 'Command running in background with ID: b1' }
+    if (String(e.command).startsWith('until')) { await gate; return { result: {}, text: '' } }
+    if (String(e.command).startsWith('tail')) return { result: {}, text: '# tests 13\n# pass 12\n# fail 1\n' }
+    return { result: {}, text: '' }
+  })
+  const box = async () => {
+    const ui = await $.ui.mount(PANE)
+    const t = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
+    await ui.unmount()
+    const from = t.indexOf('Haiku 5.5') + 1
+    const to = t.findIndex((x: string, i: number) => i >= from && /^▸ /.test(x))
+    return t.slice(from, to < 0 ? t.length : to).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(x)))
+  }
+  await $.session.measure(measure(10))
+  await spawn($, 'pacing:verifier', 'haiku', true, 'run the suites')
+  await $.tool.call({ tool: 'Bash', command: 'npm test', description: 'Start the site suite', run_in_background: true, agentId: 'ag1' } as any)
+  expect(await box()).toEqual(['Running the tests…'])
+  const waiting = $.tool.call({ tool: 'Bash', command: 'until [ -f out/run.log.done ]; do sleep 30; done', description: 'Wait for the site suite to finish', agentId: 'ag1' } as any)
+  await clock.advance(DOING_AFTER - 1000)
+  expect(await box()).toEqual(['Running the tests…'])
+  await clock.advance(1000)
+  expect(await box()).toEqual(['Wait for the site suite to finish', 'Running the tests…'])
+  release()
+  await waiting
+  expect(await box()).toEqual(['Running the tests…'])
+  await $.tool.call({ tool: 'Bash', command: 'tail -5 out/run.log', description: 'Read the end of the log', agentId: 'ag1' } as any)
+  expect(await box()).toEqual(['1 test failed'])
 })
 
 // ---- the context bar between turns (0.9.50) ----
