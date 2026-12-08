@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { paneView } from '../pacing/hooks/pane.mjs';
+import { paneView, agentTranscriptView } from '../pacing/hooks/pane.mjs';
 import { paneModel } from '../pacing/hooks/readings.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -201,6 +201,14 @@ const STRESS = {
     tasks: [{ kind: 'shell', what: 'node ' + LONG, state: 'running', time: '12m' }],
   },
 };
+// an agent's transcript pane (0.9.77), with sample rows
+const AGENT_SAMPLE = { title: 'verifier: run all of pacing\x27s checks for 0.9.77', status: 'Running · Haiku 5.5 medium', rows: [
+  { kind: 'task', text: 'Run all of pacing\x27s checks on the uncommitted 0.9.77 work and report pass/fail with every failure quoted verbatim.' },
+  { kind: 'said', text: 'Starting with the node tests and the docs checks.' },
+  { kind: 'tool', text: 'Bash: Report part 0 of 2' }, { kind: 'tool', text: 'Bash: Run pacing\x27s node tests and docs checks' },
+  { kind: 'said', text: 'Part 1 passed: 412 tests, 0 failed, 1m 48s. Now the kit tests.' },
+  { kind: 'tool', text: 'Bash: Run the hooks module\x27s kit tests' }, { kind: 'tool', text: 'Read: X:/pacing/pacing/hooks/readings.test.ts' },
+] };
 const htmlAt = process.argv.indexOf('--html');
 if (htmlAt >= 0) {
   const file = process.argv[htmlAt + 1];
@@ -214,7 +222,9 @@ if (htmlAt >= 0) {
     + '<body style="margin:0;padding:16px;background:#141413;color:#e5e7eb;font-family:system-ui,Segoe UI,sans-serif">'
     + '<p style="margin:0 0 12px;color:#9ca3af;font-size:13px">Drawn by pane.mjs with sample figures; the app’s own buttons and spacing are close to this, not the same.</p>'
     + rows.map(([name, view]) => '<h2 style="font-size:15px;margin:16px 0 8px">' + name + '</h2><div style="display:flex;gap:16px;overflow-x:auto;align-items:flex-start">'
-      + SHOTS.map(s => cell(view, s)).join('') + '</div>').join('') + '</body></html>';
+      + SHOTS.map(s => cell(view, s)).join('') + '</div>').join('')
+    + '<h2 style="font-size:15px;margin:16px 0 8px">Agent transcript</h2><div style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px">'
+    + agentTranscriptView(t, AGENT_SAMPLE, { surface: 'desktop', now: 0 }).html + '</div></body></html>';
   fs.writeFileSync(file, html);
   console.log('wrote ' + file);
   process.exit(0);

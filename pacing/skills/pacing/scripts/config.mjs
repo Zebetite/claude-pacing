@@ -274,6 +274,20 @@ const localFor = root => {
 // many tasks, or a notification this large, the next task goes to a fresh
 // one (SKILL.md, "Retain them"). The totals below are what tunes them.
 const KEEP_TASKS = 5, KEEP_TOKENS = 150000, KEPT_HOURS = 24;
+// Resuming is not cheaper as such (0.9.77, the recorded runs: a verifier 24k
+// tokens fresh against 61k resumed, an Opus 5.5 high implementer 184k against
+// 207k). So the verifier and the researcher, whose tasks rarely build on the
+// one before, start fresh by default, and any role does where its own
+// recorded averages (the same model and effort) show a fresh run cheaper:
+// one fresh run and three resumed ones at least, the resumed ones a tenth dearer.
+const FRESH_ROLES = ['verifier', 'researcher'];
+const BUILDS = 'keep this one only for a task that builds on its last';
+const mean = l => l.reduce((x, n) => x + n, 0) / l.length;
+const cheaperFresh = (runs, role, model, effort) => {
+  const mine = runs.filter(r => r.role === role && r.model === model && r.effort === effort);
+  const fresh = mine.filter(r => !r.resumed).map(r => r.tokens), resumed = mine.filter(r => r.resumed).map(r => r.tokens);
+  return fresh.length >= 1 && resumed.length >= 3 && mean(resumed) >= mean(fresh) * 1.1 ? { fresh: mean(fresh), resumed: mean(resumed) } : null;
+};
 const readRuns = f => readJsonl(f).rows;
 // 84000, 84k or 84.5k
 const parseTokens = v => { const m = /^(\d+(?:\.\d+)?)(k?)$/i.exec(String(v || '')); return m ? Math.round(Number(m[1]) * (m[2] ? 1000 : 1)) : null; };
@@ -482,8 +496,14 @@ switch (cmd || 'show') {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.appendFileSync(f, JSON.stringify({ t: new Date().toISOString(), role: a, id, model, effort, tokens, resumed: tasks > 1, ...(spent ? { spent } : {}) }) + '\n');
     const full = tasks >= KEEP_TASKS || tokens >= KEEP_TOKENS;
+    const less = cheaperFresh(readRuns(f), a, model, effort);
+    // one sentence, without a closing bracket inside: the hooks module hands
+    // it to the session as it stands (readings.mjs freshOf)
+    const why = full ? KEEP_TASKS + ' tasks or ' + kTok(KEEP_TOKENS) + ' tokens reached'
+      : less ? 'fresh is cheaper for this role, ' + kTok(Math.round(less.fresh)) + ' tokens a run against ' + kTok(Math.round(less.resumed)) + ' resumed; ' + BUILDS
+        : FRESH_ROLES.includes(a) ? 'a ' + a + ' starts fresh by default; ' + BUILDS : null;
     console.log('recorded: ' + a + ' ' + id + ', task ' + tasks + ', ' + kTok(tokens) + ' tokens'
-      + (full ? '; the next ' + a + ' task goes to a fresh agent (' + KEEP_TASKS + ' tasks or ' + kTok(KEEP_TOKENS) + ' tokens reached)' : ''));
+      + (why ? '; the next ' + a + ' task goes to a fresh agent (' + why + ')' : ''));
     break;
   }
   case 'agents': {
@@ -496,8 +516,11 @@ switch (cmd || 'show') {
       if (!last) { console.log('  ' + r.padEnd(12) + 'none'); continue; }
       const tasks = runs.filter(x => x.id === last.id).length;
       const full = tasks >= KEEP_TASKS || last.tokens >= KEEP_TOKENS;
+      const less = cheaperFresh(runs, r, last.model, last.effort);
       console.log('  ' + r.padEnd(12) + last.id + '  ' + modelText(last) + ', ' + tasks + (tasks === 1 ? ' task, ' : ' tasks, ')
-        + kTok(last.tokens) + ' tokens last, ' + agoText(last.t) + (full ? '; next task: a fresh one' : ''));
+        + kTok(last.tokens) + ' tokens last, ' + agoText(last.t) + (full ? '; next task: a fresh one'
+          : less ? '; next task: a fresh one (fresh is cheaper), unless it builds on the last'
+            : FRESH_ROLES.includes(r) ? '; next task: a fresh one, unless it builds on the last' : ''));
     }
     // what a fresh start costs against a resumed task, per role and model
     const groups = new Map();
@@ -518,6 +541,12 @@ switch (cmd || 'show') {
     console.log('');
     console.log('runs since ' + runs[0].t.slice(0, 10) + ', by role and model:');
     for (const r of rows) console.log('  ' + r.map((v, c) => (c < 2 ? v.padEnd(w[c]) : v.padStart(w[c]))).join('  '));
+    // where the averages show it: a fresh agent is the cheaper one
+    for (const g of groups.values()) {
+      if (g.fresh.length >= 1 && g.resumed.length >= 3 && mean(g.resumed) >= mean(g.fresh) * 1.1) {
+        console.log('  fresh is cheaper: ' + g.role + ' on ' + g.model + ', ' + avg(g.fresh) + ' tokens a run against ' + avg(g.resumed) + ' resumed; keep one only for a task that builds on its last');
+      }
+    }
     break;
   }
   case 'start': {

@@ -62,8 +62,8 @@ line and the next session's model, logs the reading for the hook and
 (unless `next off`) makes that model the default for new sessions in
 `~/.claude/settings.json` and, on Windows, the desktop app's built-in
 preset (read at app start; a user-made preset keeps its own). `--dry`
-computes only. `(auto)` readings come from the hooks module and never
-set the next session's model.
+computes only. `(auto)` readings come from the hooks module and set
+the next session's model only when it moves on or off Fable.
 
 ## 2. Report
 

@@ -33,23 +33,25 @@ This session's model is the user's to set; the lever is delegation.
 
   | agent type | takes | tier |
   |---|---|---|
-  | `pacing:reader` | bulky reading: logs, many files, unfamiliar code | its own: the `reader` line |
+  | `pacing:reader` | bulky reading | logs, searches: the `reader` line; unfamiliar code: the lowest tier, never above |
   | `pacing:verifier` | test suites, builds, checks; never fixes | a plain run: its own, the `verifier` line; a check to judge: the lowest |
   | `pacing:implementer` | a specified change | the one its class routes to |
   | `pacing:researcher` | documentation and the web | the routine one; many pages: the lowest |
 
   A plain run asks only whether it passed and quotes what failed; a check
-  judges a result against points the task names. Tier 1 work stays here.
+  judges a result against points the task names. Tier 1 keeps judgment
+  and quick work here; a specified change of several files or more than a
+  few minutes goes to `pacing:implementer` at every level.
   The roles fetch their rules and notes themselves: the prompt holds only
   the task, the project folder, the files, the goal and what was ruled
   out. A task of several parts lists them and asks for `part 0 <n>`
   first, for the pane's progress bar. Start
   independent agents in one message.
-- **Retain them**: keep each agent's id and send the role's next task to
-  it with SendMessage. A fresh one when the routing gives that work
-  another tier (an agent keeps its model), when the task is unrelated to
-  what it read, or when pacing says the role needs one (about five tasks
-  or 150 000 tokens: its history is re-sent every task). Never start two
+- **Retain them** only where the next task builds on the last: send it
+  to the kept agent's id with SendMessage. Else a fresh one: the verifier
+  and the researcher by default, another tier (an agent keeps its model),
+  an unrelated task, or when pacing says so (five tasks, 150 000 tokens,
+  "fresh is cheaper": the history is re-sent every task). Never start two
   of one role over the same files.
   Several small tasks for one role go to the kept agent in one message, never one start each;
   a task too small for a start waits for the next batch or stays in the session.
@@ -61,8 +63,8 @@ This session's model is the user's to set; the lever is delegation.
   and the important content itself, verbatim (texts the user will see,
   example lines, drafts, each choice and why). Pass on a part's update in
   a few lines when it arrives. Ask a decision an agent needs here and send it to the same agent with SendMessage. Never end a reply by pointing the user at another session or a transcript.
-- **Every level, `ahead` and a debugging hunt too**: wide reading to the
-  reader, runs over a minute to the verifier; the hunt's reasoning stays.
+- **A debugging hunt too**: wide reading to the reader, runs over a
+  minute to the verifier; its reasoning stays.
 - **Input stays here**: a task that needs the user's input on the way (a
   question, a choice, a go-ahead) stays here. Anything else may go to an agent unless you judge it belongs here; a step that is outward-facing or hard to undo usually does.
 - **Say what runs**, one line each and no more: on delegating, the agent, its model
@@ -85,23 +87,23 @@ This session's model is the user's to set; the lever is delegation.
 - **Over**: the routing stays as on pace until the week is more than 5
   points over; say nothing about it. Never suggest less effort for being
   over the line.
-- **Throttle**: no manual change now: dispatch to tier 2 subagents and
+- **Throttle**: dispatch to tier 2 subagents and
   check results.
 - **Other sessions**: at throttle, or with the per-model meter out or
   held, list them (`mcp__ccd_session_mgmt__list_sessions`) and offer to
   move those above the recommendation (`set_session_model` /
   `set_session_effort`; the app asks; other sessions only), never unasked.
-- **`upward:` line**: work that a stronger model or more effort does
-  better goes to the subagent it names, with that model and effort on the
-  Agent call, as much of it as the line says: with Fable above the ladder,
-  the more room in its meter the more goes to it (the hardest task one at
-  a time, then judgment work, then judgment and medium work). Use that
-  room: it does not carry over. Routine, trivial and bulky work never goes
-  up, nor open-ended debugging without a clear case.
-- **`unused:` line**: allowance is left over at the reset, and it does not
-  carry over: keep medium work here and send judgment work up as the
-  `upward:` line says. Say it once if the user asks about models or
-  effort; never raise the session's effort unasked.
+- **`upward:` line**: work a stronger model or more effort does better
+  goes to the subagent it names, at that model and effort, as much as the
+  line says: with Fable above the ladder, more the
+  more room in its meter (the hardest task one at a time, then judgment
+  work, then judgment work "by default", specified changes too while the
+  week has room; a session on Fable sends it to a Fable subagent as
+  well). That room does not carry over. Routine, trivial and
+  bulky work never goes up, nor open-ended debugging without a clear case.
+- **`unused:` line**: send work up as the `upward:` line says. Say it
+  once if the user asks about models or effort; never raise the session's
+  effort unasked.
 - **5-hour window**: at 85 % or more, hold heavy work until the printed
   time; if its `5-hour window` line says it fills before the reset, delegate bulky
   work or pause heavy runs.

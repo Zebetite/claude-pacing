@@ -5,7 +5,8 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt, settledLine, doingOf, DOING_AFTER, boxOf } from './readings.mjs'
+import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt, settledLine, doingOf, DOING_AFTER, boxOf, AGENT_PANE_TITLE, PANE_WAIT_TEXT } from './readings.mjs'
+import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -1402,8 +1403,8 @@ test('a pane the engine does not place: /pacing-pane says why', async ($, on) =>
   engine(on)
   offers(on)
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000000 } } }))
-  on('ui.open', () => ({ value: { isPlaced: false, reason: 'no surface attached' } }))
-  expect((await $.command.run({ command: 'pacing-pane', args: '' } as any)).text).toBe('Pacing pane: not shown (no surface attached).')
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'too narrow' } }))
+  expect((await $.command.run({ command: 'pacing-pane', args: '' } as any)).text).toBe('Pacing pane: not shown (too narrow).')
   // the pane before any reading or turn
   const ui = await $.ui.mount(PANE)
   expect((await ui.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['No reading yet in this session: /pacing usage takes one.', '▸ CONTEXT', 'Not measured yet; it shows after the next turn.', 'Auto Compact at 750k'])
@@ -1435,6 +1436,32 @@ test('the pane on a surface without Svg, and minimized: the same figures as rows
   expect((await glance.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['10% of the week left to use today to stay on budget', 'Weekly 10%'])
   expect((await glance.findAll({ type: 'Button' })).length).toBe(0)
   await glance.unmount()
+})
+
+test('/pacing-pane with no view attached waits for one and opens when it attaches (0.9.77)', async ($, on) => {
+  engine(on)
+  offers(on)
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000000 } } }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => ({ value: undefined }))
+  on('store.delete', () => ({ value: undefined }))
+  const opened: string[] = []
+  let surfaces: string[] = []
+  on('session.surfaces', () => ({ value: surfaces }))
+  on('session.attach', (_: unknown, e: any) => ({ ...e }))
+  let reason = ''
+  on('ui.open', (_: unknown, e: any) => (opened.push(e.id), { value: reason ? { isPlaced: false, reason } : { isPlaced: true } }))
+  expect((await $.command.run({ command: 'pacing-pane', args: '' } as any)).text).toBe(PANE_WAIT_TEXT)
+  expect(opened).toEqual([])
+  surfaces = ['desktop']
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  expect(opened).toEqual([PANE_ID])
+  // a surface listed, but the open meets none yet: it waits the same way
+  reason = 'no-surface: no surface is attached ($.session.surfaces() is empty)'
+  expect((await $.command.run({ command: 'pacing-pane', args: '' } as any)).text).toBe(PANE_WAIT_TEXT)
+  reason = ''
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID])
 })
 
 test('the pane opens by itself at a session\'s start; closed by the person it stays closed, until /pacing-pane', async ($, on) => {
@@ -3526,6 +3553,11 @@ test('the record\'s words: the role of a type, a model\'s short name, the line a
   expect(freshOf('recorded: implementer ag1, task 1, 41k tokens\n')).toBeNull()
   expect(freshNote([FRESH_LINE])).toBe('Pacing (automatic note, not from the user): the next implementer task goes to a fresh agent (5 tasks or 150k tokens reached). Start a new agent of that role for it, not the kept one.')
   expect(freshNote([])).toBeNull()
+  // 0.9.77: a role fresh by default is no note; "fresh is cheaper" leaves the kept one a task that builds on its last
+  expect(freshOf('recorded; the next verifier task goes to a fresh agent (a verifier starts fresh by default; keep this one only for a task that builds on its last)')).toBeNull()
+  const cheaper = 'the next implementer task goes to a fresh agent (fresh is cheaper for this role, 184k tokens a run against 207k resumed; keep this one only for a task that builds on its last)'
+  expect(freshOf('recorded; ' + cheaper)).toBe(cheaper)
+  expect(freshNote([cheaper])).toBe('Pacing (automatic note, not from the user): ' + cheaper + '. Start a new agent of that role for it, unless the task builds on the kept one\'s last.')
 })
 
 test('a role agent\'s finished task is recorded by the module: role, id, model, effort, the tokens the engine\'s list has and what the run spent', async ($, on) => {
@@ -4912,21 +4944,23 @@ test('a monitor whose own time limit passed a minute ago with no word leaves the
 
 // ---- an agent's transcript from its row ----
 
-test('a press on an agent\'s row in the terminal\'s pane opens that agent\'s transcript; a refusal is one toast; a side session\'s row is text', async ($, on) => {
+test('a press on an agent\'s row in the terminal\'s pane opens that agent\'s transcript; a refusal opens pacing\'s transcript pane; a side session\'s row is text', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
   const seen = { toasts: [] as string[] }
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'ag1' }))
-  on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
+  on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', taskStatus: 'running', description: 'read the logs', type: 'x' }] }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   // the pane is on show, so the agents' own toasts stay away
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
-  const views: any[] = []
+  const views: any[] = [], opened: any[] = []
   let deny: string | undefined
   on('ui.view', (_: unknown, e: any) => (views.push(e), { value: deny ? { deny } : {} }))
+  on('ui.open', (_: unknown, e: any) => (opened.push(e), { value: { isPlaced: true } }))
+  on('session.messages', () => ({ value: [{ role: 'user', text: 'read the logs', toolUses: [] }] }))
   // a side session this one started, working
   on('tool.call', (_: unknown, e: any) => (e.tool === SESSIONS_TOOL
     ? { result: {}, text: JSON.stringify([{ sessionId: 'local_side', title: 'Fix the docs build', startedBy: 'local_host', isRunning: true }]) } : { result: {} }))
@@ -4943,52 +4977,78 @@ test('a press on an agent\'s row in the terminal\'s pane opens that agent\'s tra
   expect(texts.filter((s: string) => s.includes('side session'))).toEqual(['🤖 side session Fix the docs build is running 20s, Fix the docs build'])
   await ui.press({ key: 'pacing-agent-ag1' })
   expect(views).toEqual([{ agentId: 'ag1' }])
-  expect(seen.toasts).toEqual([])
-  // the engine says why not
+  expect(opened).toEqual([])
+  // the engine says why not: pacing's own pane instead, and no toast
   deny = 'the tasks list shows none for it.'
   await ui.press({ key: 'pacing-agent-ag1' })
+  await clock.settle()
   await ui.unmount()
   expect(views.length).toBe(2)
-  expect(seen.toasts).toEqual(['❌ the agent\'s transcript did not open: the tasks list shows none for it.'])
+  expect(opened.map(o => [o.id, o.title])).toEqual([[AGENT_PANE_ID, AGENT_PANE_TITLE]])
+  expect(seen.toasts).toEqual([])
   expect(viewDeniedText(undefined)).toBe('❌ the agent\'s transcript did not open.')
   expect(viewDeniedText('x'.repeat(200))).toHaveLength('❌ the agent\'s transcript did not open: '.length + 80 + 1)
 })
 
-test('the agents\' rows on a desktop are text, no Button; after a "no main view here" the terminal\'s are text too', async ($, on) => {
+test('on a desktop a press opens pacing\'s transcript pane, which follows the agent; once the view is refused there it is not asked again', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
   const seen = { toasts: [] as string[] }
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'ag1' }))
-  on('agent.list', () => ({ value: [{ id: 'ag1', status: 'running', description: '', type: 'x' }] }))
+  let status = 'running'
+  on('agent.list', () => ({ value: [{ id: 'ag1', status, taskStatus: status, description: 'read the logs', type: 'x', model: 'claude-haiku-5-5', effort: 'medium' }] }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
-  const views: any[] = []
-  on('ui.view', (_: unknown, e: any) => (views.push(e), { value: { deny: 'no main view here.' } }))
+  const views: any[] = [], opened: any[] = [], reads: any[] = []
+  on('ui.view', (_: unknown, e: any) => (views.push(e), { value: { deny: 'no press in an app that switches views' } }))
+  let placed = true
+  on('ui.open', (_: unknown, e: any) => (opened.push(e), { value: placed ? { isPlaced: true } : { isPlaced: false, reason: 'no surface' } }))
+  let said = [{ role: 'user', text: 'Read the logs', toolUses: [] }, { role: 'assistant', text: 'Reading.', toolUses: [{ tool: 'Read', input: { file_path: '/l/a.log' } }] }]
+  on('session.messages', (_: unknown, e: any) => (reads.push(e), { value: said }))
+  on('tool.call', () => ({ result: {} }))
   await $.session.measure(measure(10))
   await spawn($, 'pacing:reader', 'haiku', true, 'read the logs')
   await clock.advance(20000)
   const agentButtons = async (ui: any) => (await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key).filter((k: string) => String(k).startsWith('pacing-agent-'))
-  // the desktop: the row as text
+  // the desktop: the row is a Button now
   let ui = await $.ui.mount(PANE)
-  expect(await agentButtons(ui)).toEqual([])
-  expect((await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((t: string) => String(t).includes('read the logs'))).toEqual(['reader: read the logs'])
-  // (its time has its own place, at the right under the words)
-  expect((await ui.findAll({ type: 'Text' })).map((t: any) => t.text)).toContain('20s')
-  await ui.unmount()
-  // the terminal: a Button, until the engine says it draws no main view
-  ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as any)
   expect(await agentButtons(ui)).toEqual(['pacing-agent-ag1'])
   await ui.press({ key: 'pacing-agent-ag1' })
   await clock.settle()
-  await ui.unmount()
   expect(views).toEqual([{ agentId: 'ag1' }])
-  expect(seen.toasts).toEqual(['❌ the agent\'s transcript did not open: no main view here.'])
-  ui = await $.ui.mount({ ...PANE, surface: 'terminal', requestId: 'pacing-2' } as any)
-  expect(await agentButtons(ui)).toEqual([])
+  expect(opened.map(o => o.id)).toEqual([AGENT_PANE_ID])
+  expect(reads).toEqual([{ agentId: 'ag1', last: AGENT_LAST }])
+  expect(seen.toasts).toEqual([])
+  // the pane: its words, how it stands, the rows
+  // (drawn anew at each look: this test stubs ui.invalidate)
+  const shown = async () => { const pane = await $.ui.mount({ ...PANE, requestId: AGENT_PANE_ID } as any); const s = (await pane.findAll({ type: 'Text' })).map((t: any) => t.text); await pane.unmount(); return s }
+  expect(await shown()).toEqual(['▸ AGENT', 'read the logs', 'Running · Haiku 5.5 medium', '▸ TASK', 'Read the logs', '▸ TRANSCRIPT', 'Reading.', '⚙ Read: /l/a.log'])
+  // pressed again: straight to the pane, the view not asked again
+  await ui.press({ key: 'pacing-agent-ag1' })
+  await clock.settle()
+  expect(views.length).toBe(1)
+  expect(opened.length).toBe(2)
+  // a pane that cannot be placed: one toast says why
+  placed = false
+  await ui.press({ key: 'pacing-agent-ag1' })
+  await clock.settle()
   await ui.unmount()
+  expect(seen.toasts).toEqual(['❌ the agent\'s transcript did not open: no surface.'])
+  placed = true
+  // the agent calls a tool: read again after AGENT_READ_GAP, once for a burst
+  const readsBefore = reads.length
+  said = [...said, { role: 'assistant', text: 'Done: 2 errors.', toolUses: [] }]
+  status = 'completed'
+  await $.tool.call({ tool: 'Grep', pattern: 'x', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Grep', pattern: 'y', agentId: 'ag1' } as any)
+  expect(reads.length).toBe(readsBefore)
+  await clock.advance(AGENT_READ_GAP)
+  await clock.settle()
+  expect(reads.length).toBe(readsBefore + 1)
+  expect(await shown()).toEqual(['▸ AGENT', 'read the logs', 'Finished · Haiku 5.5 medium', '▸ TASK', 'Read the logs', '▸ TRANSCRIPT', 'Reading.', '⚙ Read: /l/a.log', 'Done: 2 errors.'])
 })
 
 test('an agent\'s row as it is drawn: the robot beside a Button that holds its words; on the terminal the Button alone; without an id, text as before', () => {

@@ -28,7 +28,7 @@ describe('budget.mjs --source hook', () => {
       assert.equal(j.line, 20);
       assert.equal(j.logged, true);
       assert.equal(j.premiumOut, false);
-      assert.equal(j.do, 'the session\'s model keeps judgment and quick work; still hand out bulky reading to the reader, test and build runs to the verifier, and the contained hard tasks the upward line names, so the work is done sooner and the session\'s context stays small');
+      assert.equal(j.do, 'the session keeps judgment and quick work; a specified change of several files or more than a few minutes goes to pacing:implementer on Opus 5.5 high, routine work to an Opus 5.5 medium subagent, bulky reading to the reader, test and build runs to the verifier, and the work the upward line names to the model it names');
       assert.equal(j.ofBudget, 50);
     } finally { s.cleanup(); }
   });

@@ -55,7 +55,10 @@ if (opt('--session') !== undefined) {
 }
 if (!session) {
   const st = readJson(path.join(dataDir, 'state.json'));
-  if (st && st.next && MODELS[st.next.model]) { session = st.next.model; sessionFrom = 'state'; }
+  // nextOnLadder: the ladder's tier while new sessions start on the model
+  // above it (budget.mjs premNext), which this session need not run on
+  const t = st && (st.nextOnLadder || st.next);
+  if (t && MODELS[t.model]) { session = t.model; sessionFrom = 'state'; }
 }
 if (!session) {
   const { cfg } = loadConfig(checkConfig);

@@ -422,9 +422,41 @@ describe('kept agents', () => {
     assert.ok(runs.every(r => r.tokens >= 40000));
   }));
   test('the fifth task or 150k tokens says the next task goes to a fresh agent', withHome(s => {
-    for (let i = 1; i <= 4; i++) assert.doesNotMatch(s.config(['agent', 'verifier', 'v1', 'sonnet', 'medium', '10k']).out, /fresh/);
-    assert.match(s.config(['agent', 'verifier', 'v1', 'sonnet', 'medium', '10k']).out, /task 5, .*the next verifier task goes to a fresh agent/);
-    assert.match(s.config(['agent', 'implementer', 'i1', 'opus', 'high', '150000']).out, /task 1, 150k tokens; the next implementer task goes to a fresh agent/);
+    for (let i = 1; i <= 4; i++) assert.doesNotMatch(s.config(['agent', 'reader', 'r1', 'sonnet', 'medium', '10k']).out, /fresh/);
+    assert.match(s.config(['agent', 'reader', 'r1', 'sonnet', 'medium', '10k']).out, /task 5, .*the next reader task goes to a fresh agent \(5 tasks or 150k tokens reached\)$/m);
+    assert.match(s.config(['agent', 'implementer', 'i1', 'opus', 'high', '150000']).out, /task 1, 150k tokens; the next implementer task goes to a fresh agent \(5 tasks or 150k tokens reached\)$/m);
+  }));
+  test('the verifier and the researcher start fresh by default, unless the task builds on the last (0.9.77)', withHome(s => {
+    const WHY = role => new RegExp('; the next ' + role + ' task goes to a fresh agent \\(a ' + role + ' starts fresh by default; keep this one only for a task that builds on its last\\)$', 'm');
+    assert.match(s.config(['agent', 'verifier', 'v1', 'haiku', 'medium', '24k']).out, WHY('verifier'));
+    assert.match(s.config(['agent', 'researcher', 'w1', 'sonnet', 'medium', '30k']).out, WHY('researcher'));
+    // the reader and the implementer are kept
+    assert.doesNotMatch(s.config(['agent', 'reader', 'r1', 'haiku', 'medium', '24k']).out, /fresh/);
+    assert.doesNotMatch(s.config(['agent', 'implementer', 'i1', 'opus', 'medium', '90k']).out, /fresh/);
+    // one sentence the hooks module can hand on whole: no bracket inside the brackets
+    const said = s.config(['agent', 'verifier', 'v2', 'haiku', 'medium', '24k']).out.match(/the next \w+ task goes to a fresh agent(?: \([^)\n]*\))?/)[0];
+    assert.ok(said.endsWith('builds on its last)'), said);
+    assert.match(s.config(['agents']).out, /^ {2}verifier +v2 {2}Haiku 5\.5 medium, 1 task, 24k tokens last, .* ago; next task: a fresh one, unless it builds on the last$/m);
+  }));
+  test('"fresh is cheaper" for a role whose recorded averages show it: one fresh run, three resumed, a tenth dearer (0.9.77)', withHome(s => {
+    const rec = (id, tokens, model = 'opus') => s.config(['agent', 'implementer', id, model, 'high', tokens]).out;
+    // a fresh run at 100k, then resumed ones at 120k: said from the third resumed one
+    assert.doesNotMatch(rec('i1', '100k'), /fresh/);
+    assert.doesNotMatch(rec('i1', '120k'), /fresh/);
+    assert.doesNotMatch(rec('i1', '120k'), /fresh/);
+    assert.match(rec('i1', '120k'), /task 4, 120k tokens; the next implementer task goes to a fresh agent \(fresh is cheaper for this role, 100k tokens a run against 120k resumed; keep this one only for a task that builds on its last\)$/m);
+    // another model of the role has its own averages
+    assert.doesNotMatch(rec('i2', '100k', 'sonnet'), /fresh/);
+    const list = s.config(['agents']).out;
+    assert.match(list, /^ {2}implementer +i2 {2}Sonnet 5\.5 high, 1 task, 100k tokens last, .* ago$/m);
+    assert.match(list, /^ {2}fresh is cheaper: implementer on Opus 5\.5 high, 100k tokens a run against 120k resumed; keep one only for a task that builds on its last$/m);
+    assert.doesNotMatch(list, /fresh is cheaper: implementer on Sonnet/);
+    // resumed runs under a tenth dearer: nothing said
+    const t = sandbox();
+    try {
+      for (const tok of ['100k', '105k', '105k', '105k']) assert.doesNotMatch(t.config(['agent', 'reader', 'r1', 'haiku', 'medium', tok]).out, /fresh/);
+      assert.doesNotMatch(t.config(['agents']).out, /fresh is cheaper/);
+    } finally { t.cleanup(); }
   }));
   test('agents lists the latest of each role and the totals by role and model', withHome(s => {
     assert.match(s.config(['agents']).out, /^no role agent recorded for /);

@@ -2276,3 +2276,117 @@ background start, not a `part` call), `boxOf(a, now)` draws it as the first
 line once it has run `DOING_AFTER` (10 s), and the hook draws again at that
 moment and when the call answers. An agent's own task list (nowLine) still
 comes first. Neither `doing` nor `going` is kept across a reload.
+
+## Fable and Opus subagents used while the week has room (0.9.77)
+
+The user's words: "plugin has rarely used any fable this week, seems like a
+missed opportunity", with the week at 11 % against a 73 % line, Fable's
+meter at 6 %, and about 84 % of the week set to go unused; and "also more
+opus 5.5 high can be used in subagents when there is weekly room and fable
+is over". Fable was above the ladder (0.9.66), never a session's model, and
+the upward line only said work "may go" to it, so sessions kept it.
+
+- New sessions move onto Fable 5.2 high at 'free' room in its meter while
+  the week is "ahead" and the 5-hour window is under 85 % (`premNextOf`,
+  the log's `premiumNext`). They leave by figures alone, never by a level a
+  trend raised (a review's sequence went on and off four times in a day
+  with the meter 30 points under its line): at once with the meter over
+  its line or out, the week more than 5 points over or at "stop"; from the
+  next day with the meter less than 5 points under (`NEXT_KEEP`) or the
+  week over its line. One move a calendar day, told by the budget line the
+  log carries from the reading that moved (`premiumNextLine`), as the hold.
+  `nextTier` is what `next session:`, the state's `next`, the auto JSON's
+  `recommend` and the defaults go by; `sessionTier` still routes the work.
+- An automatic reading writes settings.json and the desktop preset only
+  where new sessions move on or off Fable (`nextMoved`: logged, with
+  `premiumNext` other than the last entry's); any other change still comes
+  from a reading the session takes.
+- At 'free' room the upward line says judgment work with a clear
+  deliverable goes to a Fable subagent "by default", and names the kinds
+  (`upJudgment`). Medium work goes there too only while the week itself
+  has room (`premMediumOf`: an `unused:` line, or the week `WEEK_FREE` = 20
+  points under its line; `upMedium`): a Fable implementer averaged 366k
+  tokens a run against 184k on Opus 5.5 high, at twice the price. With
+  less room the line says the specified change stays with
+  pacing:implementer on tier 1.
+- Fable's room goes by the week's own distance from its line
+  (`premRoomOf` takes `paced(delta)`, or "stop"), not a level the trend
+  raised: the week 2 points under its line with Fable 39 under read "not
+  now: the week is over its budget line". The sheet's "not now" row says
+  what is true: the week over its line by its figure, the meter over its
+  line, or the meter set to pass 100 % before the reset.
+- 'free' has a band: entered at `PREM_FREE` = 20 points under by the
+  figure, or `PREM_FREE_TREND` = 10 under with an unused trend (a trend
+  alone no longer does); once a logged reading had it (the log's
+  `premiumFree`, which also makes an automatic reading log), it stays
+  down to `PREM_FREE_KEEP` = 15.
+- A specified change on tier 1 is pacing:implementer's at every level
+  below throttle (`handedOut`), and routine work goes to tier 2 at "ahead"
+  too (`ROUTES`), so "ahead" and "on pace" route alike and differ by the
+  upward line. The routing rows, the tier sheet and `--brief`'s `route:`
+  say "subagent: pacing:implementer" for that class; `tierOneWork` is
+  gone. `do:` is built from the same rows (who takes a specified change,
+  routine work, the reading and the runs) and names the upward line only
+  when one is printed. The size floor (several files, or more than a few
+  minutes) is in `do:`, the route skill and the short rules.
+- "By default" is said where the class is routed too: the judgment and
+  medium routing lines, the tier sheet, `do:` and `--brief`'s `route:`.
+  Not while the 5-hour window is at 85 % or more (`FIVE_HOLD`): then "may".
+- A session on Fable above the ladder (`sessionOff`: `--session` names the
+  per-model meter's model) keeps judgment and trivial work; a specified
+  change goes to pacing:implementer on tier 1 and routine work to tier 2.
+  At 'free' room its judgment work with a clear deliverable goes to a
+  Fable subagent beside it, and the upward line says so; with less room
+  there is no upward line. Once new sessions have left Fable (`leaveWhy`: its meter over its
+  line, or the week over), `do:` says the session belongs on tier 1; the
+  auto JSON's `premiumOff` lets `switchOffer` say it in the held toast from
+  20 points over. While sessions run on Fable (`premNext`, or this one
+  does) `needFull` asks after an hour or 2 points, as with Fable on tier 1.
+- The state's `nextOnLadder` is the ladder's tier while `next` is Fable:
+  saved.mjs takes it as the session's model.
+- The short rules (delegation.mjs) and the route skill say to follow the
+  upward line as a rule, not now and then.
+- Effort above the session (`above()`): at most xhigh, never under the
+  effort it starts from; max is named only where tier 1 itself is on max.
+- The reader: logs and searches on its own model (Haiku 5.5 medium),
+  unfamiliar code on the lowest tier and never above it; the `reader`
+  row, the sheet's `r` row, `route:` and the bulky row say so (readers
+  were started on Opus 5.5 high at 142k tokens a run against 46k on
+  Sonnet 5.5 medium).
+- Kept agents (`config.mjs agent` / `agents`): the verifier and the
+  researcher start fresh by default (`FRESH_ROLES`), and any role where
+  its recorded averages for that model and effort show a fresh run
+  cheaper (`cheaperFresh`: one fresh run, three resumed, a tenth dearer):
+  "the next verifier task goes to a fresh agent (...; keep this one only
+  for a task that builds on its last)", which the hooks module hands on
+  as it stands (`freshOf`). `agents` adds a "fresh is cheaper" line per
+  role and model.
+- The verifier (agents/verifier.md) may put a long run in the background
+  but waits for it, and never ends its turn while a command it started
+  runs (a Haiku verifier lost a report that way).
+
+## An agent's transcript from its row, on the desktop too (0.9.77)
+
+The user's words: "could you add so you can click on an agent and it opens
+its session". A press on an agent's row asked the engine for the main view
+(`$.ui.view`), which the desktop app refused (0.9.42: "no main view here";
+now "no press in an app that switches views"), so the desktop drew the rows
+as text. Now every surface draws them as Buttons: the press tries the main
+view first, and where it is refused opens pacing's own pane, "Agent
+transcript" (agentview.mjs). It reads what the session holds for the agent
+(`$.session.messages({ agentId, last: 40 })`): the task, what it said, each
+tool call in a few words (its description, path, pattern, query or URL).
+The agent's tool calls and its turn's end read it again, at most once per
+`AGENT_READ_GAP` (1.5 s), and `$.agent.list()` gives its status and model.
+Once a surface said it switches views itself, the press goes straight to the
+pane. A pane that cannot be placed is one toast, as a refused view was.
+
+## /pacing-pane waits for a view (0.9.77)
+
+Seen live after `/reload-plugins`: "/pacing-pane" answered "Pacing pane: not
+shown (no-surface: no surface is attached ($.session.surfaces() is
+empty))". The pane opened at a session's start already waits for a surface
+(0.9.52); the command did not. Now, with no surface listed, or an open that
+answers `no-surface`, the command sets `paneDue` and says so
+(`PANE_WAIT_TEXT`): the `session.attach` hook or the next prompt opens the
+pane once a view of the session is attached.

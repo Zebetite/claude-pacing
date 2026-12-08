@@ -139,6 +139,18 @@ test('part prints one line and writes nothing; a bad call prints one line of usa
   assert.equal(fs.existsSync(s.data), false, 'nothing written');
 }));
 
+test('the verifier waits for a run it put in the background, and never ends its turn while one runs (0.9.77)', () => {
+  const v = agent('verifier').body;
+  assert.match(v, /A run that outlasts the tool's timeout may go to the background, but then you wait for it: never end your turn or report while a command you started is still running\. If it does not finish in time, say so, with the output so far\./);
+  // the verifier and the researcher are no longer told they are kept for task after task
+  for (const r of ['verifier', 'researcher']) {
+    assert.doesNotMatch(agent(r).body, /sends you task after task/, r);
+    assert.match(agent(r).body, /A task that builds on your last comes to you again/, r);
+  }
+  // the reader says so when a task asks more than its model gives
+  assert.match(agent('reader').body, /if a task asks more judgment than your model gives, say so in the report/);
+});
+
 // each agent body is read at every agent start: it may not grow back unseen
 const BODY_WORDS = 360;
 const DESCRIPTION_CHARS = 260;

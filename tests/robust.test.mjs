@@ -153,8 +153,8 @@ describe('odd readings', () => {
     assert.match(dry(s, '--all', '10', '--premium', '30').out, /may go to a Fable 5\.2 high subagent/);
     s.config(['apply', 'set', '1', 'opus', 'xhigh', '+', 'set', '2', 'fable', 'low', '+', 'premium', 'opus']);
     assert.match(dry(s, '--all', '10', '--premium', '30').out, /may go to an Opus 5\.5 xhigh subagent/);
-    // room in both meters: one step above tier 1's xhigh
-    assert.match(dry(s, '--all', '10', '--premium', '5', '--session', 'claude-fable-5-2').out, /may go to an Opus 5\.5 max subagent/);
+    // room in both meters: at most xhigh, tier 1's own here (0.9.77: max is never named above a lower effort)
+    assert.match(dry(s, '--all', '10', '--premium', '5', '--session', 'claude-fable-5-2').out, /may go to an Opus 5\.5 xhigh subagent/);
   }));
 });
 
@@ -172,8 +172,9 @@ describe('fewer calls, fewer lines', () => {
     assert.deepEqual(brief.trim().split(/\r?\n/), [
       'Weekly used 22 %, delta +2, Fable 5.2 10 % -> over',
       'Fable 5.2 used 10 %, delta -10 -> ahead',
-      'route: judgment, medium, trivial -> Fable 5.2 high (the session); routine -> Opus 5.5 medium; bulky -> Sonnet 5.5 medium; reader -> Haiku 5.5 medium; verifier -> Haiku 5.5 medium (plain runs; checks to judge -> Sonnet 5.5 medium)',
-      'do: the default split',
+      // tier 1 by who takes it: the session, or its implementer for a specified change (0.9.77)
+      'route: judgment, trivial -> Fable 5.2 high (the session); medium -> Fable 5.2 high (pacing:implementer); routine -> Opus 5.5 medium; bulky -> Sonnet 5.5 medium; reader -> Haiku 5.5 medium (logs, searches; unfamiliar code -> Sonnet 5.5 medium); verifier -> Haiku 5.5 medium (plain runs; checks to judge -> Sonnet 5.5 medium)',
+      'do: the session keeps judgment and quick work; a specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high, routine work to an Opus 5.5 medium subagent, bulky reading to the reader, test and build runs to the verifier',
       'next session: Fable 5.2 high',
     ]);
     assert.ok(brief.length * 4 < full.length * 1.2, brief.length + ' against ' + full.length);
@@ -183,7 +184,7 @@ describe('fewer calls, fewer lines', () => {
     const brief = dry(s, '--all', '10', '--premium', '30', '--five', '90', '--five-reset', '2026-11-13T15:00:00Z', '--context-tokens', '440000',
       '--categories', 'Messages=90000,System tools=25000,MCP tools=40000', '--brief').out;
     for (const re of [/^5-hour window 90 %.*-> HOLD heavy work/m, /^context 440k tokens -> suggest compacting/m, /^fixed overhead .* -> MCP tools are 40k of it/m,
-      /^Weekly used .* Fable 5\.2 held$/m, /^do: Fable 5\.2's meter is at throttle: this session belongs on Opus 5\.5 high now, and Fable 5\.2 is kept for judgment work; a toast tells the user/m, /^upward: /m, /^route: judgment, medium, routine, trivial -> Opus 5\.5 high \(the session\)/m]) assert.match(brief, re);
+      /^Weekly used .* Fable 5\.2 held$/m, /^do: Fable 5\.2's meter is at throttle: this session belongs on Opus 5\.5 high now, and Fable 5\.2 is kept for judgment work; a toast tells the user/m, /^upward: /m, /^route: judgment, trivial -> Opus 5\.5 high \(the session\); medium -> Opus 5\.5 high \(pacing:implementer\); routine -> Opus 5\.5 medium;/m]) assert.match(brief, re);
     // and leaves out what only describes
     assert.doesNotMatch(brief, /^(day \d|allowance today|spend rate|trend:|tier {2}model)/m);
   }));
@@ -215,7 +216,8 @@ describe('fewer calls, fewer lines', () => {
   test('apply: agent records in one run; only settings, records and notes pass', withHome(s => {
     const r = s.config(['apply', 'agent', 'reader', 'a1', 'haiku', 'medium', '14000', '+', 'agent', 'verifier', 'b2', 'haiku', 'medium', '9000']);
     assert.equal(r.code, 0, r.out + r.err);
-    assert.match(r.out, /^recorded: reader a1, task 1, 14k tokens\nrecorded: verifier b2, task 1, 9k tokens$/m);
+    // (a verifier starts fresh by default, 0.9.77)
+    assert.match(r.out, /^recorded: reader a1, task 1, 14k tokens\nrecorded: verifier b2, task 1, 9k tokens; the next verifier task goes to a fresh agent \(a verifier starts fresh by default; keep this one only for a task that builds on its last\)$/m);
     assert.doesNotMatch(r.out, /^tier 1 /m);
     for (const bad of [['apply'], ['apply', 'reset'], ['apply', 'weight', '2', '+', 'handover', 'done']]) {
       const b = s.config(bad);

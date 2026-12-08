@@ -124,6 +124,26 @@ test('the plugin README names every file in the skill folder', () => {
   for (const f of fs.readdirSync(scripts)) assert.ok(readme.includes(f.replace(/\.mjs$/, '')), f);
 });
 
+test('the route skill: who takes tier 1\'s work, when an agent is kept, where the reader reads and what goes up (0.9.77)', () => {
+  const r = route.replace(/\s+/g, ' ');
+  // tier 1 is not "the session" for a specified change
+  assert.doesNotMatch(r, /Tier 1 work stays here/);
+  assert.match(r, /Tier 1 keeps judgment and quick work here; a specified change of several files or more than a few minutes goes to `pacing:implementer` at every level\./);
+  // kept only where the next task builds on the last; the verifier and the researcher fresh by default
+  assert.match(r, /\*\*Retain them\*\* only where the next task builds on the last: send it to the kept agent's id with SendMessage\. Else a fresh one: the verifier and the researcher by default, another tier \(an agent keeps its model\), an unrelated task, or when pacing says so \(five tasks, 150 000 tokens, "fresh is cheaper": the history is re-sent every task\)\./);
+  // the reader never above the lowest tier
+  assert.match(r, /`pacing:reader` \| bulky reading \| logs, searches: the `reader` line; unfamiliar code: the lowest tier, never above \|/);
+  // judgment work by default, specified changes only while the week has room, a session on Fable too
+  assert.match(r, /then judgment work "by default", specified changes too while the week has room; a session on Fable sends it to a Fable subagent as well\)/);
+  // the guide says the same
+  const guide = fs.readFileSync(path.join(skillDir, 'GUIDE.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(guide, /A specified change of several files or more than a few minutes goes to an implementer subagent on tier 1 \(Opus 5\.5 high\) at every level below throttle/);
+  assert.match(guide, /the verifier and the researcher start fresh by default/);
+  assert.match(guide, /Unfamiliar code asks more: that it reads on the lowest tier \(Sonnet 5\.5 medium\), and never above it\./);
+  assert.match(guide, /two where allowance would go unused at the reset, at most xhigh\./);
+  assert.match(guide, /\| ahead \| more than 5 points under the budget line \| tier 1 \| tier 1, an implementer subagent \| tier 2 \| tier 1 \|/);
+});
+
 test('the route skill tells a plain run from a check, and batches small tasks', () => {
   assert.match(route, /`pacing:verifier` \| .* \| a plain run: its own, the `verifier` line/);
   assert.match(route, /A plain run asks only whether it passed and quotes what failed; a check\s+judges a result against points the task names/);

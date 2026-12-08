@@ -171,7 +171,9 @@ const checkSettings = () => {
 // ---- what new sessions start on: a reading the session takes on purpose
 //      writes the recommended model and effort to settings.json (the
 //      terminal CLI's default) and to the desktop app's preset, the entry of
-//      this session's account (paths.mjs presetTargets). The preset is
+//      this session's account (paths.mjs presetTargets); an automatic one
+//      only where new sessions move on or off the per-model meter's model
+//      (0.9.77, line.mjs premNextOf). The preset is
 //      written on Windows only: where the app keeps it on macOS or Linux is
 //      not known, so there the line says so. ----
 const checkNext = () => {

@@ -15,24 +15,47 @@ session, the lower ones run as subagents):
 
 | tier | model | takes |
 |---|---|---|
-| 1 | Opus 5.5 high | the session: judgment work |
+| 1 | Opus 5.5 high | the session: judgment and quick work; implementer subagents: specified changes |
 | 2 | Opus 5.5 medium | subagents: routine work |
 | 3 | Sonnet 5.5 medium | subagents: bulky output (logs, test runs, many files) |
 | + | Fable 5.2 high | subagents: hard tasks, more of them the more room Fable's meter has |
 
-Fable sits above the ladder: no session runs on it, so its meter never
-moves the session and no switch is needed. The plugin hands it work as
-subagents, by the room in its own meter:
+Fable sits above the ladder: its meter never moves the session and no
+switch is needed. The plugin hands it work as subagents, by the room in
+its own meter, and while that room is large it is also the default model for new sessions:
 
 | Fable's meter | goes to Fable |
 |---|---|
-| 20 points or more under the budget line, or set to go unused at the reset | judgment and medium work with a clear deliverable |
+| 20 points or more under the budget line (once there, down to 15), or 10 under and set to go unused at the reset | judgment work with a clear deliverable, by default (the routing lines say so too), from a session on Fable as well; medium work too while the week itself is 20 points under its line or set to leave allowance unused; and, while the week is ahead, it is the default model for new sessions |
 | more than 5 points under | judgment work with a clear deliverable (design, a hard bug with a clear case, a review, the final check of a large change) |
 | within 5 points under, or not read yet | the hardest contained task, one at a time |
-| over the line, or out | nothing; Opus 5.5 at more effort takes what needs it |
+| over the line, or out | nothing; Opus 5.5 at more effort (xhigh at most) takes what needs it |
 
-Only while the weekly meter is ahead or on pace: a Fable subagent costs
-the week twice what Opus does. Open-ended debugging stays in the session.
+A specified change of several files or more than a few minutes goes to
+an implementer subagent on tier 1 (Opus 5.5 high) at every level below
+throttle, beside the session, so you can go on talking to the session;
+a smaller one stays in the session. A Fable implementer costs the week
+about four times what an Opus 5.5 high one does for the same change, so
+it takes such changes only while the week itself has room (the first row).
+
+The default for new sessions leaves Fable by the figures alone, never by a trend: at once
+when its meter is over the line or out, or the week is more than 5 points
+over its line or nearly used; from the next day when its meter is less
+than 5 points under the line or the week is over its line at all. The
+default moves once a day at most. A session that runs on Fable keeps
+judgment and quick work and sends specified changes to an implementer on
+Opus 5.5 high and routine work to Opus 5.5 medium; with the first row's
+room its judgment work with a clear deliverable goes to a Fable subagent
+beside it. Once the
+default for new sessions has left Fable, such a session is told it belongs on Opus 5.5
+high, with a toast from 20 points over the line. While the 5-hour window
+is at 85 % or more nothing goes to Fable "by default", and the default
+for new sessions does not move onto Fable.
+
+Only while the weekly meter is ahead or on pace by its own distance from
+the line (a trend that raises the level takes no room from Fable): a
+Fable subagent costs the week twice what Opus does per token. Open-ended
+debugging stays in the session.
 
 Before 0.9.66 Fable 5.2 high was tier 1. `/pacing set 1 fable high` puts
 it back: then its meter is paced with the session's, and while it is used
@@ -111,9 +134,9 @@ routine, trivial) go:
 
 | level | meaning | judgment | medium | routine | trivial |
 |---|---|---|---|---|---|
-| ahead | more than 5 points under the budget line | tier 1 | tier 1 | tier 1 | tier 1 |
-| on pace | within 5 points under the budget line | tier 1 | tier 1 | tier 2 | tier 1 |
-| over | up to 5 points over the budget line | tier 1 | tier 1 | tier 2 | tier 1 |
+| ahead | more than 5 points under the budget line | tier 1 | tier 1, an implementer subagent | tier 2 | tier 1 |
+| on pace | within 5 points under the budget line | tier 1 | tier 1, an implementer subagent | tier 2 | tier 1 |
+| over | up to 5 points over the budget line | tier 1 | tier 1, an implementer subagent | tier 2 | tier 1 |
 | throttle | more than 5 points over | tier 2, the session itself only for what tier 2 would get wrong | tier 2 | tier 2 | tier 2 |
 | stop | the weekly meter at 95 % or more | wrap up | | | |
 | Fable held (or whichever model the per-model meter belongs to) | that meter more than 5 points over the budget line, or its trend past 115 %, while Fable runs tier 1 | the fallback tier (Opus 5.5 high) takes tier 1 and Fable is kept for one contained hard task at a time; the weekly meter's level still decides the routing | | | |
@@ -142,7 +165,7 @@ default) the meter decides only how much work goes to Fable subagents
 not acted on. `/pacing premium none` turns it off, with the rest of the
 per-model handling, for a plan without such a meter.
 
-**At "over"** medium tasks go to subagents too. Nothing more changes: the
+**At "over"** the work routes as on pace. Nothing more changes: the
 session keeps its model and effort, and the plugin never suggests less
 effort for being a little over.
 
@@ -151,7 +174,7 @@ a stronger model or more effort does better (design, a hard bug with a
 clear case, a review, the final check of a large change) may go to a
 subagent above the session: to Fable as its meter allows (the table
 under the ladder), otherwise the tier 1 model one effort step higher, two
-where allowance would go unused at the reset, up to max.
+where allowance would go unused at the reset, at most xhigh.
 Routine and bulky work never goes up, and the session's own effort stays
 as you set it.
 
@@ -279,9 +302,10 @@ desktop app such a reading covers every meter, through the app's own
 usage tool; it costs no model call and asks you nothing. In a terminal
 session it has only the weekly meter and the 5-hour window, and carries
 Fable's figure over from the last full reading; once that figure is old,
-Claude is asked, once, to take a full reading. An automatic reading never
-changes the default model of new sessions: only a reading the session
-takes does that. On an older Claude Code the plugin works without them.
+Claude is asked, once, to take a full reading. An automatic reading
+changes the default model of new sessions only when they move on or off
+Fable (the table under the ladder), once a day at most; any other
+change of it comes from a reading the session takes. On an older Claude Code the plugin works without them.
 The details (when a carried figure counts as old, the marks in
 `/pacing log`) are in INTERNALS.md.
 
@@ -312,7 +336,10 @@ too, until you type `/pacing-pane`. From the top:
   step) and **Auto**. A press saves the setting and sets it in Claude
   Code at once. The terminal shows the words and the command instead.
 - **Agents at work**: each running agent as a small robot with its task;
-  in the terminal a click on one opens its transcript (the desktop app has no view to open it in). Right under the words a bold bar in
+  a click on one opens its transcript: in the terminal in the main view, in
+  the desktop app in a pane of its own, "Agent transcript", with the task it
+  was given, what it said and each tool it called, which follows the agent
+  while it runs. Right under the words a bold bar in
   the agent's colour: a segment per step it reports, or the time it has
   run against its estimate. Then its model and effort (↑ or ↓ when
   stronger or weaker than the session's). For the two agents with the
@@ -460,9 +487,11 @@ combined outcome.
 **Which model each runs on.** Each call gets the model and effort of the
 tier its work routes to at the current level. The reader is the
 exception: finding and summing up asks less than any other work, so it
-reads on a model of its own, **Haiku 5.5 medium** by default, at every
-level. `/pacing reader sonnet medium` gives it another model; `/pacing
-reader ladder` makes it follow the lowest tier. The verifier has the
+reads logs and searches on a model of its own, **Haiku 5.5 medium** by
+default, at every level. Unfamiliar code asks more: that it reads on the
+lowest tier (Sonnet 5.5 medium), and never above it. `/pacing reader
+sonnet medium` gives it another model; `/pacing reader ladder` makes it
+follow the lowest tier for everything. The verifier has the
 same for a plain run (run the suite, quote what failed): Haiku 5.5 medium
 by default, `/pacing verifier ...` to change it. A check that judges a
 result against points the task names (does the change do what was asked,
@@ -504,24 +533,27 @@ estimate, no figure is given. While the pane is on show these toasts stay
 away. `/pacing notify off` turns them off; the status line and the row
 stay.
 
-**Small tasks go in batches.** Starting a fresh agent costs many times
-more than a follow-up to one that is kept. So several small tasks for one
-role go to the kept agent in one message, and a task too small to be
-worth a start waits for the next batch or stays in the session.
+**Small tasks go in batches.** Every start has a cost of its own. So
+several small tasks for one role go to the kept agent in one message,
+and a task too small to be worth a start waits for the next batch or
+stays in the session.
 
-**They are kept, not thrown away.** The session starts a role the first
-time it needs one and sends later tasks to the same agent, which still
-knows what it read. That saves the cost of a new start every time and
-gives better answers on the second task than on the first. What an agent
-remembers can go stale, so a kept agent checks any figure it quotes from
-an earlier task again before it reports it. An agent is replaced when
-its work moves to another tier, when a task has nothing to do with what
-it knows, or when it has grown long (five tasks or 150 000 tokens), since
-its whole history is sent again with every task. Each finished task is
+**They are kept where the next task builds on the last.** A kept agent
+still knows what it read, but its whole history is sent again with
+every task, and the recorded runs show that a resumed task is often no
+cheaper than a fresh one (a verifier 24k tokens fresh against 61k
+resumed). So the verifier and the researcher start fresh by default, and
+any role does where its own recorded averages say "fresh is cheaper";
+the reader and the implementer are kept while the next task builds on
+what they read or changed. What an agent remembers can go stale, so a
+kept agent checks any figure it quotes from an earlier task again before
+it reports it. An agent is also replaced when its work moves to another
+tier, when a task has nothing to do with what it knows, or when it has
+grown long (five tasks or 150 000 tokens). Each finished task is
 recorded with the agent's id, model and tokens, so the session can find
 its agents again after its own history was summarised. `/pacing agents`
 shows them, and what each role has cost per model, fresh against
-resumed: the figures that tell whether five tasks is the right limit.
+resumed, with a line for each role where fresh is the cheaper one.
 
 **What they learn outlasts the session.** An agent ends with its session,
 so each role keeps a notes file per project: where things live, how the

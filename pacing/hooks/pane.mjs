@@ -861,7 +861,7 @@ export const paneView = (t, m, o = {}) => {
     const words = (x, lead) => (x && typeof x === 'object' && x.id && o.onAgent
       // the words as a Text child, which wraps; a label alone stays on one
       // line and the narrow pane cut it (seen live in 0.9.41)
-      ? Button({ key: 'pacing-agent-' + x.id, plain: true, label: lead + x.text, onPress: () => o.onAgent(x.id), children: Text({ wrap: 'wrap', children: shown(lead + x.text) }) })
+      ? Button({ key: 'pacing-agent-' + x.id, plain: true, label: lead + x.text, onPress: () => o.onAgent(x.id, x.text), children: Text({ wrap: 'wrap', children: shown(lead + x.text) }) })
       : Text({ wrap: 'wrap', children: shown(lead + (x && typeof x === 'object' ? x.text : x)) }));
     // under the words its model as a tag (↑ or ↓ against the session's),
     // its step bar and its output box
@@ -952,4 +952,53 @@ export const paneView = (t, m, o = {}) => {
   // framed, where there are drawings: an edge above and one below
   if (hasSvg && o.frame !== false) { sections.unshift(t.Svg({ source: edgeSvg(false), alt: 'The upper edge of the pane' })); sections.push(t.Svg({ source: edgeSvg(true), alt: 'The lower edge of the pane' })); }
   return col(sections, { rowGap: 1 });
+};
+
+// An agent's transcript (agentview.mjs: the rows), in the main pane's look
+// (the user's word, 0.9.77: "make the agent pane look like the same theme
+// as main pane"): the pane's edges, an Agents section with its robot, the
+// words, its status and model, then a Task section and a Transcript section
+// in which each run of tool calls is the small dim box an agent's output has
+// in the main pane. `v`: { title, status, rows, deny, color }. `o`: surface,
+// now (where the robot's animation stands).
+export const agentTranscriptView = (t, v, o = {}) => {
+  const { Box, Text } = t;
+  const hasSvg = o.surface !== 'terminal' && typeof t.Svg === 'function';
+  const c = (v && v.color) || ACCENTS.agents;
+  const col = (children, extra = {}) => Box({ flexDirection: 'column', ...extra, children: children.filter(Boolean) });
+  const row = (children, extra = {}) => Box({ flexDirection: 'row', ...extra, children: children.filter(Boolean) });
+  const head = (text, accent = HUD) => Text({ size: 'caption', mono: true, weight: 'semibold', color: accent, children: '▸ ' + text.toUpperCase() });
+  const cap = (text, extra = {}) => Text({ size: 'caption', dimColor: true, wrap: 'wrap', ...extra, children: text });
+  const tint = (hex, a = TINT) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  const shown = s => (hasSvg ? breakable(s) : s);
+  const panel = (kind, children) => (!hasSvg ? col(children, { minWidth: 0 }) : col([
+    t.Svg({ source: phased(frameSvg(kind, false, ACCENTS[kind] || HUD), o.now), alt: 'The upper edge of a section' }),
+    Box({ flexDirection: 'column', paddingX: 1, backgroundColor: tint(ACCENTS[kind] || HUD), minWidth: 0, rowGap: 1, children: children.filter(Boolean) }),
+    t.Svg({ source: frameSvg(kind, true, ACCENTS[kind] || HUD), alt: 'The lower edge of a section' }),
+  ], { minWidth: 0 }));
+  const rows = v && Array.isArray(v.rows) ? v.rows : [];
+  const task = rows.find(r => r.kind === 'task');
+  // the rest, with each run of tool calls as one box
+  const blocks = [];
+  for (const r of rows) {
+    if (r === task) continue;
+    const lastBlock = blocks[blocks.length - 1];
+    if (r.kind === 'tool') { if (lastBlock && lastBlock.tools) lastBlock.tools.push(r.text); else blocks.push({ tools: [r.text] }); } else blocks.push(r);
+  }
+  const box = lines => Box({ flexDirection: 'column', minWidth: 0, overflow: 'hidden', paddingX: 1, borderStyle: 'round', borderColor: tint(c, 0.35), backgroundColor: OUT_FILL,
+    children: lines.map(l => Text({ size: 'caption', mono: true, dimColor: true, wrap: 'truncate-end', children: '⚙ ' + l })) });
+  const said = r => (r.kind === 'said' ? Text({ wrap: 'wrap', children: shown(r.text) }) : cap('Asked: ' + r.text, { children: shown('Asked: ' + r.text) }));
+  const title = Text({ weight: 'medium', wrap: 'wrap', children: shown((v && v.title) || 'Agent') });
+  const status = v && v.status ? Text({ size: 'caption', mono: true, color: c, wrap: 'truncate-end', children: v.status }) : null;
+  const sections = [
+    panel('agents', [head('Agent', ACCENTS.agents), hasSvg
+      ? row([t.Svg({ source: phased(robotSvg(c, 0), o.now), alt: 'An agent', width: 36, height: 36 }), col([title, status], { flexShrink: 1, flexGrow: 1, minWidth: 0, justifyContent: 'center' })], { columnGap: 1, alignItems: 'center', minWidth: 0 })
+      : col([Text({ wrap: 'wrap', children: '🤖 ' + ((v && v.title) || 'Agent') }), status], { minWidth: 0 })]),
+    task ? panel('tasks', [head('Task', ACCENTS.tasks), cap(task.text, { children: shown(task.text) })]) : null,
+    panel('context', [head('Transcript', ACCENTS.context), ...(v && v.deny
+      ? [cap('Its transcript cannot be read here: ' + v.deny)]
+      : blocks.length ? blocks.map(b => (b.tools ? box(b.tools) : said(b))) : [cap('Nothing yet.')])]),
+  ];
+  if (hasSvg) { sections.unshift(t.Svg({ source: edgeSvg(false), alt: 'The upper edge of the pane' })); sections.push(t.Svg({ source: edgeSvg(true), alt: 'The lower edge of the pane' })); }
+  return col(sections, { rowGap: 1, minWidth: 0 });
 };

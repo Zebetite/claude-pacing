@@ -42,6 +42,9 @@ test('the delegation rules come after the facts, at every start and after a comp
   assert.match(rulesOf(start), /the user can go on talking to you meanwhile/);
   // a brief of several parts asks for them: the pane's progress bar (0.9.75)
   assert.match(rulesOf(start), /- a brief of several parts lists them and asks the agent to report them \(`part 0 <n>` first, then each one done\), so the user sees its progress bar\./);
+  // a specified change goes out at every level, over a floor of size; the upward line as a rule (0.9.77)
+  assert.match(rulesOf(start), /- a specified change of several files or more than a few minutes goes to pacing:implementer, on the model the routing gives it, and a smaller one stays here; routine work goes to the subagent its class routes to, and documentation and the web to pacing:researcher;/);
+  assert.match(rulesOf(start), /where it says "by default", a design, a review or the final check of a large change goes to a subagent on that model, and a specified change too where the line names it;/);
   // a debugging hunt keeps its reasoning, not its legwork (0.9.74)
   assert.match(rulesOf(start), /Kept here: decisions, the reasoning of a debugging hunt,/);
   assert.match(rulesOf(start), /A debugging hunt hands out its legwork too: a run over a minute .* goes to pacing:verifier, and a read across many files or of a long log to pacing:reader/);

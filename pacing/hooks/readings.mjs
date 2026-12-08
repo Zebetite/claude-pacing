@@ -1,4 +1,5 @@
-import { paneView, TASK_MARKS } from './pane.mjs';
+import { paneView, TASK_MARKS, agentTranscriptView } from './pane.mjs';
+import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP, agentRowsOf, agentStatusText } from './agentview.mjs';
 
 // Automatic readings: after a turn, the engine hands this module the session's
 // rate-limit windows (session.measure). When the weekly all-models window
@@ -621,6 +622,8 @@ export const staleIn = (j, now, failing) => {
   return Math.max(0, due - now);
 };
 export const PANE_TITLE = 'Pacing';
+// /pacing-pane with no view of the session attached: it opens once one is
+export const PANE_WAIT_TEXT = 'Pacing pane: no view of this session is attached yet; it opens as soon as one is. If it does not, switch to another session and back.';
 // The pane opens by itself at a session's start, so it is there once the
 // plugin is installed. A person who closes it (ui.close, origin `person`)
 // has it stay closed, in later sessions too ($.store), until they type
@@ -1861,9 +1864,14 @@ export const spentOf = u => (u ? { in: u.input_tokens || 0, out: u.output_tokens
 export const recordArgv = (root, role, id, model, effort, tokens, spent = null) => ['node', root + '/skills/pacing/scripts/config.mjs', 'agent', role, id, model, effort, String(Math.round(tokens)),
   ...(spent && ['in', 'out', 'read', 'write'].every(k => amount(spent[k])) ? ['--spent', ['in', 'out', 'read', 'write'].map(k => Math.round(spent[k])).join(',')] : [])];
 // "the next implementer task goes to a fresh agent (5 tasks or 150k tokens reached)", from the command's answer; or null
-export const freshOf = out => { const m = /the next \w+ task goes to a fresh agent(?: \([^)\n]*\))?/.exec(String(out || '')); return m ? m[0] : null; };
+// A role that starts fresh by default (the verifier, the researcher: 0.9.77)
+// says so after every task; the route skill holds that rule, so it is no note.
+export const freshOf = out => { const m = /the next \w+ task goes to a fresh agent(?: \([^)\n]*\))?/.exec(String(out || '')); return m && !/starts fresh by default/.test(m[0]) ? m[0] : null; };
+// where a line leaves the kept one a task that builds on its last, the note
+// says so too, not "not the kept one" outright
 export const freshNote = lines => (lines.length
-  ? 'Pacing (automatic note, not from the user): ' + lines.join('; ') + '. Start a new agent of that role for it, not the kept one.'
+  ? 'Pacing (automatic note, not from the user): ' + lines.join('; ') + (lines.some(l => /builds on its last/.test(l))
+    ? '. Start a new agent of that role for it, unless the task builds on the kept one\'s last.' : '. Start a new agent of that role for it, not the kept one.')
   : null);
 // what the engine's list says of one agent, whatever its status; null without it
 async function agentRow($, id) { try { return (await $.agent.list()).find(a => a.id === id) || null; } catch { return null; } }
@@ -1972,7 +1980,9 @@ export const switchOffer = (j, curModel, curEffort, ctx = null) => {
   // of Fable).
   if (rec && onPrem && !sameModel(rec.model, prem) && j.premiumOut)
     return make('out', rec, 'Pick ' + rec.label + ' ' + rec.effort + ' in the model menu: ' + name + ' is out until the reset.');
-  if (rec && onPrem && !sameModel(rec.model, prem) && j.premiumHeld && heldFar(j))
+  // (premiumOff: the model above the ladder, where new sessions start while
+  // its meter has room, 0.9.77: no hold there, the same words)
+  if (rec && onPrem && !sameModel(rec.model, prem) && (j.premiumHeld || j.premiumOff) && heldFar(j))
     return make('held', rec, 'Pick ' + rec.label + ' ' + rec.effort + ' in the model menu: ' + name + '\'s meter is over its budget line. ' + name.split(' ')[0] + ' stays for hard tasks.');
   // The row with its Switch is for effort alone, which a press does set:
   // the session on the recommended model at more effort than recommended
@@ -2382,15 +2392,49 @@ export const viewDeniedText = why => {
   const w = typeof why === 'string' ? why.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '') : '';
   return ICON.failed + ' the agent\'s transcript did not open' + (w ? ': ' + (w.length > 80 ? w.slice(0, 79) + '…' : w) : '') + '.';
 };
-// set once the engine says this session draws no main view: rows stop
-// offering the press (a module variable: a reload tries again)
+// Where the view does not move, the press opens pacing's own transcript pane
+// (agentview.mjs; 0.9.77, the user's word: "click on an agent and it opens
+// its session"): the desktop app answers "no press in an app that switches
+// views". Once a surface said it switches views itself or draws none, the
+// press goes straight to the pane (a module variable: a reload tries again).
 let viewNone = false;
-async function openAgent($, id) {
-  let why = null;
-  try { const r = await $.ui.view({ agentId: id }); if (r && r.deny) why = r.deny; else return; } catch (err) { why = (err && err.message) || ''; }
-  if (/no main view|draws none/i.test(String(why || ''))) { viewNone = true; redraw($); }
-  try { $.ui.toast(viewDeniedText(why)); } catch { /* no toast */ }
+// the agent in the transcript pane: its id, words, rows, how it stands
+const av = { id: null, title: '', rows: [], deny: null, info: null, timer: null };
+async function readAgent($) {
+  const id = av.id;
+  if (!id) return;
+  try {
+    const found = await $.session.messages({ agentId: id, last: AGENT_LAST });
+    if (av.id !== id) return;
+    if (found && !Array.isArray(found) && found.deny) av.deny = found.deny;
+    else { av.rows = agentRowsOf(found); av.deny = null; }
+  } catch (err) { if (av.id === id) av.deny = (err && err.message) || 'not readable'; }
+  try {
+    const info = (await $.agent.list()).find(a => a && a.id === id) || null;
+    if (av.id !== id) return;
+    av.info = info;
+    if (info && info.description) av.title = info.description;
+  } catch { /* how it stood stays */ }
+  redraw($);
 }
+// a running agent's pane follows it: at most one read per AGENT_READ_GAP
+function followAgent($, id) {
+  if (av.id !== id || av.timer) return;
+  try { av.timer = $.clock.after(AGENT_READ_GAP, () => { av.timer = null; readAgent($).catch(() => { /* the next call reads */ }); }); } catch { /* no timers */ }
+}
+async function openAgent($, id, words) {
+  if (!viewNone) {
+    let why = null;
+    try { const r = await $.ui.view({ agentId: id }); if (r && r.deny) why = r.deny; else return; } catch (err) { why = (err && err.message) || ''; }
+    if (/switches views|no main view|draws none/i.test(String(why || ''))) viewNone = true;
+  }
+  if (av.id !== id) { av.id = id; av.rows = []; av.deny = null; av.info = null; av.title = typeof words === 'string' ? words : ''; }
+  let r;
+  try { r = await $.ui.open({ id: AGENT_PANE_ID, title: AGENT_PANE_TITLE }); } catch (err) { r = { isPlaced: false, reason: (err && err.message) || '' }; }
+  if (!r || !r.isPlaced) { try { $.ui.toast(viewDeniedText(r && r.reason)); } catch { /* no toast */ } return; }
+  await readAgent($);
+}
+export const AGENT_PANE_TITLE = 'Agent transcript';
 
 // ---- what the band's buttons do ----
 // The band's drawing (ui.render, AbovePrompt) only draws. What a press does
@@ -2776,6 +2820,8 @@ export const register = on => {
           redraw($);
         }
       } catch { /* not shown */ }
+      // an agent whose transcript is in pacing's pane: that pane follows it
+      if (e.agentId === av.id) followAgent($, e.agentId);
       return r;
     }
     // a task sent to a kept agent: its summary is the row's task from now on
@@ -3226,10 +3272,19 @@ export const register = on => {
   });
   on('command.run', { command: 'pacing-pane' }, async ($) => {
     try { await $.store.delete(PANE_CLOSED); } catch { /* asked for now, at least */ }
+    // No view of the session attached (seen live after /reload-plugins,
+    // 0.9.77): the pane waits for one, as at a session's start (paneDue), and
+    // the session.attach hook or the next prompt opens it (the user's word:
+    // "/pacing-pane wait and open by itself once the view attaches")
+    let list = null;
+    try { list = await $.session.surfaces(); } catch { list = null; }
+    if (Array.isArray(list) && !list.length) { st.paneDue = true; return { text: PANE_WAIT_TEXT, isTextDisplayOnly: true }; }
     const bd = await breakdownNow($);
     if (bd) ctxNow = bd;
     let r;
     try { r = await $.ui.open({ id: PANE_ID, title: PANE_TITLE }); } catch (err) { r = { isPlaced: false, reason: (err && err.message) || 'refused' }; }
+    // the open itself may meet no view yet: wait for one as above
+    if (r && !r.isPlaced && /no.surface/i.test(String(r.reason || ''))) { st.paneDue = true; return { text: PANE_WAIT_TEXT, isTextDisplayOnly: true }; }
     return { text: r && r.isPlaced ? 'Pacing pane opened.' : 'Pacing pane: not shown (' + ((r && r.reason) || 'no surface') + ').', isTextDisplayOnly: true };
   });
   // Refresh, and the pane's first draw after it opens (the user's word: an
@@ -3237,6 +3292,13 @@ export const register = on => {
   // at once; then every meter anew (the per-model one too, where the app's
   // usage tool answers), not waiting for a turn's end. At the first draw a
   // reading under PANE_FRESH old is fresh enough and is not taken again.
+  // the transcript pane of the agent last pressed (openAgent)
+  on('ui.render', { component: 'Pane', requestId: AGENT_PANE_ID }, async ($, e, next) => {
+    if (e.plugin && e.plugin !== 'pacing') return next(e);
+    let now = Date.now();
+    try { now = await $.clock.now(); } catch { /* the system's clock */ }
+    return agentTranscriptView($.ui.resolve(e), { title: av.title || 'Agent', status: av.id ? agentStatusText(av.info, modelLabel) : '', rows: av.rows, deny: av.deny }, { surface: e.surface, now });
+  });
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e, next) => {
     if (e.plugin && e.plugin !== 'pacing') return next(e);
     st.paneGlance = !!(e.props && e.props.placement === 'widget');
@@ -3275,9 +3337,9 @@ export const register = on => {
     if (stale > 0) { try { st.staleTimer = $.clock.after(stale + 1000, () => { st.staleTimer = null; redraw($); }); } catch { /* no timers: the next draw */ } }
     return paneView($.ui.resolve(e), paneNow(now, autoCompact, session, showModels), { surface: e.surface, placement: e.props && e.props.placement, now,
       onRefresh: stale === 0 && !rd.running ? () => refreshPane(false) : null,
-      // only where a main view can show the transcript: the desktop app has
-      // none ("no main view here", seen live in 0.9.41), so its rows are text
-      onAgent: e.surface === 'terminal' && !viewNone ? id => openAgent($, id) : null,
+      // the transcript in the main view where the surface lets it move, else
+      // in pacing's own pane (openAgent)
+      onAgent: (id, words) => openAgent($, id, words),
       onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
       onAutoCompact: v => autoCompactPress($, ac, v),
       // an agent's task list in Background tasks: a press folds or opens it
@@ -3423,6 +3485,8 @@ export const register = on => {
 
   on('turn.complete', async ($, e, next) => {
     const result = await next(e);
+    // the agent in pacing's transcript pane answered: its last words too
+    if (e.agentId && e.agentId === av.id) followAgent($, e.agentId);
     if (!e.agentId) {
       // the turn is over: a /compact queued behind it starts now, and says
       // no more that it waits

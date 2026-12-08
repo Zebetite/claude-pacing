@@ -11,7 +11,9 @@
 // CloudMe Web, handed these rules, still ran its probe scripts and wide
 // reads itself through a hunt). A brief of several parts lists them and asks
 // for the parts (0.9.75: a Haiku verifier, three suites in its brief, never
-// said one, and the pane drew no progress bar).
+// said one, and the pane drew no progress bar). A specified change goes to
+// the implementer at every level, over a floor of size (0.9.77: the session
+// did most implementation itself until told otherwise).
 export const delegationText = level => level === 'stop'
   ? ['# Delegating work (the pacing plugin)', '',
     'The weekly allowance is nearly used: wrap up, and start no new subagent unless the user asks.'].join('\n')
@@ -20,8 +22,8 @@ export const delegationText = level => level === 'stop'
     '', 'At every level of the week:',
     '- bulky reading (logs, searches over many files, unfamiliar code) goes to pacing:reader;',
     '- test suites, builds and checks go to pacing:verifier, which runs them and quotes what failed;',
-    '- a specified change goes to pacing:implementer where the routing gives its class a subagent, and documentation and the web to pacing:researcher;',
-    '- a contained hard task with a clear deliverable goes up to the model the routing\'s upward line names;',
+    '- a specified change of several files or more than a few minutes goes to pacing:implementer, on the model the routing gives it, and a smaller one stays here; routine work goes to the subagent its class routes to, and documentation and the web to pacing:researcher;',
+    '- the work the routing\'s upward line names goes up to the model it names, as a rule and not now and then: where it says "by default", a design, a review or the final check of a large change goes to a subagent on that model, and a specified change too where the line names it;',
     '- independent tasks go out together, in one message;',
     '- a brief of several parts lists them and asks the agent to report them (`part 0 <n>` first, then each one done), so the user sees its progress bar.',
     '', 'Kept here: decisions, the reasoning of a debugging hunt, anything that needs the user\'s input on the way, and quick greps or one-file reads.',

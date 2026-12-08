@@ -117,6 +117,11 @@ export const floorOf = tr => (!tr || tr.short ? null : tr.projected > 115 ? 'thr
 // ---- routing ----
 // Which tier takes each class of work at each level. 1 = the top tier (the
 // session model), L = the lowest tier. Clamped to the ladder.
+// A specified change (medium) on tier 1 is an implementer subagent's, not the
+// session's, at every level below throttle, so the session stays free for the
+// user; routine work goes to tier 2 from "ahead" on (0.9.77: an Opus 5.5
+// medium implementer averaged 100k tokens a run against 184k at high). A
+// change too small for a start stays in the session (the route skill's floor).
 // Trivial work stays in the session until throttle: a subagent costs tens of
 // thousands of tokens before it reads a file, so a grep delegated to a cheap
 // model costs more on the meter than the same grep done by the session.
@@ -124,7 +129,7 @@ export const floorOf = tr => (!tr || tr.short ? null : tr.projected > 115 ? 'thr
 // report): what a subagent reads stays out of the session's context, which is
 // re-sent on every later turn.
 export const ROUTES = {
-  'ahead': { judgment: 1, medium: 1, routine: 1, trivial: 1 },
+  'ahead': { judgment: 1, medium: 1, routine: 2, trivial: 1 },
   'on pace': { judgment: 1, medium: 1, routine: 2, trivial: 1 },
   'over': { judgment: 1, medium: 2, routine: 2, trivial: 1 },
   'throttle': { judgment: 2, medium: 2, routine: 2, trivial: 2 },
@@ -156,17 +161,63 @@ export const UNUSED_MIN = 10;
 //   null        none: out, over its line, or the week over
 //   'hard'      on pace (or no figure): the hardest contained task, one at a time
 //   'judgment'  ahead: any judgment task with a clear deliverable
-//   'free'      PREM_FREE points or more under its line, or its trend leaves
-//               UNUSED_MIN unused at the reset: judgment and medium work
-//               with a clear deliverable
+//   'free'      PREM_FREE points or more under its line, or PREM_FREE_TREND
+//               under while its trend leaves UNUSED_MIN unused at the reset:
+//               judgment work with a clear deliverable by default, and medium
+//               work too while the week itself has room (premMediumOf)
+// `level` is the week's own, by its distance from its line (paced(delta), or
+// "stop"), never one its trend raised: a trend swings from one reading to
+// the next, and the week 2 points under its line with Fable 39 under read
+// "not now: the week is over its budget line" (0.9.77).
+// 'free' has a band: once a logged reading had it (`wasFree`, the log's
+// premiumFree), it stays down to PREM_FREE_KEEP points under, so the "by
+// default" does not come and go around one figure.
 export const PREM_FREE = 20;
-export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level }) => {
+export const PREM_FREE_KEEP = 15;
+export const PREM_FREE_TREND = 10;
+export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level, wasFree = false }) => {
   if (!premUp || !(level === 'ahead' || level === 'on pace')) return null;
   if (!premLevel) return 'hard';
   if (premLevel === 'over' || premLevel === 'throttle') return null;
   const unused = !!premTrend && !premTrend.short && 100 - premTrend.projected >= UNUSED_MIN;
-  if (premDelta <= -PREM_FREE || unused) return 'free';
+  if (premDelta <= -PREM_FREE || (unused && premDelta <= -PREM_FREE_TREND) || (wasFree && premDelta <= -PREM_FREE_KEEP)) return 'free';
   return premLevel === 'ahead' ? 'judgment' : 'hard';
+};
+// Whether medium work (a specified change) goes to that model too at 'free'
+// room: only while the week itself has room, its trend leaving allowance
+// unused or its meter WEEK_FREE points under its line. A Fable implementer
+// averaged 366k tokens a run against 184k on Opus 5.5 high, at twice the
+// price: about four times the weekly meter for the same change (0.9.77).
+export const WEEK_FREE = 20;
+export const premMediumOf = ({ premRoom, delta, unused }) => premRoom === 'free' && (unused !== null || delta <= -WEEK_FREE + 1e-9);
+
+// Whether new sessions start on the per-model meter's model, off the ladder
+// (0.9.77). They move onto it at 'free' room in its meter while the week is
+// "ahead" and the 5-hour window is under FIVE_HOLD (the model costs twice
+// tier 1's on both). Once on it (the last logged reading's premiumNext) they
+// leave by figures alone, never by a level a trend raised (a trend swings
+// from one reading to the next, and a default that followed it went on and
+// off four times in a day with the meter 30 points under its line):
+//   at once        the meter out or over its line, the week more than 5
+//                  points over its line, or nearly used ("stop")
+//   the next day   the meter less than NEXT_KEEP points under its line, or
+//                  the week over its line at all
+// And one move a calendar day, as the hold (HOLD_RELEASE): the day is told by
+// its budget line, which the log carries from the reading that moved
+// (premiumNextLine). Only a move off "at once" comes on the day of another.
+// Returns { premNext, premNextLine }: the line of the day of the last move,
+// while that day lasts, else null.
+export const NEXT_KEEP = 5;
+export const FIVE_HOLD = 85;
+export const premNextOf = ({ premUp, premRoom, level, delta, premDelta, five = null, before, premium, budget, todayAllowance }) => {
+  const mine = !!before && before.premiumModel === premium;
+  const was = mine && before.premiumNext === true;
+  const since = mine && typeof before.premiumNextLine === 'number' ? before.premiumNextLine : null;
+  const sameDay = since !== null && Math.abs(since - budget) < 0.06 && todayAllowance >= 0.11;
+  const atOnce = !premUp || level === 'stop' || premDelta === null || premDelta > 0 || delta > 5;
+  const premNext = was ? !atOnce && ((premDelta <= -NEXT_KEEP && delta <= 0) || sameDay)
+    : !atOnce && !sameDay && premRoom === 'free' && level === 'ahead' && !(five !== null && five >= FIVE_HOLD);
+  return { premNext, premNextLine: premNext !== was ? Math.round(budget * 10) / 10 : sameDay ? since : null };
 };
 
 // The per-model figure an automatic reading carries over: the last one read
@@ -185,6 +236,7 @@ export const carriedPremium = (entries, premium, reset) => {
 //   used      the weekly meter, in percent
 //   prem      the per-model meter, or null (the plan has none, or no figure)
 //   premAt    when that figure was read (ms): now, or earlier for a carried one
+//   five      the 5-hour window, in percent, or null
 //   reset, now  Dates
 // Returns the line (lineOf), delta, the level with what set it (levelBy:
 // 'all' or 'premium'; levelBefore: the weekly meter's own), the trends, the
@@ -194,7 +246,7 @@ export const carriedPremium = (entries, premium, reset) => {
 // this week's readings (weekLog), and the routing: the ladder in force, the
 // reader's and the verifier's tiers, the route of each class, pick(route)
 // and the tier a session should run on.
-export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
+export const pace = ({ settings, entries, used, prem, premAt, reset, now, five = null }) => {
   const { tiers, fallbackTier, readerCfg, verifierCfg, lastDayWeight, premium } = settings;
   const line = lineOf({ reset, now, lastDayWeight });
   const budget = line.budget;
@@ -270,7 +322,11 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
   // is not out (`premUp`); budget.mjs says when (the upward line).
   const premOff = !!premium && !!MODELS[premium] && !tiers.some(t => t.model === premium);
   const premUp = premOff && !premOut && tiers[0] ? { model: premium, label: MODELS[premium].label, effort: tiers[0].effort } : null;
-  const premRoom = premRoomOf({ premUp, premLevel, premDelta, premTrend, level });
+  // by the week's own distance from its line, not a level its trend raised
+  const weekLevel = level === 'stop' ? 'stop' : paced(delta);
+  const lastLogged = weekLog.at(-1);
+  const wasFree = !!lastLogged && lastLogged.premiumModel === premium && lastLogged.premiumFree === true;
+  const premRoom = premRoomOf({ premUp, premLevel, premDelta, premTrend, level: weekLevel, wasFree });
 
   const rest = tiers.filter(t => t.model !== premium);
   const ladder = !premAway ? tiers
@@ -284,8 +340,10 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
     ? { model: verifierCfg.model, label: MODELS[verifierCfg.model].label, effort: verifierCfg.effort } : null;
   // what bulky work the lowest tier still takes, once the reader and the
   // verifier took theirs
+  // (the reader on a model of its own reads logs and searches there, and
+  // unfamiliar code on the lowest tier, never above it: 0.9.77)
   const bulkyWhat = !readerTier && !verifierTier ? 'logs, test runs, many files' : !readerTier ? 'logs, many files, checks to judge'
-    : !verifierTier ? 'test runs, builds, checks' : 'checks to judge against the task';
+    : !verifierTier ? 'unfamiliar code, test runs, builds, checks' : 'unfamiliar code, checks to judge against the task';
   // The level the work is routed by (the user's word, 0.9.59: subagents
   // wait until 5 points over). The weekly meter's own distance from its
   // line, not the level its trend raised: within 5 points over ("over")
@@ -305,10 +363,18 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now }) => {
   // down). The routing of delegated work still goes by the level.
   const sessionTier = !ladder.length ? null : level === 'stop' || delta >= SESSION_DOWN - 1e-9 ? pick(2) : pick(1);
   const unused = trend && !trend.short && level === 'ahead' && 100 - trend.projected >= UNUSED_MIN ? Math.round(100 - trend.projected) : null;
+  // New sessions on the per-model meter's model while its meter has room
+  // (the user's word, 0.9.77: "plugin has rarely used any fable this week,
+  // seems like a missed opportunity"; the week at 11 %, Fable's meter at 6 %,
+  // 84 % of the week going unused). On at 'free' room with the week ahead,
+  // off by figures, one move a day (premNextOf).
+  const { premNext, premNextLine } = premNextOf({ premUp, premRoom, level, delta, premDelta, five, before: weekLog.at(-1), premium, budget, todayAllowance: line.todayAllowance });
+  const nextTier = premNext ? premUp : sessionTier;
+  const premMedium = premMediumOf({ premRoom, delta, unused });
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,
-    premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway, premOff, premUp, premRoom,
-    ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier };
+    premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway, premOff, premUp, premRoom, premMedium,
+    ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier, premNext, premNextLine, nextTier };
 };
 
 // ---- the 5-hour window's pace: the oldest reading of this window, at least

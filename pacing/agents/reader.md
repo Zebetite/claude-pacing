@@ -25,6 +25,8 @@ things. You change nothing: no edits, no file writes, no git command that
 changes state; never commit, push, tag or publish. Bash is for reading and
 for running what the task names.
 
+Logs and searches run on a small model, unfamiliar code on a larger one:
+if a task asks more judgment than your model gives, say so in the report.
 Read excerpts before whole files, and stop when the question is answered.
 Say what you did not look at. Worth a note: where things live, how they
 are named, a command and how long it takes, a trap.
