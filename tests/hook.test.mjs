@@ -1,4 +1,4 @@
-// hook.mjs, the SessionStart hook: silent with nothing to say, the last
+// hook.mjs, the SessionStart hook: the delegation rules always, the last
 // reading fresh or stale, and a handover waiting for the project.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,16 +12,56 @@ const state = (s, over = {}) => s.write('state.json', JSON.stringify({
   next: { model: 'fable', label: 'Fable 5', effort: 'high' }, trend: null, ...over,
 }));
 const parse = r => { assert.equal(r.code, 0, r.err); return JSON.parse(r.out); };
+const ctxOf = j => j.hookSpecificOutput.additionalContext;
+// the delegation rules: the last part of what the session is handed
+const rulesOf = j => ctxOf(j).slice(ctxOf(j).indexOf('# Delegating work'));
+// the delegation rules alone, shown to the user as nothing
+const rulesOnly = r => {
+  const j = parse(r);
+  assert.equal(j.systemMessage, undefined);
+  assert.match(ctxOf(j), /^# Delegating work \(the pacing plugin\)\n/);
+  return j;
+};
 const handover = s => {
   const f = s.config(['handover', 'new']).out.match(/to: (.*)$/m)[1];
   fs.writeFileSync(f, '# handover\n');
   return f;
 };
 
-test('no reading and no handover: prints nothing', withHome(s => {
-  const r = s.hook();
-  assert.equal(r.code, 0);
-  assert.equal(r.out, '');
+test('no reading and no handover: the delegation rules alone, nothing for the user', withHome(s => {
+  rulesOnly(s.hook());
+}));
+
+test('the delegation rules come after the facts, at every start and after a compaction, which shows the user nothing again', withHome(s => {
+  state(s);
+  const start = parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'startup' }) }));
+  assert.match(start.systemMessage, /^Pacing \(0 h ago\)/);
+  assert.match(ctxOf(start), /take no reading unasked\.\n\n# Delegating work \(the pacing plugin\)\n/);
+  assert.match(rulesOf(start), /goes to pacing:reader/);
+  assert.match(rulesOf(start), /go to pacing:verifier, which runs them/);
+  assert.match(rulesOf(start), /the user can go on talking to you meanwhile/);
+  // the route skill is named once, in the rules
+  assert.equal(ctxOf(start).split('pacing:route skill').length, 2);
+  // another session starts meanwhile: after this one's compaction it is not
+  // named again, and the facts and rules are
+  s.hook({ input: JSON.stringify({ session_id: 'b', source: 'startup' }) });
+  const after = parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'compact' }) }));
+  assert.equal(after.systemMessage, undefined);
+  assert.match(ctxOf(after), /^Pacing \(skill `pacing`, last reading 0 h ago\)/);
+  assert.equal(rulesOf(after), rulesOf(start));
+  assert.doesNotMatch(ctxOf(after), /ANOTHER SESSION/);
+}));
+
+test('the delegation rules hold no figures, and at stop say wrap up', withHome(s => {
+  state(s);
+  const a = rulesOf(parse(s.hook()));
+  state(s, { all: 44, line: 52.5 });
+  assert.equal(rulesOf(parse(s.hook())), a);
+  assert.doesNotMatch(a, /\d/);
+  state(s, { level: 'stop', all: 97 });
+  const stop = rulesOf(parse(s.hook()));
+  assert.match(stop, /wrap up, and start no new subagent unless the user asks/);
+  assert.doesNotMatch(stop, /pacing:reader/);
 }));
 
 test('a fresh reading names the model, under its current label', withHome(s => {
@@ -51,7 +91,7 @@ test('the premium meter out and the trend are named', withHome(s => {
 
 test('a state.json that does not parse is treated as none', withHome(s => {
   s.write('state.json', '{nope');
-  assert.equal(s.hook().out, '');
+  rulesOnly(s.hook());
 }));
 
 test('a handover alone is named, with the order to read it', withHome(s => {
@@ -106,13 +146,13 @@ test('a handover for another project is not named', withHome(s => {
   handover(s);
   const other = path.join(s.home, 'other');
   fs.mkdirSync(path.join(other, '.git'), { recursive: true });
-  assert.equal(s.hook({ env: { CLAUDE_PROJECT_DIR: other } }).out, '');
+  rulesOnly(s.hook({ env: { CLAUDE_PROJECT_DIR: other } }));
 }));
 
 test('a handover filed away is no longer named', withHome(s => {
   handover(s);
   s.config(['handover', 'done']);
-  assert.equal(s.hook().out, '');
+  rulesOnly(s.hook());
 }));
 
 test('the per-model meter that set the level, or holds its model back, is named', withHome(s => {

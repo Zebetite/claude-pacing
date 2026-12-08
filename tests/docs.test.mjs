@@ -94,9 +94,11 @@ test('the two skills answer to different words: reports and settings, and delega
   assert.match(hook, /not an instruction: the user decides what happens next/);
 });
 
-test('the start line sends the session to the route skill before delegating', () => {
+test('the start line sends the session to the route skill before delegating, once, in the delegation rules', () => {
   const hook = fs.readFileSync(path.join(scripts, 'hook.mjs'), 'utf8');
-  assert.equal((hook.match(/load the `pacing:route` skill once before the first delegation/gi) || []).length, 2);
+  assert.doesNotMatch(hook, /pacing:route` skill once/);
+  const rules = fs.readFileSync(path.join(scripts, 'delegation.mjs'), 'utf8');
+  assert.equal((rules.match(/Before the first delegation in this session, load the pacing:route skill/g) || []).length, 1);
 });
 
 test('SETUP.md writes every setting with config.mjs\'s own words', () => {

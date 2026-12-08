@@ -10,7 +10,10 @@ import { sandbox, plugin, scripts, RESET } from './helpers.mjs';
 
 const withHome = fn => () => { const s = sandbox(); try { fn(s); } finally { s.cleanup(); } };
 const as = id => ({ env: { CLAUDE_CODE_SESSION_ID: id } });
-const start = (s, id, more = {}) => { const r = s.hook({ ...as(id), ...more }); assert.equal(r.code, 0, r.err); return r.out ? JSON.parse(r.out) : null; };
+// what the user is shown at a start, or null for nothing (the session is
+// always handed the delegation rules)
+const start = (s, id, more = {}) => { const r = s.hook({ ...as(id), ...more }); assert.equal(r.code, 0, r.err); const j = JSON.parse(r.out); return j.systemMessage ? j : null; };
+const toldNothing = r => assert.equal(JSON.parse(r.out).systemMessage, undefined);
 const marksFile = s => { const d = path.join(s.data, 'sessions'); return path.join(d, fs.readdirSync(d)[0]); };
 const marks = s => JSON.parse(fs.readFileSync(marksFile(s), 'utf8'));
 const MIN = 60000;
@@ -21,7 +24,7 @@ describe('another session at work in the project', () => {
     assert.deepEqual(Object.keys(marks(s)), ['session-a']);
     const b = start(s, 'session-b');
     assert.equal(b.systemMessage, 'Pacing: Another session has been working in this project (last active under a minute ago): check before editing files here.');
-    assert.match(b.hookSpecificOutput.additionalContext, /ANOTHER SESSION has been working in this project folder \(last active under a minute ago\)\. Two sessions editing one checkout overwrite each other's work: before editing files here, check with the user whether that session is still at work\. A warning, not a block; parallel work on code belongs in separate git worktrees\.$/);
+    assert.match(b.hookSpecificOutput.additionalContext, /ANOTHER SESSION has been working in this project folder \(last active under a minute ago\)\. Two sessions editing one checkout overwrite each other's work: before editing files here, check with the user whether that session is still at work\. A warning, not a block; parallel work on code belongs in separate git worktrees\.\n\n# Delegating work/);
     assert.deepEqual(Object.keys(marks(s)).sort(), ['session-a', 'session-b']);
   }));
   test('never of the session\'s own mark: a resume, or a second start, says nothing', withHome(s => {
@@ -64,7 +67,7 @@ describe('another session at work in the project', () => {
   }));
   test('who a session is: the hook\'s input names it when the environment does not', withHome(s => {
     const a = s.hook({ input: JSON.stringify({ session_id: 'from-input-a', hook_event_name: 'SessionStart', source: 'startup' }) });
-    assert.equal(a.out, '');
+    toldNothing(a);
     assert.deepEqual(Object.keys(marks(s)), ['from-input-a']);
     const b = s.hook({ input: JSON.stringify({ session_id: 'from-input-b' }) });
     assert.match(JSON.parse(b.out).systemMessage, /^Pacing: Another session has been working in this project/);
@@ -74,7 +77,7 @@ describe('another session at work in the project', () => {
     for (const input of [undefined, '', 'not json', '{"no":"id"}']) {
       const r = s.hook(input === undefined ? {} : { input });
       assert.equal(r.code, 0, r.err);
-      assert.equal(r.out, '', String(input));
+      toldNothing(r);
     }
     assert.deepEqual(Object.keys(marks(s)), ['session-a']);
   }));
@@ -91,7 +94,7 @@ describe('another session at work in the project', () => {
     s.write('state.json', JSON.stringify({ t: new Date().toISOString(), all: 36, line: 46.7, level: 'ahead', next: { model: 'fable', label: 'Fable 5.2', effort: 'high' }, reset: RESET }));
     const j = start(s, 'session-b');
     assert.match(j.systemMessage, /^Pacing \(0 h ago\): weekly meter 36 % used.*Pacing hands work to subagents on the right models by itself\. Another session has been working in this project \(/);
-    assert.match(j.hookSpecificOutput.additionalContext, /Load the `pacing:route` skill once before the first delegation\. ANOTHER SESSION has been working/);
+    assert.match(j.hookSpecificOutput.additionalContext, /take no reading unasked\. ANOTHER SESSION has been working/);
   }));
 });
 

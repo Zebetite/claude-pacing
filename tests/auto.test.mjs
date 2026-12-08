@@ -30,10 +30,6 @@ describe('budget.mjs --source hook', () => {
       assert.equal(j.premiumOut, false);
       assert.equal(j.do, 'the session\'s model keeps judgment and quick work; still hand out bulky reading to the reader, test and build runs to the verifier, and the contained hard tasks the upward line names, so the work is done sooner and the session\'s context stays small');
       assert.equal(j.ofBudget, 50);
-      // for the session's instructions (0.9.72): the routing in one line, and
-      // the model above the ladder with its room, without figures
-      assert.match(j.route, /^judgment, medium, routine, trivial -> Opus 5\.5 high \(the session\); bulky -> Sonnet 5\.5 medium; reader -> /);
-      assert.deepEqual(j.upward, { label: 'Fable 5.2 high', meter: 'Fable 5.2', room: 'hard' });
     } finally { s.cleanup(); }
   });
   test('the meter as a share of the line: under 100 % below it, over above', () => {

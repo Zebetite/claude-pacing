@@ -2215,3 +2215,20 @@ At "ahead" the `do:` line no longer says the session does nearly
 everything: it keeps judgment and quick work and still hands out bulky
 reading, test and build runs and the contained hard tasks the upward line
 names.
+
+## The delegation rules with the start line (0.9.73)
+
+The `prompt.compose` section of 0.9.72 never reached a session here: after
+the reload the engine said pacing's "prompt.compose hook was skipped", as
+the organization's plugin ("cc-plugin-sec-default") ahead of pacing passes
+that event on past it, as it does `session.compact` and `session.append`.
+The rules now go with the classic SessionStart hook, which no hooks module
+stands in front of: `hook.mjs` appends `delegationText` (`scripts/delegation.mjs`)
+to its `additionalContext` at every start, with no reading as well, and
+`hooks.json` adds `compact` to its matcher, so the facts and the rules are
+handed again after each compaction. There the user is shown nothing again
+(no `systemMessage`), and the warning of another session is not repeated.
+The text names no routing (the `pacing:route` skill gives it, from
+`budget.mjs last --brief`) and holds no figures; at "stop" it says wrap up.
+The hooks module's section and the hook JSON's `route` and `upward` are
+gone. It works in a terminal too, where no hooks module runs.

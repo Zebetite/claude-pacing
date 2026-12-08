@@ -668,8 +668,7 @@ if (!opt.dry) {
   }
 }
 // The routing in one line: each class of work and the model it goes to,
-// then bulky work, the reader and the verifier. --brief prints it; the
-// hooks module puts it in the session's instructions every turn.
+// then bulky work, the reader and the verifier (--brief).
 const routeParts = () => {
   const byTier = new Map();
   if (ladder.length) for (const cls of CLASSES) { const t = pick(route[cls]); byTier.set(t, [...(byTier.get(t) || []), cls]); }
@@ -904,11 +903,5 @@ if (auto) {
     premiumModelId: premium && MODELS[premium] ? MODELS[premium].id : null,
     // this session's id, for the hooks module to find the side sessions it started
     hostSessionId: /^[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || '') ? process.env.CLAUDE_CODE_HOST_SESSION_ID : null,
-    spawned: spawnedSession(), logged, do: doLine ? doLine.slice(4) : null,
-    // for the session's instructions (readings.mjs delegationText): the
-    // routing in one line, and the model above the ladder with how much
-    // work its meter has room for (line.mjs premRoomOf); no figures, so the
-    // text stays the same between readings and the prompt cache holds
-    route: ladder.length ? routeParts().join('; ') : null,
-    upward: premRoom && premUp && level !== 'stop' ? { label: name(premUp), meter: premLabel, room: premRoom } : null }));
+    spawned: spawnedSession(), logged, do: doLine ? doLine.slice(4) : null }));
 }

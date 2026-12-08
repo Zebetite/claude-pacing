@@ -1,4 +1,5 @@
-// SessionStart hook: shows the user the last pacing reading and the recommended
+// SessionStart hook (at a start, a resume, a /clear and after a compaction):
+// hands the session the delegation rules (delegation.mjs), shows the user the last pacing reading and the recommended
 // model (systemMessage), and hands the new session the same facts plus the
 // order to compare its own model with the recommendation (additionalContext).
 // When an earlier session left a handover for this project, both also name
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { relabel, meterLabel } from './models.mjs';
 import { dataDir, projectRoot, pendingHandovers, ageText, markSession, unmarkSession, otherSessions, recentHookReading, isReading } from './paths.mjs';
 import { updateJson } from './safe.mjs';
+import { delegationText } from './delegation.mjs';
 
 // The one place that says how a waiting handover is picked up: the skills
 // leave it to this line, which names the command whole.
@@ -34,19 +36,23 @@ try {
 // ---- another session at work in this project (paths.mjs, the marks) ----
 // Who this session is: the engine names it in the environment of the commands
 // it runs (CLAUDE_CODE_SESSION_ID), and in the hook's input (session_id), read
-// only when the environment has none and for a quarter of a second at most,
-// so a start is never held up. Not known: no mark is left and nothing is
+// for a quarter of a second at most, so a start is never held up. Not known: no mark is left and nothing is
 // said, since any mark might then be this session's own.
+// The input also says why the session starts (`source`): after a compaction
+// (`compact`) the user is shown nothing again, and the session is handed its
+// facts and rules anew, since the summary dropped them.
+let source = null;
 const sessionId = async () => {
-  if (process.env.CLAUDE_CODE_SESSION_ID) return process.env.CLAUDE_CODE_SESSION_ID;
-  if (process.stdin.isTTY) return null;
+  if (process.stdin.isTTY) return process.env.CLAUDE_CODE_SESSION_ID || null;
   return new Promise(resolve => {
     let text = '';
     const done = () => {
       clearTimeout(timer);
       process.stdin.destroy();
-      let id = null;
-      try { id = JSON.parse(text).session_id || null; } catch { id = null; }
+      let id = null, input = null;
+      try { input = JSON.parse(text); } catch { input = null; }
+      if (input && typeof input.source === 'string') source = input.source;
+      id = process.env.CLAUDE_CODE_SESSION_ID || (input && input.session_id) || null;
       resolve(typeof id === 'string' ? id : null);
     };
     const timer = setTimeout(done, 250);
@@ -61,7 +67,8 @@ try {
   // `hook.mjs end` (SessionEnd): the session is over or its conversation was
   // cleared, and its mark goes, so the session that follows is not warned of it
   if (process.argv[2] === 'end') { unmarkSession(updateJson, root, id); process.exit(0); }
-  if (id) {
+  // (after a compaction: the warning was given at the start)
+  if (id && source !== 'compact') {
     const others = otherSessions(root, id);
     markSession(updateJson, root, id);
     if (others.length) {
@@ -78,7 +85,10 @@ try {
 } catch { /* a notice is a convenience: never let it stop or hold up the session's start */ }
 if (process.argv[2] === 'end') process.exit(0);
 
-const out =(visible, context) => console.log(JSON.stringify({ systemMessage: visible, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context } }));
+// the delegation rules go last, after the facts, at every level (stop: wrap up)
+const out = (visible, context, level) => console.log(JSON.stringify({
+  ...(visible && source !== 'compact' ? { systemMessage: visible } : {}),
+  hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: [context, delegationText(level)].filter(Boolean).join('\n\n') } }));
 
 const stateFile = path.join(dataDir, 'state.json');
 let s = null;
@@ -86,7 +96,7 @@ if (fs.existsSync(stateFile)) { try { s = JSON.parse(fs.readFileSync(stateFile, 
 // a state without a usable time or figures is no reading: say nothing of it
 if (s && !(isReading(s) && typeof s.line === 'number' && s.level)) s = null;
 if (!s) {
-  if (handoverVisible) out('Pacing: ' + handoverVisible, 'Pacing (skill `pacing`): ' + handoverContext);
+  out(handoverVisible && 'Pacing: ' + handoverVisible, handoverContext && 'Pacing (skill `pacing`): ' + handoverContext, null);
   process.exit(0);
 }
 // a model renamed since the reading shows its current label
@@ -136,7 +146,7 @@ const visible = stale
     + (carriedOld ? ' ' + carried + ': the session will take a full reading before the first big task.' : '');
 const context = stale
   ? 'Pacing (skill `pacing`, last reading ' + ageH + ' h ago, STALE: the budget line has moved since): ' + facts + (hasNext ? '. Last recommendation: ' + next : '')
-    + '. Do not tell the user to switch models on this reading. Before the first big task run the `pacing` skill with `usage` (it takes a reading only where no newer one came: no hooks module, as in a terminal), and follow its do: line; load the `pacing:route` skill once before the first delegation.'
+    + '. Do not tell the user to switch models on this reading. Before the first big task run the `pacing` skill with `usage` (it takes a reading only where no newer one came: no hooks module, as in a terminal), and follow its do: line.'
   : 'Pacing (skill `pacing`, last reading ' + ageH + ' h ago): ' + facts + '. '
     + (hasNext ? 'Recommended model for this session: ' + next
       + (!mustSwitch
@@ -146,6 +156,5 @@ const context = stale
           : '. ' + premLabel + ' is out until the reset: if you run on it, your first reply starts with one line telling the user to switch the model menu to ' + menu + ' (only the user can).')
       : none + '; your first reply starts with one line telling the user so.')
     + (carriedOld ? ' The weekly meter\'s figure is fresh, but ' + carried + ': before the first big task run the `pacing` skill with `usage` (it takes a reading only where no newer one came: no hooks module, as in a terminal).'
-      : ' This reading is fresh: use it; take no reading unasked.')
-    + ' Load the `pacing:route` skill once before the first delegation.';
-out(visible + (handoverVisible ? ' ' + handoverVisible : ''), context + (handoverContext ? ' ' + handoverContext : ''));
+      : ' This reading is fresh: use it; take no reading unasked.');
+out(visible + (handoverVisible ? ' ' + handoverVisible : ''), context + (handoverContext ? ' ' + handoverContext : ''), stale ? null : s.level);

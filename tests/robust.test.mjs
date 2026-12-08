@@ -46,12 +46,14 @@ describe('the start line with no model to recommend', () => {
     assert.match(j.systemMessage, /level ahead\. This reading names no model: `\/pacing usage now` takes a new one\./);
     assert.doesNotMatch(j.systemMessage, /unknown/);
   }));
-  test('a state with no usable time or figures is no reading: nothing is said', withHome(s => {
+  test('a state with no usable time or figures is no reading: nothing is said of it, only the delegation rules', withHome(s => {
     for (const st of [{ t: 'yesterday', all: 10, line: 20, level: 'ahead' }, { t: new Date().toISOString(), all: 10 }, [1, 2], 'text']) {
       s.write('state.json', JSON.stringify(st));
       const r = s.hook();
       assert.equal(r.code, 0);
-      assert.equal(r.out, '', JSON.stringify(st));
+      const j = JSON.parse(r.out);
+      assert.equal(j.systemMessage, undefined, JSON.stringify(st));
+      assert.match(j.hookSpecificOutput.additionalContext, /^# Delegating work/, JSON.stringify(st));
     }
   }));
 });

@@ -1,9 +1,9 @@
 {
-  "description": "Pacing: show every new session the last usage reading and the recommended model, and whether another session is at work in the project",
+  "description": "Pacing: show every new session the last usage reading and the recommended model, hand it the delegation rules (again after each compaction), and say whether another session is at work in the project",
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear",
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",

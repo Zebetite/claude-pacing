@@ -663,12 +663,10 @@ Installed as a plugin, the skill answers to `/pacing:pacing` (plugin
 name, colon, skill name); `/pacing` below stands for that. Typing "usage"
 in plain words works too. The rules for delegating work are a second,
 smaller skill, `/pacing:route`, which Claude loads by itself before it
-first hands work to a subagent; a plain report never loads them. Where
-Claude Code has hooks modules, a short form of those rules, with the
-routing in force, is in the session's instructions every turn, so a
-compacted or resumed session still hands work out. It holds no figures:
-it changes only with the level, so the prompt cache keeps the
-conversation. Where
+first hands work to a subagent; a plain report never loads them. A short
+form of those rules comes with the start line of every session, and
+again after each compaction, so a compacted or resumed session still
+hands work out. Where
 Claude Code has hooks modules, `/pacing-pane` (the pane), `/pacing-usage` (the report),
 `/pacing-help` (the short help) and `/pacing-guide` (this guide) answer
 at once, without using the model. `/pacing-usage` shows the report in a
