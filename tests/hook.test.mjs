@@ -40,6 +40,9 @@ test('the delegation rules come after the facts, at every start and after a comp
   assert.match(rulesOf(start), /goes to pacing:reader/);
   assert.match(rulesOf(start), /go to pacing:verifier, which runs them/);
   assert.match(rulesOf(start), /the user can go on talking to you meanwhile/);
+  // a debugging hunt keeps its reasoning, not its legwork (0.9.74)
+  assert.match(rulesOf(start), /Kept here: decisions, the reasoning of a debugging hunt,/);
+  assert.match(rulesOf(start), /A debugging hunt hands out its legwork too: a run over a minute .* goes to pacing:verifier, and a read across many files or of a long log to pacing:reader/);
   // the route skill is named once, in the rules
   assert.equal(ctxOf(start).split('pacing:route skill').length, 2);
   // another session starts meanwhile: after this one's compaction it is not

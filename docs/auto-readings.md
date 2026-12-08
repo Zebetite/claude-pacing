@@ -2232,3 +2232,16 @@ The text names no routing (the `pacing:route` skill gives it, from
 `budget.mjs last --brief`) and holds no figures; at "stop" it says wrap up.
 The hooks module's section and the hook JSON's `route` and `upward` are
 gone. It works in a terminal too, where no hooks module runs.
+
+## A debugging hunt hands out its legwork (0.9.74)
+
+With 0.9.73 the rules reached CloudMe Web at its resume, and it still started
+no subagent through a half-hour debugging hunt: probe scripts of a minute and
+more, and long chains of greps and `sed` reads, all run in the session.
+"Kept here: … an open debugging hunt" covered the lot. Now the session keeps
+the hunt's reasoning, and `delegationText` adds a line: runs over a minute
+go to `pacing:verifier`, reads across many files or of a long log to
+`pacing:reader`, each with the exact question, while the session weighs the
+last result. The route skill's "Every level" bullet and the guide say the
+same. The upward line's "an open debugging hunt stays here" is unchanged: it
+is about the hunt itself going to the model above the ladder.

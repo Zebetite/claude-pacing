@@ -59,9 +59,8 @@ This session's model is the user's to set; the lever is delegation.
   and the important content itself, verbatim (texts the user will see,
   example lines, drafts, each choice and why). Pass on a part's update in
   a few lines when it arrives. Ask a decision an agent needs here and send it to the same agent with SendMessage. Never end a reply by pointing the user at another session or a transcript.
-- **Every level, `ahead` too**: bulky reading to the reader, test and
-  build runs to the verifier. Subagents run in the background: the user
-  goes on talking.
+- **Every level, `ahead` and a debugging hunt too**: wide reading to the
+  reader, runs over a minute to the verifier; the hunt's reasoning stays.
 - **Input stays here**: a task that needs the user's input on the way (a
   question, a choice, a go-ahead) stays here. Anything else may go to an agent unless you judge it belongs here; a step that is outward-facing or hard to undo usually does.
 - **Say what runs**, one line each and no more: on delegating, the agent, its model

@@ -666,7 +666,9 @@ smaller skill, `/pacing:route`, which Claude loads by itself before it
 first hands work to a subagent; a plain report never loads them. A short
 form of those rules comes with the start line of every session, and
 again after each compaction, so a compacted or resumed session still
-hands work out. Where
+hands work out. A debugging hunt stays in the session, but its legwork
+goes out: runs over a minute to the verifier, reads across many files or
+of long logs to the reader. Where
 Claude Code has hooks modules, `/pacing-pane` (the pane), `/pacing-usage` (the report),
 `/pacing-help` (the short help) and `/pacing-guide` (this guide) answer
 at once, without using the model. `/pacing-usage` shows the report in a
