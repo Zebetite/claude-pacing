@@ -2401,3 +2401,55 @@ or of `/pacing-pane` waiting. Both READMEs, GUIDE.md, SKILL.md, INTERNALS.md
 and the plugin's description (plugin.json and marketplace.json, which
 docs.test keeps equal) now say what 0.9.77 does. The GitHub repository's
 About text names no session model and stays as it was.
+
+## Routing enforced for role agents (0.9.79)
+
+The user's words: "make the plugin enforce the routing model for agents".
+The session had started a `pacing:implementer` on Opus 5.5 high while the
+reading routed specified changes to a Fable 5.2 high implementer (Fable 78
+points under its line, the upward line saying "by default"). The routing
+lines, the route skill and the delegation rules all said so; advice alone
+was not followed.
+
+- **The rows.** `budget.mjs --source hook` answers `routing` beside the
+  rest: `specified` (a specified change: the model above the ladder while
+  `upMedium`, else the tier medium work routes to), `routine`, `lowest`,
+  `reader`, `verifier` (their own lines, else the lowest tier), each
+  `{ model, label, effort }`, with `labels` and `at`, the reading's time.
+  `line.mjs roleRouting` builds them from what `pace()` gave, and `do:`
+  names the implementer's and routine work's models from the same rows, so
+  the two cannot differ. None at "stop" or with no model left.
+- **The decision.** `readings.mjs enforcedOf(role, model, effort, routing)`
+  answers null for a call left alone, else `{ model, effort, why }`. The
+  implementer: the `specified` row, or the `routine` row where the call
+  names that effort itself; anything else, a model with no effort too, goes
+  to `specified`. The reader: its own line or the lowest tier. The
+  verifier: its own line (a plain run) or the lowest tier (a check to
+  judge). The researcher: the routine tier or the lowest (many pages). A
+  call outside its two rows goes to the row on the model it asked for, else
+  to the one for the harder task: the lowest tier for the reader and the
+  verifier (never above it), the routine tier for the researcher.
+- **Left out.** A call with no model runs on the agent file's
+  (`AGENT_MODEL`: Haiku for the reader and the verifier, the session's for
+  the other two; tests/enforce.test.mjs holds it to `agents/*.md`), one
+  with no effort at the session's, and is compared like any other.
+- **The rewrite.** The `tool.call` hook for `Agent` passes
+  `next({ ...e, model, effort })`: the engine lets a hook change a tool's
+  arguments (only `tool`, `tool_use_id` and `agentId` are reserved). The
+  session reads one line after the call's result (the result's `context`,
+  which the user never sees): "Pacing (automatic note, not from the user):
+  the implementer runs on Fable 5.2 high, the routing's model for a
+  specified change (the call asked Opus 5.5 high)." The user gets a toast:
+  "🔁 implementer moved to Fable 5.2 high, as the routing says (asked: Opus
+  5.5 high)". The agent's row and its started toast show what it runs on.
+- **Not held.** With no routing `ROUTING_FRESH` (an hour) young: a session
+  that works takes a reading every ten minutes at most, and one resumed
+  after a night takes one at its first request; the routing's own `at`
+  counts, since another session's shared reading carries figures and no
+  routing. At "stop". For agent types other than `pacing:<role>`, for a
+  subagent's own Agent calls (`e.agentId`), and with `/pacing enforce off`
+  (`enforceRouting` in config.json, on by default; the doctor's settings
+  line names it). A failure in the check leaves the call as it was asked.
+- **The rules text.** The route skill says the plugin moves a role agent's
+  call to the routing's model and effort, and that routine work to the
+  implementer passes the routine effort explicitly.

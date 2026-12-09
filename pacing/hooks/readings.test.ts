@@ -2898,6 +2898,114 @@ test('an Agent call that spawns nothing leaves the line when it ends', async ($,
   expect(status.at(-1)).toBe('Budget: 10% · usage: Weekly 10% Fable 40%')
 })
 
+// ---- the routing held for role agents (0.9.79) ----
+// live: a pacing:implementer was started on Opus 5.5 high while the reading
+// routed specified changes to a Fable 5.2 high implementer (the user's
+// word: "make the plugin enforce the routing model for agents")
+const tierRow = (model: string, label: string, effort: string) => ({ model, label, effort })
+// what budget.mjs sends as `routing`: Fable's meter with room for specified
+// changes, the default ladder beneath; read at `at`
+const ROUTING = (at = T0) => ({ at: new Date(at).toISOString(), specified: tierRow('fable', 'Fable 5.2', 'high'), routine: tierRow('opus', 'Opus 5.5', 'medium'),
+  lowest: tierRow('sonnet', 'Sonnet 5.5', 'medium'), reader: tierRow('haiku', 'Haiku 5.5', 'medium'), verifier: tierRow('haiku', 'Haiku 5.5', 'medium'),
+  labels: { fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' } })
+// the engine beneath an Agent call: what the call ran with
+const agentCalls = (on: any) => {
+  const ran: { type: string; model?: string; effort?: string }[] = []
+  on('tool.call', { tool: 'Agent' }, (_: unknown, e: any) => (ran.push({ type: e.subagent_type, model: e.model, effort: e.effort }), { result: {} }))
+  return ran
+}
+const agentCall = ($: any, type: string, model?: string, effort?: string) =>
+  $.tool.call({ tool: 'Agent', description: 'the change', prompt: 'p', subagent_type: type, ...(model ? { model } : {}), ...(effort ? { effort } : {}) } as any)
+
+test('a role agent asked on another model than the routing\'s is moved to it: the call rewritten, a hidden line after its result, a toast', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  const seen = agentEngine(on)
+  const ran = agentCalls(on)
+  await $.session.measure(measure(10))
+  const r: any = await agentCall($, 'pacing:implementer', 'opus', 'high')
+  expect(ran).toEqual([{ type: 'pacing:implementer', model: 'fable', effort: 'high' }])
+  expect(r.context).toEqual(['Pacing (automatic note, not from the user): the implementer runs on Fable 5.2 high, the routing\'s model for a specified change (the call asked Opus 5.5 high).'])
+  expect(seen.toasts).toEqual(['🔁 implementer moved to Fable 5.2 high, as the routing says (asked: Opus 5.5 high)'])
+  // a reader above the lowest tier comes down to it; one with nothing named runs at its own line
+  const up: any = await agentCall($, 'pacing:reader', 'opus', 'high')
+  expect(ran.at(-1)).toEqual({ type: 'pacing:reader', model: 'sonnet', effort: 'medium' })
+  expect(up.context).toEqual(['Pacing (automatic note, not from the user): the reader runs on Sonnet 5.5 medium, the lowest tier, for unfamiliar code and never above it (the call asked Opus 5.5 high).'])
+  // its own model with no effort named: the effort filled in, the session told, no toast
+  const before = seen.toasts.length
+  const fill: any = await agentCall($, 'pacing:reader')
+  expect(ran.at(-1)).toEqual({ type: 'pacing:reader', model: 'haiku', effort: 'medium' })
+  expect(fill.context).toEqual(['Pacing (automatic note, not from the user): the reader runs on Haiku 5.5 medium, the reader\'s own line (the call named no model or effort).'])
+  expect(seen.toasts.length).toBe(before)
+})
+
+test('a role agent on the routing\'s model and effort is left alone, with no line and no toast; routine work to the implementer with its effort named too', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  const seen = agentEngine(on)
+  const ran = agentCalls(on)
+  await $.session.measure(measure(10))
+  const r: any = await agentCall($, 'pacing:implementer', 'fable', 'high')
+  expect(r.context).toBe(undefined)
+  await agentCall($, 'pacing:implementer', 'opus', 'medium')
+  await agentCall($, 'pacing:reader', 'haiku', 'medium')
+  await agentCall($, 'pacing:verifier', 'sonnet', 'medium')
+  await agentCall($, 'pacing:researcher', 'opus', 'medium')
+  // another agent type is never held
+  await agentCall($, 'general-purpose', 'opus', 'max')
+  await agentCall($, 'Explore')
+  expect(ran).toEqual([
+    { type: 'pacing:implementer', model: 'fable', effort: 'high' }, { type: 'pacing:implementer', model: 'opus', effort: 'medium' },
+    { type: 'pacing:reader', model: 'haiku', effort: 'medium' }, { type: 'pacing:verifier', model: 'sonnet', effort: 'medium' },
+    { type: 'pacing:researcher', model: 'opus', effort: 'medium' }, { type: 'general-purpose', model: 'opus', effort: 'max' },
+    { type: 'Explore', model: undefined, effort: undefined }])
+  expect(seen.toasts).toEqual([])
+})
+
+test('not held: no reading yet, a routing over an hour old, "stop", and /pacing enforce off', async ($, on) => {
+  engine(on)
+  let out: any = null
+  on('process.run', () => (out ? { value: out } : { value: { exitCode: 1, stdout: '', stderr: 'none', isStdoutTruncated: false, isStderrTruncated: false } }))
+  const clock = mock.clock(on, { now: T0 })
+  let config = '{}'
+  on('agent.list', () => ({ value: [] }))
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
+  on('fs.read', (_: unknown, e: any) => ({ value: /config\.json$/.test(String(e.path)) ? config : '{}' }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  const toasts: string[] = []
+  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
+  const ran = agentCalls(on)
+  const asked = { type: 'pacing:implementer', model: 'opus', effort: 'max' }
+  // no reading
+  await agentCall($, 'pacing:implementer', 'opus', 'max')
+  expect(ran.at(-1)).toEqual(asked)
+  // a routing read two hours ago
+  out = answer('ahead', 10, { routing: ROUTING(T0 - 2 * 3600000) })
+  await $.session.measure(measure(10))
+  await agentCall($, 'pacing:implementer', 'opus', 'max')
+  expect(ran.at(-1)).toEqual(asked)
+  // a fresh one: held
+  out = answer('ahead', 11, { routing: ROUTING() })
+  await $.session.measure(measure(11))
+  await agentCall($, 'pacing:implementer', 'opus', 'max')
+  expect(ran.at(-1)).toEqual({ type: 'pacing:implementer', model: 'fable', effort: 'high' })
+  // the setting off (read again once CONFIG_FRESH has passed)
+  config = JSON.stringify({ enforceRouting: false })
+  await clock.advance(CONFIG_FRESH)
+  await agentCall($, 'pacing:implementer', 'opus', 'max')
+  expect(ran.at(-1)).toEqual(asked)
+  config = '{}'
+  await clock.advance(CONFIG_FRESH)
+  // "stop": wrap up, nothing is moved
+  out = answer('stop', 96, { routing: ROUTING(T0 + 2 * CONFIG_FRESH) })
+  await $.session.measure(measure(96))
+  await agentCall($, 'pacing:implementer', 'opus', 'max')
+  expect(ran.at(-1)).toEqual(asked)
+  expect(toasts.filter(t => t.includes('moved to'))).toEqual(['🔁 implementer moved to Fable 5.2 high, as the routing says (asked: Opus 5.5 max)'])
+})
+
 test('every 5 seconds while an agent runs; the timer stops when nothing runs', async ($, on) => {
   const status = engine(on)
   big(on)
@@ -5018,6 +5126,9 @@ test('on a desktop a press opens pacing\'s transcript pane, which follows the ag
   expect(await agentButtons(ui)).toEqual(['pacing-agent-ag1'])
   await ui.press({ key: 'pacing-agent-ag1' })
   await clock.settle()
+  // the transcript is read after the pane opens, a few awaits later: once failed
+  // under a loaded machine with a single settle
+  for (let i = 0; i < 10 && !reads.length; i++) await clock.settle()
   expect(views).toEqual([{ agentId: 'ag1' }])
   expect(opened.map(o => o.id)).toEqual([AGENT_PANE_ID])
   expect(reads).toEqual([{ agentId: 'ag1', last: AGENT_LAST }])

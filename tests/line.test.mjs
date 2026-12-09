@@ -32,7 +32,7 @@ describe('the settings in force', () => {
       assert.deepEqual([s.readerCfg, s.verifierCfg], [{ model: 'haiku', effort: 'medium' }, { model: 'haiku', effort: 'medium' }]);
       assert.deepEqual([s.lastDayWeight, s.setNextModel, s.premium, s.premLabel], [1.5, true, 'fable', 'Fable 5.2']);
     }
-    assert.deepEqual(Object.keys(defaults()), ['tiers', 'lastDayWeight', 'setNextModel', 'compactAsk', 'agentNotices', 'switchAsk', 'autoReload', 'autoCompact', 'premium', 'fallback', 'reader', 'verifier']);
+    assert.deepEqual(Object.keys(defaults()), ['tiers', 'lastDayWeight', 'setNextModel', 'compactAsk', 'agentNotices', 'switchAsk', 'autoReload', 'enforceRouting', 'autoCompact', 'premium', 'fallback', 'reader', 'verifier']);
     // a fresh object each time: a command changes the one it was handed
     defaults().tiers.push('x');
     assert.equal(defaults().tiers.length, 3);

@@ -200,6 +200,7 @@ const show = c => {
   console.log('toasts about running subagents: ' + (c.agentNotices === false ? 'off' : 'on'));
   console.log('offers to switch this session to the recommended model or effort: ' + (c.switchAsk === false ? 'off' : 'on'));
   console.log('New-version row above the prompt (off: one toast per version instead): ' + (c.autoReload === false ? 'off' : 'on'));
+  console.log('role agents held to the routing\'s model and effort: ' + (c.enforceRouting === false ? 'off' : 'on'));
   console.log('auto-compact window: ' + autoCompactText(c));
   console.log('Models this session in the pane: ' + (c.paneModels === true ? 'on' : 'off'));
   console.log('data folder: ' + dataDir);
@@ -304,7 +305,7 @@ process.on('exit', () => { for (const n of configNotes) console.log(n); });
 // whole history, so a setup that writes eight settings, or three agent
 // records after a batch of tasks, is one call this way and not eight.
 if (cmd === 'apply') {
-  const APPLY = ['set', 'add', 'remove', 'weight', 'next', 'compact', 'notify', 'switch', 'reload', 'models', 'autocompact', 'premium', 'fallback', 'reader', 'verifier', 'agent', 'note'];
+  const APPLY = ['set', 'add', 'remove', 'weight', 'next', 'compact', 'notify', 'switch', 'reload', 'enforce', 'models', 'autocompact', 'premium', 'fallback', 'reader', 'verifier', 'agent', 'note'];
   // The commands are cut from the words as given, not from argv, which has
   // lost --project and --replace by now: a note's --replace stays with its
   // note (without it the note was added and the stale line left), and a
@@ -674,6 +675,13 @@ switch (cmd || 'show') {
     }); show(cfg);
     break;
   }
+  case 'enforce': {
+    mutate(cfg => {
+      if (a !== 'on' && a !== 'off') fail('enforce on | enforce off');
+      cfg.enforceRouting = a === 'on';
+    }); show(cfg);
+    break;
+  }
   case 'notify': {
     mutate(cfg => {
       if (a !== 'on' && a !== 'off') fail('notify on | notify off');
@@ -750,6 +758,7 @@ switch (cmd || 'show') {
       if (keep.agentNotices === false) c.agentNotices = false;
       if (keep.switchAsk === false) c.switchAsk = false;
       if (keep.autoReload === false) c.autoReload = false;
+      if (keep.enforceRouting === false) c.enforceRouting = false;
       if (keep.paneModels === true) c.paneModels = true;
       if (keep.autoCompact !== undefined) c.autoCompact = keep.autoCompact;
       if (keep.premium !== undefined) c.premium = keep.premium;
@@ -759,5 +768,5 @@ switch (cmd || 'show') {
     break;
   }
   default:
-    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | reload on|off | models on|off | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | version | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | handover [new|done]');
+    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | reload on|off | enforce on|off | models on|off | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | version | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | handover [new|done]');
 }

@@ -148,8 +148,10 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
 - **Four role agents.** A reader for logs and searches (Haiku 5.5 by
   default) and for unfamiliar code (the lowest tier, never above it), a
   verifier for tests and checks, an implementer for specified edits, and
-  a researcher for documentation. Each leaves notes per project for the
-  next agent of its role. An agent is kept while the next task builds on
+  a researcher for documentation. The plugin holds each to the routing's
+  model and effort: a call that asks another is moved to it before the
+  agent starts, with a toast (`/pacing enforce off` turns that off). Each
+  leaves notes per project for the next agent of its role. An agent is kept while the next task builds on
   its last, and replaced after five tasks or 150 000 tokens; the
   verifier and the researcher start fresh by default, and so does any
   role whose records show that fresh is cheaper. Several

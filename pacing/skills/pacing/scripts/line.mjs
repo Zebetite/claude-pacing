@@ -550,6 +550,25 @@ export const tierMaps = ({ ladder, tiers, fallbackTier, readerCfg, verifierCfg, 
   return { tierOf, agentTierOf, tierNames };
 };
 
+// What each role agent runs on by the routing in force, for the hooks module
+// to hold an Agent call to (readings.mjs enforcedOf, 0.9.79): the rows the
+// routing lines print, as tiers. `specified`: a specified change, the
+// implementer's (the per-model meter's model above the ladder while the
+// upward line sends medium work there "by default": budget.mjs upMedium, else
+// the tier medium work routes to); `routine`: routine work's tier, the
+// researcher's too; `lowest`: the lowest tier (unfamiliar code, checks to
+// judge, many pages); `reader`, `verifier`: their own lines, the lowest
+// tier where they follow the ladder. `labels`: each model's name as the
+// user reads it. null with no model left on the ladder.
+export const roleRouting = ({ ladder, route, pick, readerTier, verifierTier, premUp, upMedium }) => {
+  if (!ladder.length) return null;
+  const row = t => ({ model: t.model, label: MODELS[t.model] ? MODELS[t.model].label : t.label, effort: t.effort });
+  const lowest = pick('L');
+  return { specified: row(upMedium && premUp ? premUp : pick(route.medium)), routine: row(pick(route.routine)), lowest: row(lowest),
+    reader: row(readerTier || lowest), verifier: row(verifierTier || lowest),
+    labels: Object.fromEntries(Object.keys(MODELS).map(m => [m, MODELS[m].label])) };
+};
+
 // ---- a date argument (--now, --reset): the Date, or null for one that is
 //      missing or no date. As lenient as Date itself: the usage tool's
 //      resetsAt is passed on as written. ----

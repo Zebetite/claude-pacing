@@ -5,8 +5,7 @@ description: "Rules for delegating work under pacing: what this session keeps, w
 
 # Pacing: routing work
 
-The `pacing` skill reports and holds the settings. `config.mjs` below is
-`node "${CLAUDE_SKILL_DIR}/../pacing/scripts/config.mjs"`.
+`config.mjs` below is `node "${CLAUDE_SKILL_DIR}/../pacing/scripts/config.mjs"`.
 
 **The routing lines.** `node "${CLAUDE_SKILL_DIR}/../pacing/scripts/budget.mjs" last --brief`
 prints what the last reading decides: the level, `route:`, `do:`,
@@ -27,9 +26,10 @@ fan-out over many files).
 
 This session's model is the user's to set; the lever is delegation.
 
-- **Role agents**, always with the routing lines' `model` and `effort`
-  (left out, the implementer and the researcher run on this session's
-  model):
+- **Role agents**, always with the routing lines' `model` and `effort`:
+  the plugin moves any other call to the routing's model and effort and
+  says so. Routine work to the implementer passes the routine effort
+  explicitly, else it is a specified change:
 
   | agent type | takes | tier |
   |---|---|---|
@@ -45,8 +45,7 @@ This session's model is the user's to set; the lever is delegation.
   The roles fetch their rules and notes themselves: the prompt holds only
   the task, the project folder, the files, the goal and what was ruled
   out. A task of several parts lists them and asks for `part 0 <n>`
-  first, for the pane's progress bar. Start
-  independent agents in one message.
+  first, for the pane's progress bar. Start independent agents in one message.
 - **Retain them** only where the next task builds on the last: send it
   to the kept agent's id with SendMessage. Else a fresh one: the verifier
   and the researcher by default, another tier (an agent keeps its model),
@@ -55,7 +54,7 @@ This session's model is the user's to set; the lever is delegation.
   of one role over the same files.
   Several small tasks for one role go to the kept agent in one message, never one start each;
   a task too small for a start waits for the next batch or stays in the session.
-  `config.mjs agents` lists the kept ones when a summary lost the ids.
+  `config.mjs agents` lists the kept ones after a summary.
   Without the hooks module (no pacing status line), record each finished task: `config.mjs agent
   <role> <agent id> <model> <effort> <tokens>`, beside the next tool call, never alone.
 - **Results come back here**; the plan and decisions stay here. Check
@@ -71,7 +70,7 @@ This session's model is the user's to set; the lever is delegation.
   and effort, and its task; when the user writes while agents run, the
   reply starts with how many run and what each is doing.
 - **No role fits, or no `pacing:` agent types listed**: a fresh
-  general-purpose agent (`Explore` to only read) with what
+  general-purpose agent (`Explore` to read) with what
   `config.mjs start --project "<folder>"` prints atop its prompt; never a
   `fork`, which ignores the model.
 - **Context line**, in tokens: all work stays in this session. After a
@@ -83,7 +82,7 @@ This session's model is the user's to set; the lever is delegation.
   never commit, push or publish unasked. Never offer a new session: name
   one only when the session cannot be compacted or the user asks, with a
   handover.
-- In doubt, take the higher tier: a wrong result costs more.
+- In doubt, the harder class: a wrong result costs more.
 - **Over**: the routing stays as on pace until the week is more than 5
   points over; say nothing about it. Never suggest less effort for being
   over the line.
@@ -99,8 +98,8 @@ This session's model is the user's to set; the lever is delegation.
   more room in its meter (the hardest task one at a time, then judgment
   work, then judgment work "by default", specified changes too while the
   week has room; a session on Fable sends it to a Fable subagent as
-  well). That room does not carry over. Routine, trivial and
-  bulky work never goes up, nor open-ended debugging without a clear case.
+  well). Routine, trivial and bulky work never goes up, nor open-ended
+  debugging without a clear case.
 - **`unused:` line**: send work up as the `upward:` line says. Say it
   once if the user asks about models or effort; never raise the session's
   effort unasked.

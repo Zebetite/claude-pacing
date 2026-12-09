@@ -1772,6 +1772,8 @@ async function paneShown($, st) {
 async function noticesOn($) { return settingOn($, 'agentNotices'); }
 // whether the offer to switch the session's model or effort is on (switchAsk)
 async function switchOn($) { return settingOn($, 'switchAsk'); }
+// whether a role agent's Agent call is held to the routing (enforceRouting)
+async function enforceOn($) { return settingOn($, 'enforceRouting'); }
 // the effort the session runs at: as last set in it (`ss`, see "the
 // session's model and effort as last set"), else where the engine says
 // (CLAUDE_EFFORT, fixed at the session's start)
@@ -1859,6 +1861,68 @@ const ROLES = ['reader', 'implementer', 'verifier', 'researcher'];
 export const roleFor = type => { const m = /^(?:pacing:)?([a-z]+)$/.exec(String(type || '')); return m && ROLES.includes(m[1]) ? m[1] : null; };
 // "claude-haiku-5-5", "haiku" -> "haiku"
 export const shortModel = id => { const m = /^(?:claude-)?([a-z]+)/.exec(String(id || '').toLowerCase()); return m ? m[1] : null; };
+
+// ---- the routing held for role agents (0.9.79) ----
+// The routing lines were advice, and advice alone was not followed (the
+// user's word: "make the plugin enforce the routing model for agents"; a
+// pacing:implementer was started on Opus 5.5 high while the reading routed
+// specified changes to a Fable 5.2 high implementer). So an Agent call of
+// the main thread for a role agent (pacing:<role>) is held to what the last
+// reading routes that role to (`routing` in budget.mjs's answer, line.mjs
+// roleRouting): a call outside it is rewritten to the routing's model and
+// effort before it runs, the session is told in a hidden line after the
+// call's result and the user in a toast. Allowed, as the route skill says:
+//   implementer  the specified change's row; routine work's row too, but
+//                only where the call names that effort itself. Anything
+//                else goes to the specified change's row.
+//   reader       its own line, or the lowest tier (unfamiliar code)
+//   verifier     its own line (a plain run), or the lowest tier (a check)
+//   researcher   the routine tier, or the lowest (many pages)
+// A call outside its two rows goes to the row on the model it asked for,
+// else to the one for the harder task: the lowest tier for the reader and
+// the verifier (never above it), the routine tier for the researcher.
+// A call that names no model runs on the agent file's (AGENT_MODEL, as
+// agents/*.md say: 'inherit' is the session's), one that names no effort at
+// the session's. Not held: with no routing ROUTING_FRESH young (none at
+// "stop"), other agent types, a subagent's own calls, `/pacing enforce off`.
+export const ROUTING_FRESH = 60 * 60 * 1000;
+export const AGENT_MODEL = { reader: 'haiku', verifier: 'haiku', implementer: 'inherit', researcher: 'inherit' };
+// the role of a pacing role agent's type ("pacing:reader"), or null
+export const pacingRole = type => (/^pacing:/.test(String(type || '')) ? roleFor(type) : null);
+// `routing`: the reading's rows with `session` ({ model, effort }, as far as
+// known) beside them. Answers null for a call left alone, else the model and
+// effort it runs on instead and why: { model, effort, why }.
+export const enforcedOf = (role, model, effort, routing) => {
+  if (!routing || !ROLES.includes(role)) return null;
+  const s = routing.session || {};
+  const m = shortModel(model) || (AGENT_MODEL[role] === 'inherit' ? shortModel(s.model) : AGENT_MODEL[role]);
+  const ef = effort || s.effort || null;
+  const is = t => !!t && t.model === m && t.effort === ef;
+  const to = (t, why) => (t && t.model && t.effort ? { model: t.model, effort: t.effort, why } : null);
+  if (role === 'implementer') {
+    if (is(routing.specified) || (!!effort && is(routing.routine))) return null;
+    return to(routing.specified, 'the routing\'s model for a specified change');
+  }
+  const [a, b, hard] = {
+    reader: [[routing.reader, 'the reader\'s own line'], [routing.lowest, 'the lowest tier, for unfamiliar code and never above it'], 1],
+    verifier: [[routing.verifier, 'the verifier\'s own line, for a plain run'], [routing.lowest, 'the lowest tier, for a check to judge'], 1],
+    researcher: [[routing.routine, 'the routine tier'], [routing.lowest, 'the lowest tier, for many pages'], 0],
+  }[role];
+  if (is(a[0]) || is(b[0])) return null;
+  const on = [a, b].find(r => r[0] && r[0].model === m);
+  return to(...(on || [a, b][hard]));
+};
+// "Fable 5.2 high"; a call's "Opus 5.5 with no effort", "no model or effort"
+const routedText = (model, effort, routing) => {
+  const label = model ? (routing && routing.labels && routing.labels[shortModel(model)]) || modelLabel(model) : null;
+  return label && effort ? label + ' ' + effort : label ? label + ' with no effort' : effort ? 'effort ' + effort + ' with no model' : 'no model or effort';
+};
+// the hidden line for the session, after the call's result
+export const enforcedNote = (role, x, asked, routing) => 'Pacing (automatic note, not from the user): the ' + role + ' runs on '
+  + routedText(x.model, x.effort, routing) + ', ' + x.why + ' (the call ' + (asked.model || asked.effort ? 'asked ' : 'named ') + routedText(asked.model, asked.effort, routing) + ').';
+// the toast for the user
+export const enforcedToast = (role, x, asked, routing) => ICON.switched + ' ' + role + ' moved to ' + routedText(x.model, x.effort, routing)
+  + ', as the routing says (' + (asked.model || asked.effort ? 'asked: ' : 'the call named ') + routedText(asked.model, asked.effort, routing) + ')';
 // what a run's usage spent, { in, out, read, write }, or null without usage
 export const spentOf = u => (u ? { in: u.input_tokens || 0, out: u.output_tokens || 0, read: u.cache_read_input_tokens || 0, write: u.cache_creation_input_tokens || 0 } : null);
 export const recordArgv = (root, role, id, model, effort, tokens, spent = null) => ['node', root + '/skills/pacing/scripts/config.mjs', 'agent', role, id, model, effort, String(Math.round(tokens)),
@@ -2748,8 +2812,32 @@ export const register = on => {
   // agent in the line at once, before the engine resolves and spawns it (a
   // few seconds), as a provisional entry the spawn takes over; dropped when
   // the call ends with no spawn.
+  // A role agent's call from the main thread is held to the routing first
+  // (see "the routing held for role agents"): rewritten where it asks
+  // another model or effort, with a toast, and a hidden line for the session
+  // after the call's result.
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
     const key = 'call:' + (e.tool_use_id || '');
+    let moved = null;
+    try {
+      const role = e.agentId ? null : pacingRole(e.subagent_type);
+      if (role && reading && reading.routing && reading.level !== 'stop' && await enforceOn($)) {
+        const age = (await $.clock.now()) - Date.parse(reading.routing.at);
+        if (age >= 0 && age < ROUTING_FRESH) {
+          const routing = { ...reading.routing, session: { model: here.model || modelNow(), effort: here.effort || await effortNow($, ss) } };
+          const asked = { model: e.model, effort: e.effort };
+          const x = enforcedOf(role, e.model, e.effort, routing);
+          if (x) {
+            e = { ...e, model: x.model, effort: x.effort };
+            moved = enforcedNote(role, x, asked, routing);
+            // the toast only where the call's own choice changes: another model, or an
+            // effort it named; an effort it left out, filled in, is the session's line only
+            const ran = shortModel(asked.model) || (AGENT_MODEL[role] === 'inherit' ? shortModel(routing.session.model) : AGENT_MODEL[role]);
+            if (ran !== x.model || (asked.effort && asked.effort !== x.effort)) $.ui.toast(enforcedToast(role, x, asked, routing));
+          }
+        }
+      }
+    } catch { /* the call goes as it was asked */ }
     try {
       if (e.effort && e.tool_use_id) efforts.set(e.tool_use_id, e.effort);
       if (!e.agentId && e.tool_use_id) {
@@ -2762,7 +2850,10 @@ export const register = on => {
         redraw($);
       }
     } catch { /* the spawn shows it */ }
-    try { return await next(e); } finally {
+    try {
+      const r = await next(e);
+      return moved && r && !r.deny ? { ...r, context: [...(r.context ?? []), moved] } : r;
+    } finally {
       if (agents.has(key)) {
         agents.delete(key);
         try { $.ui.status(lineNow(await $.clock.now())); } catch { /* the next refresh */ }

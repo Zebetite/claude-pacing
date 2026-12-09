@@ -66,7 +66,10 @@ of several files or more than a few minutes goes to an implementer
 subagent at every level (on Fable only while the week itself has 20
 points of room or allowance set to go unused), routine work to Opus 5.5
 medium. The reader takes logs and searches on Haiku and unfamiliar code
-on the lowest tier, never above it. The budget line is drawn against the
+on the lowest tier, never above it. A role agent the session starts on
+another model or effort than the routing gives it is moved to the
+routing's before it starts, with a toast (`/pacing enforce off` turns
+that off). The budget line is drawn against the
 weekly meter ("Weekly · all models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
 rules; `skills/pacing/SKILL.md` (reports and settings) and
 `skills/route/SKILL.md` (delegating work) are what Claude follows.
@@ -141,7 +144,7 @@ folder, which an update replaces:
 
 | file | what |
 |---|---|
-| `config.json` | the ladder, the last-day weight, the per-model meter and its fallback, the reader's model, the next-session switch and the other settings (`compact`, `notify`, `switch`, `reload`, `autocompact`) |
+| `config.json` | the ladder, the last-day weight, the per-model meter and its fallback, the reader's model, the next-session switch and the other settings (`compact`, `notify`, `switch`, `reload`, `enforce`, `autocompact`) |
 | `log.jsonl`, `state.json` | the readings, and the last one for the hook |
 | `line.json` | the newest reading's account-wide part (meters, budget line, what is left, the rate), which every session's status line takes in |
 | `rate.json`, `scan.json` | what a point of the weekly meter costs, as learned from the week's sessions, and where the last pass over each session's transcript left off, so the next one reads only what was added |

@@ -165,7 +165,7 @@ const checkSettings = () => {
   }
   const onOff = v => (v === false ? 'off' : 'on');
   return { status: 'ok', found: 'compact ' + onOff(cfg.compactAsk) + ', notify ' + onOff(cfg.agentNotices) + ', switch ' + onOff(cfg.switchAsk)
-    + ', reload ' + onOff(cfg.autoReload) + ', ' + setting(cfg, 'tiers').length + ' tiers' };
+    + ', reload ' + onOff(cfg.autoReload) + ', enforce ' + onOff(cfg.enforceRouting) + ', ' + setting(cfg, 'tiers').length + ' tiers' };
 };
 
 // ---- what new sessions start on: a reading the session takes on purpose

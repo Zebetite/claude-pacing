@@ -500,6 +500,25 @@ by default, `/pacing verifier ...` to change it. A check that judges a
 result against points the task names (does the change do what was asked,
 is the case covered) stays on the lowest tier.
 
+**Held to the routing.** The session names the model and effort when it
+starts a role agent, and the plugin checks them against the routing of
+the last reading. A call that asks anything else is moved to the
+routing's model and effort before the agent starts; a toast says so
+(`🔁 implementer moved to Fable 5.2 high, as the routing says (asked:
+Opus 5.5 high)`), and the session is told in a line you do not see.
+What each may run on:
+
+| agent | runs on |
+|---|---|
+| implementer | what a specified change routes to (Fable 5.2 high while Fable's meter and the week have room, else tier 1; tier 2 at throttle); routine work's tier too, when the session names that effort itself |
+| reader | its own model, or the lowest tier for unfamiliar code, never above it |
+| verifier | its own model for a plain run, or the lowest tier for a check to judge |
+| researcher | the routine tier, or the lowest for many pages |
+
+Nothing is moved without a reading from the last hour, at "stop", for
+agents that are not role agents, or for an agent another agent starts.
+`/pacing enforce off` leaves every call as the session made it.
+
 **Seeing them work.** While agents run, the status line leads with how
 many, and still shows the budget and the usage: `⏳ 2 Subagents running ·
 Budget: 2h 10m left · usage: Weekly 36% Fable 40%`. Side sessions that
@@ -731,6 +750,7 @@ so, as in `Pacing: no reading to show (the last reading is 45 min old).
 | `/pacing next on`, `/pacing next off` | lets the skill set, or stop setting, the default model of new sessions |
 | `/pacing switch on`, `/pacing switch off` | turns the Switch row on (the default) or off |
 | `/pacing reload on`, `/pacing reload off` | turns the new-version row on (the default) or off; off, one toast per version says the same. The plugin runs nothing itself either way |
+| `/pacing enforce on`, `/pacing enforce off` | holds a role agent to the routing's model and effort (the default), or leaves each call as the session made it |
 | `/pacing models on`, `/pacing models off` | shows or hides the pane's Models this session (hidden by default) |
 | `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default) or off: when one starts, when one ends, and every 5 minutes while any runs; the status line and the row above the prompt still show them |
 | `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |

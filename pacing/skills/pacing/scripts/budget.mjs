@@ -41,7 +41,7 @@ import { MODELS, EFFORTS, checkConfig, modelOf, meterLabel } from './models.mjs'
 import { dataDir, settingsFile, logFile, readLog, loadConfig, projectRoot, markSession, appDataDir, subdirs, presetTargets } from './paths.mjs';
 import { updateFile, updateJson } from './safe.mjs';
 import { weekSpend } from './estimate.mjs';
-import { DAY, HOUR, r1, inForce, pace, carriedPremium, premiumSince, fiveTrendOf, weeksOf, summarise, CLASSES, paced, HOLD_RELEASE, TREND_MIN_H,
+import { DAY, HOUR, r1, inForce, pace, roleRouting, carriedPremium, premiumSince, fiveTrendOf, weeksOf, summarise, CLASSES, paced, HOLD_RELEASE, TREND_MIN_H,
   RATE_V, rateNext, rateOf, estimateOk, paceOk, tierMaps, dateOf, badDateText, FIVE_HOLD } from './line.mjs';
 
 fs.mkdirSync(dataDir, { recursive: true });
@@ -270,6 +270,9 @@ const upMedium = upJudgment && premMedium && !sessionOff;
 // specified change at every level (line.mjs ROUTES), and whatever tier 1
 // takes under a session on the model above the ladder
 const handedOut = cls => sessionOff || cls === 'medium';
+// what each role agent runs on (line.mjs roleRouting): do: names it, and the
+// hooks module holds a role agent's Agent call to it
+const roles = roleRouting({ ladder, route, pick, readerTier, verifierTier, premUp, upMedium });
 // Such a session once new sessions no longer start there: it belongs on the
 // ladder (out says so by itself, below; at "stop" the week is the news)
 const leaveWhy = !sessionOff || premNext || premOut || level === 'stop' ? null
@@ -635,8 +638,8 @@ if (!ladder.length) {
   // ---- do: built from the routing above, so it cannot say another thing
   //      than the rows: who takes a specified change, routine work, the
   //      reading and the runs, and whether an upward line follows ----
-  const handOut = 'a specified change of several files or more than a few minutes goes to pacing:implementer on ' + name(upMedium ? premUp : pick(route.medium))
-    + ', routine work to ' + aName(pick(route.routine)) + ' subagent, bulky reading to the reader, test and build runs to the verifier'
+  const handOut = 'a specified change of several files or more than a few minutes goes to pacing:implementer on ' + name(roles.specified)
+    + ', routine work to ' + aName(roles.routine) + ' subagent, bulky reading to the reader, test and build runs to the verifier'
     + (upward ? ', and the work the upward line names to the model it names' : '');
   // under the line the session keeps judgment and quick work, and still
   // hands out what a subagent does sooner or keeps out of its context
@@ -1003,5 +1006,9 @@ if (auto) {
     premiumModelId: premium && MODELS[premium] ? MODELS[premium].id : null,
     // this session's id, for the hooks module to find the side sessions it started
     hostSessionId: /^[\w-]+$/.test(process.env.CLAUDE_CODE_HOST_SESSION_ID || '') ? process.env.CLAUDE_CODE_HOST_SESSION_ID : null,
+    // what each role agent runs on, for the hooks module to hold an Agent
+    // call to (readings.mjs enforcedOf); none at "stop", and `at` is this
+    // reading's time (another session's shared reading carries no routing)
+    routing: roles && level !== 'stop' ? { at: now.toISOString(), ...roles } : null,
     spawned: spawnedSession(), logged, do: doLine ? doLine.slice(4) : null }));
 }

@@ -44,6 +44,8 @@ export const meterLabel = m => (m && MODELS[m] ? MODELS[m].label : 'Fable');
 // takes the top place while the per-model meter is used up, where its model
 // is on the ladder (set 1 fable high). reader, verifier: the models those
 // two agents run at; 'ladder' there follows the lowest tier. autoCompact:
+// enforceRouting: whether the hooks module holds a role agent's Agent call
+// to the routing's model and effort (readings.mjs enforcedOf). autoCompact:
 // the window Claude Code's /autocompact is set to (the hooks module runs
 // it), a token count, 'auto' (Claude Code's own) or 'off' (left alone).
 export const tier = (model, effort) => ({ model, label: MODELS[model].label, effort });
@@ -55,6 +57,7 @@ export const defaults = () => ({
   agentNotices: true,
   switchAsk: true,
   autoReload: true,
+  enforceRouting: true,
   autoCompact: 750000,
   premium: 'fable',
   fallback: { model: 'opus', effort: 'high' },
@@ -96,6 +99,7 @@ export const checkConfig = raw => {
   drop('agentNotices', v => typeof v === 'boolean', 'the toasts about running subagents are not on or off');
   drop('switchAsk', v => typeof v === 'boolean', 'the offers to switch model or effort are not on or off');
   drop('autoReload', v => typeof v === 'boolean', 'the reload at a new version is not on or off');
+  drop('enforceRouting', v => typeof v === 'boolean', 'the routing held for role agents is not on or off');
   drop('paneModels', v => typeof v === 'boolean', "the pane's Models this session is not on or off");
   drop('autoCompact', v => v === 'auto' || v === 'off' || (Number.isInteger(v) && v >= AUTO_COMPACT_MIN && v <= AUTO_COMPACT_MAX), 'the auto-compact window is not a token count from 100k to 1M, auto or off');
   return { cfg: c, problems };
@@ -106,5 +110,5 @@ export const checkConfig = raw => {
 // setting since removed, left in older files and ignored. A new setting goes
 // in SETTINGS; a removed one moves to RETIRED.
 export const SETTINGS = ['tiers', 'lastDayWeight', 'premium', 'fallback', 'reader', 'verifier', 'setNextModel', 'compactAsk',
-  'agentNotices', 'switchAsk', 'autoReload', 'autoCompact', 'paneModels', 'installed', 'primary'];
+  'agentNotices', 'switchAsk', 'autoReload', 'enforceRouting', 'autoCompact', 'paneModels', 'installed', 'primary'];
 export const RETIRED = ['agentsPanel'];
