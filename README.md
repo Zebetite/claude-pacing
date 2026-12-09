@@ -38,7 +38,7 @@ Everything is on view in a status line and a pane beside the chat. The
 tiers, models and efforts are yours to change.
 
 <p>
-<img src="docs/images/pane-agents.png" width="260" alt="The pacing pane with sample figures: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, the 5-hour window at 46%, the context at 18%, five agents at work with their models and step bars (a Fable 5.2 high subagent among them), two with a box saying what they are doing or how they ended, and the background tasks with one agent's task list opened">
+<img src="docs/images/pane-agents.png" width="260" alt="The pacing pane with sample figures: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, the 5-hour window at 46%, the context at 18%, five agents at work with their models and step bars (a Fable 5.2 high subagent among them), and the background tasks with one agent's task list opened">
 <img src="docs/images/pane-within.png" width="260" alt="The pacing pane with sample figures: the week at 38% with 14h left today, Fable 5.2 at 44% under its budget line of 57%, the 5-hour window at 18%, the context at 10% with the auto-compact window, two agents at work with their models and step bars">
 <img src="docs/images/pane-week-over.png" width="260" alt="The pacing pane with the week over its budget line: the week at 77% against a line of 73%, 4 points over it, 1h 40m over today's budget, Fable 5.2 at 68% under its line, the 5-hour window at 71%, the context at 31% with a Compact button, two agents at work with their models and step bars">
 </p>
@@ -64,7 +64,7 @@ It needs Node.js 18 or later on the PATH of the shell Claude Code uses.
   meters.
 - **A pane beside the chat** in the desktop app (the pictures above): the
   week as a dial, the meters, the agents at work with a bar for their
-  steps and a box of their main tasks, the session's context. A click on
+  steps, the session's context. A click on
   an agent opens its transcript in a pane of its own.
 - **Short messages.** A toast when the budget gets far over its line or
   the week is nearly used, and now and then a row above the prompt that
@@ -105,8 +105,10 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
 - **Work handed out.** The session keeps judgment and quick work. A
   specified change of several files or more than a few minutes goes to
   an implementer subagent at every level: on Opus 5.5 high, and on
-  Fable only while the week itself has 20 points of room or allowance
-  set to go unused. Routine work goes to Opus 5.5 medium. The number of
+  Fable only while the week itself has 10 points of room or allowance
+  set to go unused. Routine work goes to Opus 5.5 medium, and at high
+  effort while the week's trend would leave 20 points or more unused;
+  xhigh is for a very hard task only, never a routine step up. The number of
   tiers and each tier's model and effort are yours to set (`/pacing set
   1 fable high` brings back the older ladder with Fable as tier 1).
 - **A budget line for every day.** The weekly meter is compared with a
@@ -129,8 +131,8 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
 - **A pacing pane**, open beside the chat from the session's start and
   drawn as a ship's console: a reactor dial for the week, the time left
   today to stay on budget, the meters, the agents at work as small
-  robots with their model, a bold bar of their steps and a box of their main
-  tasks, the context and the models. A click on an agent opens its
+  robots with their model and a bold bar of their steps, the context
+  and the models. A click on an agent opens its
   transcript: in the terminal in the main view, in the desktop app in an
   "Agent transcript" pane that follows the agent while it runs.
   `/pacing-pane` reopens the pane; with no view of the session attached
@@ -150,7 +152,7 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   verifier for tests and checks, an implementer for specified edits, and
   a researcher for documentation. The plugin holds each to the routing's
   model and effort: a call that asks another is moved to it before the
-  agent starts, with a toast (`/pacing enforce off` turns that off). Each
+  agent starts (`/pacing enforce off` turns that off). Each
   leaves notes per project for the next agent of its role. An agent is kept while the next task builds on
   its last, and replaced after five tasks or 150 000 tokens; the
   verifier and the researcher start fresh by default, and so does any
@@ -159,7 +161,8 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   two on the same files, and the session gives you the combined result.
 - **A long session kept affordable.** From 400 000 tokens a row offers
   to compact it; a handover is written only when a new session is the only way.
-- **A start line in every new session** with the last reading. It asks
+- **A quiet start line.** "Pacing: within budget." when all is normal;
+  the last reading in full only when something needs saying. It asks
   you to switch model only when Fable is out until the reset.
 - **A switch that knows what it costs.** A session on Fable is
   recommended Opus 5.5 high when Fable's room ends. The recommendation
@@ -179,16 +182,15 @@ Claude Code session:
 /plugin install pacing@claude-pacing
 ```
 
-Then type `/pacing:pacing`. The first run creates `~/.claude/pacing` with
-the default ladder and shows the guide; `/pacing:pacing setup` changes the
-ladder, and the top tier is picked once in the session's model menu.
+Nothing to set up: the first session start creates `~/.claude/pacing`
+with the default ladder. The pane shows your budget, `/pacing-help` the
+five commands you need, and `/pacing:pacing setup` changes the models.
 
 Updates: turn on auto-update for this marketplace under `/plugin` →
 Marketplaces (it is off by default for marketplaces you add yourself), or
 run `/plugin marketplace update claude-pacing` and `claude plugin update
 pacing@claude-pacing`. A running session then shows a row above the prompt
-that says to type `/reload-plugins` or open a new session, with **Not now**
-(`/pacing reload off` puts a one-line toast in its place).
+that says to type `/reload-plugins` or open a new session, with **Not now**.
 
 The plugin reads the weekly meters on your plan's usage card. If the card
 has no meter for one model (no "Weekly · Fable" or similar line), run

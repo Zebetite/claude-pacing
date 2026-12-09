@@ -28,4 +28,4 @@ export const delegationText = level => level === 'stop'
     '- a brief of several parts lists them and asks the agent to report them (`part 0 <n>` first, then each one done), so the user sees its progress bar.',
     '', 'Kept here: decisions, the reasoning of a debugging hunt, anything that needs the user\'s input on the way, and quick greps or one-file reads.',
     'A debugging hunt hands out its legwork too: a run over a minute (a test, a probe script, a build) goes to pacing:verifier, and a read across many files or of a long log to pacing:reader, each with the exact question; meanwhile you weigh the last result.',
-    'Before the first delegation in this session, load the pacing:route skill: it gives the routing in force (the model and effort for each class of work) and how to brief, keep and record the role agents.'].join('\n');
+    'Before the first delegation in this session, load the pacing:route skill: it gives the routing in force (the model and effort for each class of work) and how to brief and keep the role agents.'].join('\n');

@@ -33,8 +33,14 @@ describe('enforcedOf: the implementer', () => {
   test('no room: the medium row\'s tier, and Fable is moved down to it', () => {
     assert.equal(enforcedOf('implementer', 'opus', 'high', NONE), null);
     to(enforcedOf('implementer', 'fable', 'high', NONE), 'opus', 'high');
-    to(enforcedOf('implementer', 'opus', 'xhigh', NONE), 'opus', 'high');
     to(enforcedOf('implementer', 'sonnet', 'medium', NONE), 'opus', 'high');
+    // xhigh named by the call itself, on the specified change's model: the
+    // session's choice for a very hard task, left alone (0.9.81); on another
+    // model it is moved like any other call
+    assert.equal(enforcedOf('implementer', 'opus', 'xhigh', NONE), null);
+    assert.equal(enforcedOf('implementer', 'fable', 'xhigh', FREE), null);
+    to(enforcedOf('implementer', 'fable', 'xhigh', NONE), 'opus', 'high');
+    to(enforcedOf('implementer', 'opus', 'xhigh', FREE), 'fable', 'high');
   });
   test('routine work\'s row only with its effort passed explicitly', () => {
     for (const r of [FREE, NONE]) assert.equal(enforcedOf('implementer', 'opus', 'medium', r), null);
@@ -138,18 +144,27 @@ describe('the rows budget.mjs sends (line.mjs roleRouting)', () => {
   test('the default ladder: tier 1\'s implementer, and Fable 5.2 high while its meter and the week have room', () => {
     const s = sandbox();
     try {
-      // the line is at 60 %: 50 % is 10 points under, Fable's meter 40 under
-      const j = auto(s, 50, ['--premium', '20', '--session', 'claude-opus-5-5']);
+      // the line is at 60 %: 51 % is 9 points under, Fable's meter 40 under
+      const j = auto(s, 51, ['--premium', '20', '--session', 'claude-opus-5-5']);
       assert.deepEqual(brief(j.routing), { specified: 'Opus 5.5 high', routine: 'Opus 5.5 medium', lowest: 'Sonnet 5.5 medium', reader: 'Haiku 5.5 medium', verifier: 'Haiku 5.5 medium' });
       assert.equal(j.routing.at, NOW);
       assert.deepEqual(j.routing.labels, LABELS);
       assert.deepEqual(j.routing.specified, { model: 'opus', label: 'Opus 5.5', effort: 'high' });
-      // the week 20 points under too: a specified change goes to Fable, as do: says
+      // the week 10 points under too (0.9.81; it was 20): a specified change goes to Fable, as do: says
+      assert.equal(brief(auto(s, 50, ['--premium', '20', '--session', 'claude-opus-5-5']).routing).specified, 'Fable 5.2 high');
       const k = auto(s, 40, ['--premium', '20', '--session', 'claude-opus-5-5']);
       assert.equal(brief(k.routing).specified, 'Fable 5.2 high');
       assert.match(k.do, /goes to pacing:implementer on Fable 5\.2 high, routine work to an Opus 5\.5 medium subagent/);
       // a session on Fable itself: its implementer is tier 1's
       assert.equal(brief(auto(s, 40, ['--premium', '20', '--session', 'claude-fable-5-2']).routing).specified, 'Opus 5.5 high');
+      // the trend leaves 20 points or more unused: routine work at high effort
+      // on its tier's model, in the row and in do: alike (0.9.81)
+      s.write('log.jsonl', JSON.stringify({ t: '2026-11-15T12:00:00.000Z', all: 48, line: 46.7, level: 'ahead', reset: RESET }) + '\n');
+      const u = auto(s, 52, ['--premium', '20', '--session', 'claude-opus-5-5']);
+      assert.ok(u.unused >= 20, String(u.unused));
+      assert.deepEqual(u.routing.routine, { model: 'opus', label: 'Opus 5.5', effort: 'high' });
+      assert.match(u.do, /routine work to an Opus 5\.5 high subagent/);
+      assert.equal(brief(u.routing).lowest, 'Sonnet 5.5 medium');
     } finally { s.cleanup(); }
   });
   test('throttle: everything on tier 2; stop: no routing; the reader on the ladder: the lowest tier', () => {
@@ -170,6 +185,8 @@ describe('the rows budget.mjs sends (line.mjs roleRouting)', () => {
     const r = roleRouting({ ...P, upMedium: false });
     assert.deepEqual([r.specified, r.routine, r.lowest].map(x => x.model + ' ' + x.effort), ['fable high', 'opus medium', 'sonnet medium']);
     assert.equal(roleRouting({ ...P, ladder: [], upMedium: false }), null);
+    // routine work on what pace() says it runs on, not its tier as configured
+    assert.equal(roleRouting({ ...P, upMedium: false, routineTier: { model: 'opus', effort: 'high' } }).routine.effort, 'high');
     // "by default" with no model above the ladder to send it to: the medium row
     assert.equal(roleRouting({ ...P, premUp: null, upMedium: true }).specified.model, 'fable');
   });
@@ -184,7 +201,7 @@ describe('the setting: enforce on | off', () => {
       s.config(['enforce', 'off']);
       assert.equal(JSON.parse(s.read('config.json')).enforceRouting, false);
       assert.match(s.config([]).out, /^role agents held to the routing's model and effort: off$/m);
-      assert.match(s.run('doctor.mjs').out, /switch on, reload on, enforce off, 3 tiers/);
+      assert.match(s.run('doctor.mjs').out, /switch on, enforce off, 3 tiers/);
       s.config(['reset']);
       assert.equal(JSON.parse(s.read('config.json')).enforceRouting, false);
       s.config(['apply', 'enforce', 'on']);
@@ -192,8 +209,10 @@ describe('the setting: enforce on | off', () => {
       const r = s.config(['enforce', 'maybe']);
       assert.equal(r.code, 1);
       assert.match(r.out, /enforce on \| enforce off/);
-      assert.match(s.config(['help']).out, / · reload · enforce · models · /);
-      assert.match(s.config(['nonsense']).out, /\| reload on\|off \| enforce on\|off \| models on\|off \|/);
+      // in the guide's table and the script's own list; the short help names five commands, not this one
+      assert.doesNotMatch(s.config(['help']).out, /enforce/);
+      assert.match(s.config(['help', 'full']).out, /^\| `\/pacing enforce on`, `\/pacing enforce off` \| /m);
+      assert.match(s.config(['nonsense']).out, /\| switch on\|off \| enforce on\|off \| models on\|off \|/);
       s.writeConfig({ ...JSON.parse(s.read('config.json')), enforceRouting: 'sometimes' });
       assert.match(s.config([]).out, /the routing held for role agents is not on or off: the default is used/);
     } finally { s.cleanup(); }

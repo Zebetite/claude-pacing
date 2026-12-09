@@ -169,19 +169,24 @@ describe('the ladder', () => {
     assert.deepEqual(c.tiers.map(t => t.label + ' ' + t.effort), ['Opus 5.5 high', 'Sonnet 5.5 low']);
     assert.equal(c.primary, undefined);
   }));
-  test('version reads the manifest; where names the data folder', withHome(s => {
+  test('where names the data folder; version is no command: show and the doctor\'s first line have it (0.9.81)', withHome(s => {
     const v = JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version;
-    assert.equal(s.config(['version']).out.trim(), v);
     assert.equal(s.config(['where']).out.trim(), s.data);
+    const r = s.config(['version']);
+    assert.equal(r.code, 1);
+    assert.match(r.out, /^commands: /);
+    assert.doesNotMatch(r.out, /version/);
+    assert.ok(s.config([]).out.includes('plugin ' + v + ')'));
+    assert.ok(s.run('doctor.mjs').lines[0].includes('running ' + v), s.run('doctor.mjs').lines[0]);
   }));
 });
 
 describe('init', () => {
   test('creates the folder, the config and BRIEF.local.md; then says exists', withHome(s => {
     const r = s.config(['init']);
-    // sentences the session passes on as they stand, and the short help once
-    assert.match(r.out, /^created: pacing is set up in .*\. The short help, shown once:$/m);
-    assert.match(r.out, /^Pacing, the short help /m);
+    // the start hook runs it and drops its answer (hook.test.mjs): no help with it
+    assert.match(r.out, /^created: pacing is set up in .*\.$/m);
+    assert.doesNotMatch(r.out, /short help/);
     assert.match(r.out, /^BRIEF.local.md created in .*: your own rules for subagents go there\.$/m);
     assert.ok(s.exists('config.json') && s.exists('BRIEF.local.md'));
     const again = s.config(['init']);
@@ -403,27 +408,69 @@ describe('handover', () => {
 });
 
 describe('kept agents', () => {
+  // what a task spent: the hooks module records every task with it, and a
+  // record with it is a run of its own however soon after the last
+  const SPENT = ['--spent', '10,20,3000,400'];
+  const logOf = s => s.file('agents', s.project.split(/[^A-Za-z0-9._ -]+/).filter(Boolean).join('-') + '.jsonl');
+  const rowsOf = s => fs.readFileSync(logOf(s), 'utf8').trim().split('\n').map(l => JSON.parse(l));
   test('agent records a task; the first record of an id is fresh, later ones resumed', withHome(s => {
-    assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '40000']).out, /^recorded: reader a1, task 1, 40k tokens$/m);
-    assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '52.5k']).out, /^recorded: reader a1, task 2, 53k tokens$/m);
-    const f = s.file('agents', s.project.split(/[^A-Za-z0-9._ -]+/).filter(Boolean).join('-') + '.jsonl');
-    const runs = fs.readFileSync(f, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '40000', ...SPENT]).out, /^recorded: reader a1, task 1, 40k tokens$/m);
+    assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '52.5k', ...SPENT]).out, /^recorded: reader a1, task 2, 53k tokens$/m);
+    assert.match(s.config(['agent', 'reader', 'a2', 'haiku', 'medium', '1k']).out, /^recorded: reader a2, task 1, 1k tokens$/m);
+    const runs = rowsOf(s);
     assert.deepEqual(runs.map(r => [r.role, r.id, r.model, r.effort, r.tokens, r.resumed]),
-      [['reader', 'a1', 'haiku', 'medium', 40000, false], ['reader', 'a1', 'haiku', 'medium', 52500, true]]);
-    assert.ok(runs.every(r => !('spent' in r)), 'a record without --spent carries none');
+      [['reader', 'a1', 'haiku', 'medium', 40000, false], ['reader', 'a1', 'haiku', 'medium', 52500, true], ['reader', 'a2', 'haiku', 'medium', 1000, false]]);
+    assert.ok(!('spent' in runs[2]), 'a record without --spent carries none');
+  }));
+  test('one run, one record: a copy by hand is not written, and a copy in the file is not counted (0.9.81)', withHome(s => {
+    const SAID = id => 'already recorded: ' + id + ' (a record of it is under 10 min old); nothing written';
+    // the hooks module's record, then the same task again by hand
+    s.config(['agent', 'implementer', 'i1', 'opus', 'high', '100k', ...SPENT]);
+    const copy = s.config(['agent', 'implementer', 'i1', 'opus', 'high', '100k']);
+    assert.equal(copy.code, 0);
+    assert.equal(copy.out.trim(), SAID('implementer i1'));
+    assert.equal(rowsOf(s).length, 1);
+    // in an apply run too: the answer goes out, and nothing is written
+    assert.equal(s.config(['apply', 'agent', 'implementer', 'i1', 'opus', 'high', '100k']).out.trim(), SAID('implementer i1'));
+    assert.equal(rowsOf(s).length, 1);
+    // by hand first, the module's row after it: written, and it is the first task, a fresh one
+    s.config(['agent', 'reader', 'r1', 'haiku', 'medium', '40k']);
+    assert.match(s.config(['agent', 'reader', 'r1', 'haiku', 'medium', '40k', ...SPENT]).out, /^recorded: reader r1, task 1, 40k tokens$/m);
+    assert.equal(rowsOf(s).at(-1).resumed, false);
+    // a kept agent's next task, seconds later, is a run of its own
+    assert.match(s.config(['agent', 'reader', 'r1', 'haiku', 'medium', '45k', ...SPENT]).out, /^recorded: reader r1, task 2, 45k tokens$/m);
+    assert.equal(rowsOf(s).at(-1).resumed, true);
+    // A file from before: the module's row, its copy 20 s later, and a task
+    // recorded by hand an hour on (no row of the module near it: a run).
+    const at = ms => new Date(Date.now() - ms).toISOString(), H = 3600000;
+    const old = [
+      { t: at(3 * H), role: 'verifier', id: 'v1', model: 'haiku', effort: 'medium', tokens: 20000, resumed: false, spent: { in: 1, out: 2, read: 3, write: 4 } },
+      { t: at(3 * H - 20000), role: 'verifier', id: 'v1', model: 'haiku', effort: 'medium', tokens: 20000, resumed: true },
+      { t: at(2 * H), role: 'verifier', id: 'v1', model: 'haiku', effort: 'medium', tokens: 30000, resumed: true },
+    ];
+    fs.appendFileSync(logOf(s), old.map(r => JSON.stringify(r)).join('\n') + '\n');
+    const list = s.config(['agents']).out;
+    assert.match(list, /^ {2}verifier {4}v1 {2}Haiku 5\.5 medium, 2 tasks, 30k tokens last, 2 h ago/m);
+    assert.match(list, /^ {2}verifier +Haiku 5\.5 medium +2 +1 +1 +50k +20k +30k$/m);
+    // the next record counts the runs, not the rows: the third task, and by
+    // hand it is written, its last record being two hours old
+    assert.match(s.config(['agent', 'verifier', 'v1', 'haiku', 'medium', '31k']).out, /^recorded: verifier v1, task 3, 31k tokens/m);
+    assert.equal(rowsOf(s).length, 8);
   }));
   test('agent --spent keeps what the task spent; a bad split is left out', withHome(s => {
     assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '40000', '--spent', '1200,800,350000,9000']).out, /^recorded: reader a1, task 1, 40k tokens$/m);
     assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '--spent', '0,0,0,0', '41000']).out, /^recorded: reader a1, task 2, 41k tokens$/m);
-    for (const bad of ['1,2,3', '1,2,3,-4', '1,2,x,4', '1.5,2,3,4']) assert.equal(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '42000', '--spent', bad]).code, 0);
-    const f = s.file('agents', s.project.split(/[^A-Za-z0-9._ -]+/).filter(Boolean).join('-') + '.jsonl');
-    const runs = fs.readFileSync(f, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    // a bad split is none: for an agent of its own the record is kept without it
+    ['1,2,3', '1,2,3,-4', '1,2,x,4', '1.5,2,3,4'].forEach((bad, i) => assert.match(s.config(['agent', 'reader', 'b' + i, 'haiku', 'medium', '42000', '--spent', bad]).out, /^recorded: reader b\d, task 1, 42k tokens$/m));
+    // and beside a record of the same agent it is the copy by hand: not written
+    assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '42000', '--spent', '1,2,3']).out, /^already recorded: reader a1 /);
+    const runs = rowsOf(s);
     assert.deepEqual(runs.map(r => r.spent), [{ in: 1200, out: 800, read: 350000, write: 9000 }, { in: 0, out: 0, read: 0, write: 0 }, undefined, undefined, undefined, undefined]);
     assert.ok(runs.every(r => r.tokens >= 40000));
   }));
   test('the fifth task or 150k tokens says the next task goes to a fresh agent', withHome(s => {
-    for (let i = 1; i <= 4; i++) assert.doesNotMatch(s.config(['agent', 'reader', 'r1', 'sonnet', 'medium', '10k']).out, /fresh/);
-    assert.match(s.config(['agent', 'reader', 'r1', 'sonnet', 'medium', '10k']).out, /task 5, .*the next reader task goes to a fresh agent \(5 tasks or 150k tokens reached\)$/m);
+    for (let i = 1; i <= 4; i++) assert.doesNotMatch(s.config(['agent', 'reader', 'r1', 'sonnet', 'medium', '10k', ...SPENT]).out, /fresh/);
+    assert.match(s.config(['agent', 'reader', 'r1', 'sonnet', 'medium', '10k', ...SPENT]).out, /task 5, .*the next reader task goes to a fresh agent \(5 tasks or 150k tokens reached\)$/m);
     assert.match(s.config(['agent', 'implementer', 'i1', 'opus', 'high', '150000']).out, /task 1, 150k tokens; the next implementer task goes to a fresh agent \(5 tasks or 150k tokens reached\)$/m);
   }));
   test('the verifier and the researcher start fresh by default, unless the task builds on the last (0.9.77)', withHome(s => {
@@ -439,7 +486,7 @@ describe('kept agents', () => {
     assert.match(s.config(['agents']).out, /^ {2}verifier +v2 {2}Haiku 5\.5 medium, 1 task, 24k tokens last, .* ago; next task: a fresh one, unless it builds on the last$/m);
   }));
   test('"fresh is cheaper" for a role whose recorded averages show it: one fresh run, three resumed, a tenth dearer (0.9.77)', withHome(s => {
-    const rec = (id, tokens, model = 'opus') => s.config(['agent', 'implementer', id, model, 'high', tokens]).out;
+    const rec = (id, tokens, model = 'opus') => s.config(['agent', 'implementer', id, model, 'high', tokens, ...SPENT]).out;
     // a fresh run at 100k, then resumed ones at 120k: said from the third resumed one
     assert.doesNotMatch(rec('i1', '100k'), /fresh/);
     assert.doesNotMatch(rec('i1', '120k'), /fresh/);
@@ -454,14 +501,14 @@ describe('kept agents', () => {
     // resumed runs under a tenth dearer: nothing said
     const t = sandbox();
     try {
-      for (const tok of ['100k', '105k', '105k', '105k']) assert.doesNotMatch(t.config(['agent', 'reader', 'r1', 'haiku', 'medium', tok]).out, /fresh/);
+      for (const tok of ['100k', '105k', '105k', '105k']) assert.doesNotMatch(t.config(['agent', 'reader', 'r1', 'haiku', 'medium', tok, ...SPENT]).out, /fresh/);
       assert.doesNotMatch(t.config(['agents']).out, /fresh is cheaper/);
     } finally { t.cleanup(); }
   }));
   test('agents lists the latest of each role and the totals by role and model', withHome(s => {
     assert.match(s.config(['agents']).out, /^no role agent recorded for /);
-    s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '40k']);
-    s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '60k']);
+    s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '40k', ...SPENT]);
+    s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '60k', ...SPENT]);
     s.config(['agent', 'reader', 'a2', 'haiku', 'medium', '30k']);
     s.config(['agent', 'implementer', 'i1', 'opus', 'medium', '90k']);
     const out = s.config(['agents']).out;
@@ -549,32 +596,31 @@ describe('the panel of the running agents, removed', () => {
   }));
 });
 
-describe('the reload at a new version', () => {
-  test('on by default, off and on again, kept by reset, a bad value refused or dropped', () => {
+describe('the new-version row: always on, the reload setting removed (0.9.81)', () => {
+  test('reload is no command or setting; an older config.json with autoReload loads without a word', () => {
     const s = sandbox();
     try {
       s.config(['init']);
-      assert.match(s.config([]).out, /^New-version row above the prompt \(off: one toast per version instead\): on$/m);
-      s.config(['reload', 'off']);
-      assert.equal(JSON.parse(s.read('config.json')).autoReload, false);
-      assert.match(s.config([]).out, /^New-version row above the prompt \(off: one toast per version instead\): off$/m);
-      s.config(['reset']);
-      assert.equal(JSON.parse(s.read('config.json')).autoReload, false);
-      s.config(['apply', 'reload', 'on']);
-      assert.equal(JSON.parse(s.read('config.json')).autoReload, true);
-      const r = s.config(['reload', 'maybe']);
-      assert.equal(r.code, 1);
-      assert.match(r.out, /reload on \| reload off/);
-      // a value that is no switch is dropped with a note, and the default stands
-      s.writeConfig({ ...JSON.parse(s.read('config.json')), autoReload: 'sometimes' });
-      assert.match(s.config([]).out, /the reload at a new version is not on or off: the default is used/);
+      assert.equal(JSON.parse(s.read('config.json')).autoReload, undefined);
+      assert.doesNotMatch(s.config([]).out, /New-version row|reload/i);
+      for (const args of [['reload', 'off'], ['apply', 'reload', 'on']]) {
+        const r = s.config(args);
+        assert.equal(r.code, 1, args.join(' '));
+        assert.doesNotMatch(r.out, /reload on/);
+      }
+      // what an older version wrote, or a hand edit: ignored, never a note
+      for (const old of [false, true, 'sometimes']) {
+        s.writeConfig({ ...JSON.parse(s.read('config.json')), autoReload: old });
+        assert.doesNotMatch(s.config([]).out, /reload|config\.json: /i, String(old));
+        assert.doesNotMatch(s.run('doctor.mjs').out, /unknown setting|reload o/, String(old));
+      }
     } finally { s.cleanup(); }
   });
   test('the guide says what it does, in the module\'s own words', () => {
     const guide = fs.readFileSync(path.join(plugin, 'skills', 'pacing', 'GUIDE.md'), 'utf8').replace(/\s+/g, ' ');
     // a toast leads with the icon of its kind where "Pacing: " stood
     assert.ok(guide.includes('`📦 Pacing 0.9.16 is installed: type /reload-plugins to load it, or open a new session.`'));
-    assert.ok(guide.includes('`/pacing reload off` turns the row off'));
+    assert.ok(!guide.includes('/pacing reload'));
     // no Reload button any more, nothing the plugin runs or fills
     assert.ok(!guide.includes('**Reload**'));
     assert.ok(!guide.includes('🔄'));

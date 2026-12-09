@@ -65,6 +65,17 @@ export const readJsonl = file => {
   }
   return { missing: false, damaged: false, rows, bad };
 };
+// One run of a role agent, one row. The hooks module records each finished
+// task with what it spent (`spent`); a session that recorded the same task by
+// hand added a copy without it (0.9.81: 30 of 95 rows were such copies, 5 to
+// 105 s after the module's row). A row without `spent` within SAME_RUN of one
+// with it, for the same id, is that copy: left out of every count (config.mjs
+// agent and agents, saved.mjs). The file keeps its rows.
+export const SAME_RUN = 10 * 60000;
+export const agentRuns = rows => {
+  const spent = rows.filter(r => r.spent && r.id !== undefined);
+  return rows.filter(r => r.spent || !spent.some(x => x.id === r.id && Math.abs(Date.parse(x.t) - Date.parse(r.t)) <= SAME_RUN));
+};
 // a reading as budget.mjs logs it: a time and the weekly meter's figure
 export const isReading = e => !!e && typeof e === 'object' && !Array.isArray(e) && !Number.isNaN(Date.parse(e.t)) && typeof e.all === 'number';
 export const logFile = path.join(dataDir, 'log.jsonl');

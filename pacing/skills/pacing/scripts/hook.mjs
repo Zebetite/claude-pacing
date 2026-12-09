@@ -2,16 +2,21 @@
 // hands the session the delegation rules (delegation.mjs), shows the user the last pacing reading and the recommended
 // model (systemMessage), and hands the new session the same facts plus the
 // order to compare its own model with the recommendation (additionalContext).
-// When an earlier session left a handover for this project, both also name
-// its file, and when another session has been at work in this project, both
-// say so. Prints nothing when there is none of the three. As `hook.mjs end`
+// When all is normal (within budget, nothing out, held, stale or waiting)
+// both are one short line. When an earlier session left a handover for this
+// project, both also name its file, and when another session has been at
+// work in this project, both say so. Prints nothing when there is none of
+// the three. As `hook.mjs end`
 // (SessionEnd) it only takes this session's mark off the project.
-// Declared by the plugin in hooks/hooks.json; reads ~/.claude/pacing.
+// Declared by the plugin in hooks/hooks.json; reads ~/.claude/pacing, and at
+// the first start creates config.json and BRIEF.local.md there (below).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { relabel, meterLabel } from './models.mjs';
-import { dataDir, projectRoot, pendingHandovers, ageText, markSession, unmarkSession, otherSessions, recentHookReading, isReading } from './paths.mjs';
+import { wordsOf } from './line.mjs';
+import { dataDir, configFile, projectRoot, pendingHandovers, ageText, markSession, unmarkSession, otherSessions, recentHookReading, isReading } from './paths.mjs';
 import { updateJson } from './safe.mjs';
 import { delegationText } from './delegation.mjs';
 
@@ -85,6 +90,18 @@ try {
 } catch { /* a notice is a convenience: never let it stop or hold up the session's start */ }
 if (process.argv[2] === 'end') process.exit(0);
 
+// ---- nothing to set up (0.9.81): the settings file and the user's own
+//      brief are made here, at the first session start, without a word.
+//      `config.mjs init` makes them (and takes over an earlier standalone
+//      install's files); it runs only while one is missing, and its answer
+//      is dropped. A start is never held up or stopped by it: the scripts
+//      run on the defaults without the file. ----
+try {
+  if (!fs.existsSync(configFile) || !fs.existsSync(path.join(dataDir, 'BRIEF.local.md'))) {
+    spawnSync(process.execPath, [configScript, 'init'], { stdio: 'ignore', timeout: 5000, windowsHide: true });
+  }
+} catch { /* the defaults stand; the next start tries again */ }
+
 // the delegation rules go last, after the facts, at every level (stop: wrap up)
 const out = (visible, context, level) => console.log(JSON.stringify({
   ...(visible && source !== 'compact' ? { systemMessage: visible } : {}),
@@ -118,10 +135,13 @@ const none = s.premiumOut || s.fableOut
 const trend = s.trend ? ', trend ' + (s.trend.rate >= 0 ? '+' : '') + s.trend.rate + ' %/day, projected ' + s.trend.projected + ' % at reset' : '';
 const premLabel = meterLabel(s.premiumModel);
 // the per-model meter, paced on the same line, may have set the level or
-// moved the session off its model
-const facts = 'weekly meter ' + s.all + ' % used, budget line ' + s.line + ' %, level ' + s.level
+// moved the session off its model. The level: for the session its own name,
+// which the route skill's rules go by; for the user the pane's words
+// (line.mjs LEVEL_WORDS).
+const factsWith = level => 'weekly meter ' + s.all + ' % used, budget line ' + s.line + ' %, ' + level
   + (s.levelBy === 'premium' ? ' (set by ' + premLabel + '\'s meter at ' + s.premium + ' %)' : '')
   + (s.premiumOut || s.fableOut ? ', ' + premLabel + ' out' : s.premiumHeld ? ', ' + premLabel + ' at ' + s.premium + ' % is over its budget line: kept for judgment work' : '') + trend;
+const facts = factsWith('level ' + s.level), shown = factsWith(wordsOf(s.level));
 // a reading the hooks module took after a turn, not one the session asked for
 const auto = s.source === 'hook' ? ', automatic' : '';
 // A reading without the per-model meter carries the figure of the last full
@@ -140,9 +160,19 @@ const mustSwitch = !!(s.premiumOut || s.fableOut);
 const carriedMs = s.premiumAt && s.premium != null && !(s.premiumOut || s.fableOut) ? Date.now() - Date.parse(s.premiumAt) : NaN;
 const carriedOld = carriedMs >= 3600000;
 const carried = carriedOld ? premLabel + ' was last read ' + span(carriedMs) + ' ago, at ' + s.premium + ' %' : '';
+// All is normal: a fresh reading within budget that names a model, the
+// per-model meter's model neither out nor held and its figure not old, no
+// handover and no other session. Then the figures say nothing the pane does
+// not show, and both lines are short (0.9.81); anything else is said in full.
+const quiet = !stale && (s.level === 'ahead' || s.level === 'on pace') && hasNext && !mustSwitch && !s.premiumHeld && !carriedOld && !handoverVisible && !handoverContext;
+const NO_SWITCH = 'Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself (pacing:route).';
+if (quiet) {
+  out('Pacing: within budget.', 'Pacing: within budget. Recommended model: ' + next + '. ' + NO_SWITCH, s.level);
+  process.exit(0);
+}
 const visible = stale
-  ? 'Pacing (' + ageH + ' h ago' + auto + ', stale): ' + facts + (hasNext ? '. Last recommendation: ' + next : '') + '; the session will take a fresh reading before the first big task.'
-  : 'Pacing (' + ageH + ' h ago' + auto + '): ' + facts + '. ' + (hasNext ? (mustSwitch ? premLabel + ' is out until the reset: switch this session to ' + next + '.' : 'Pacing hands work to subagents on the right models by itself.') : none + '.')
+  ? 'Pacing (' + ageH + ' h ago' + auto + ', stale): ' + shown + (hasNext ? '. Last recommendation: ' + next : '') + '; the session will take a fresh reading before the first big task.'
+  : 'Pacing (' + ageH + ' h ago' + auto + '): ' + shown + '. ' + (hasNext ? (mustSwitch ? premLabel + ' is out until the reset: switch this session to ' + next + '.' : 'Pacing hands work to subagents on the right models by itself.') : none + '.')
     + (carriedOld ? ' ' + carried + ': the session will take a full reading before the first big task.' : '');
 const context = stale
   ? 'Pacing (skill `pacing`, last reading ' + ageH + ' h ago, STALE: the budget line has moved since): ' + facts + (hasNext ? '. Last recommendation: ' + next : '')
@@ -150,7 +180,7 @@ const context = stale
   : 'Pacing (skill `pacing`, last reading ' + ageH + ' h ago): ' + facts + '. '
     + (hasNext ? 'Recommended model for this session: ' + next
       + (!mustSwitch
-        ? '. Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself (pacing:route).'
+        ? '. ' + NO_SWITCH
         : moduleRuns
           ? '. ' + premLabel + ' is out until the reset: a toast tells the user to pick ' + next + '; do not give steps.'
           : '. ' + premLabel + ' is out until the reset: if you run on it, your first reply starts with one line telling the user to switch the model menu to ' + menu + ' (only the user can).')

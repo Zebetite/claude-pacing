@@ -5,7 +5,9 @@
 // plugin itself (hooks/hooks.json), so nothing here touches settings.json.
 //   node config.mjs                 show the config (creates it from the defaults on first run)
 //   node config.mjs init            create ~/.claude/pacing and config.json if missing; prints
-//                                   "created" or "exists", and what else it set up
+//                                   "created" or "exists", and what else it set up. The start
+//                                   hook runs it at a session's start while a file is missing
+//                                   (hook.mjs), so nothing is set up by hand
 //   node config.mjs set <n> <model> <effort>   change tier n (1 = the session model)
 //   node config.mjs add <model> <effort>       append a tier at the bottom
 //   node config.mjs remove <n>                 drop tier n (at least two must remain)
@@ -24,7 +26,6 @@
 //                                   0.75M, from 100k to 1M; auto: Claude Code's own; off: left alone
 //   node config.mjs reset           back to the defaults (the ladder, the weight, the reader, the verifier)
 //   node config.mjs json            the config as JSON (for scripts)
-//   node config.mjs version         the plugin's version, from .claude-plugin/plugin.json
 //   node config.mjs help [full]     the short help cut from GUIDE.md, or the whole guide
 //   node config.mjs apply <command> + <command> + ...   several settings, agent records or
 //                                   notes in one run, the config shown once at the end
@@ -41,7 +42,10 @@
 //   node config.mjs agent <role> <agent id> <model> <effort> <tokens> [--spent <in>,<out>,<read>,<write>] [--project <folder>]
 //                                   record a task a role agent finished; the first record of
 //                                   an id is a fresh agent, the later ones resumed. --spent:
-//                                   what the task spent, its requests summed (saved.mjs)
+//                                   what the task spent, its requests summed (saved.mjs). The
+//                                   hooks module records every task so; a record without
+//                                   --spent of an agent recorded in the last 10 minutes is
+//                                   a copy: "already recorded", nothing written
 //   node config.mjs agents [--project <folder>]   the kept agents (the latest of each role in
 //                                   the last 24 h) and the runs' tokens by role and model
 //   node config.mjs start [<role>] [--project <folder>]   all a role agent reads before its first
@@ -60,7 +64,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { MODELS, EFFORTS, checkConfig, tier, defaults as settingDefaults, setting, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX } from './models.mjs';
 import { updateFile } from './safe.mjs';
-import { claudeDir, dataDir, configFile as file, projectRoot as rootOf, notesDir, handoverDir, agentsLog, pendingHandovers, ageText, readJsonl } from './paths.mjs';
+import { claudeDir, dataDir, configFile as file, projectRoot as rootOf, notesDir, handoverDir, agentsLog, pendingHandovers, ageText, readJsonl, agentRuns, SAME_RUN } from './paths.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const localBrief = path.join(dataDir, 'BRIEF.local.md');
@@ -159,24 +163,14 @@ const mutate = fn => {
 };
 
 // One source: the short help is cut from GUIDE.md, the parts between
-// <!-- help --> and <!-- /help -->, and the commands from its command table,
-// so the two cannot drift.
+// <!-- help --> and <!-- /help -->, so the two cannot drift. Its last part
+// names the five commands a user needs (0.9.81: it listed every one, about
+// thirty); the rest work as before and are in the guide's command table.
 const shortHelp = () => {
   const guide = fs.readFileSync(path.join(here, '..', 'GUIDE.md'), 'utf8');
   // blank lines trimmed, not spaces: an indented line is a code line
   const parts = [...guide.matchAll(/<!-- help -->([\s\S]*?)<!-- \/help -->/g)].map(m => m[1].replace(/^\s*\n|\s+$/g, ''));
-  const table = guide.slice(guide.indexOf('## Commands'));
-  const KEYWORDS = ['now', 'full', 'done'];
-  const words = [];
-  for (const m of table.matchAll(/^\| (.*?) \|/gm)) {
-    for (const c of m[1].matchAll(/`\/pacing ([^`]+)`/g)) {
-      const w = c[1].split(' ');
-      const name = KEYWORDS.includes(w[1]) ? w[0] + ' ' + w[1] : w[0];
-      if (!words.includes(name)) words.push(name);
-    }
-  }
-  return ['Pacing, the short help (`/pacing-guide` shows the whole guide; where Claude Code lacks that command, `/pacing help full`).', ...parts,
-    'Commands, each after `/pacing`: ' + words.join(' · ') + '.'].join('\n\n');
+  return ['Pacing, the short help (`/pacing-guide` shows the whole guide, with every command; where Claude Code lacks that command, `/pacing help full`).', ...parts].join('\n\n');
 };
 
 const ROLE = ['the session: judgment work', 'subagents: routine work', 'subagents: bulky output'];
@@ -199,7 +193,6 @@ const show = c => {
   console.log('offers to compact a large session: ' + (c.compactAsk === false ? 'off' : 'on'));
   console.log('toasts about running subagents: ' + (c.agentNotices === false ? 'off' : 'on'));
   console.log('offers to switch this session to the recommended model or effort: ' + (c.switchAsk === false ? 'off' : 'on'));
-  console.log('New-version row above the prompt (off: one toast per version instead): ' + (c.autoReload === false ? 'off' : 'on'));
   console.log('role agents held to the routing\'s model and effort: ' + (c.enforceRouting === false ? 'off' : 'on'));
   console.log('auto-compact window: ' + autoCompactText(c));
   console.log('Models this session in the pane: ' + (c.paneModels === true ? 'on' : 'off'));
@@ -289,7 +282,9 @@ const cheaperFresh = (runs, role, model, effort) => {
   const fresh = mine.filter(r => !r.resumed).map(r => r.tokens), resumed = mine.filter(r => r.resumed).map(r => r.tokens);
   return fresh.length >= 1 && resumed.length >= 3 && mean(resumed) >= mean(fresh) * 1.1 ? { fresh: mean(fresh), resumed: mean(resumed) } : null;
 };
-const readRuns = f => readJsonl(f).rows;
+// every run once: a copy recorded by hand beside the hooks module's row is
+// left out (paths.mjs agentRuns), so the five tasks and the averages count runs
+const readRuns = f => agentRuns(readJsonl(f).rows);
 // 84000, 84k or 84.5k
 const parseTokens = v => { const m = /^(\d+(?:\.\d+)?)(k?)$/i.exec(String(v || '')); return m ? Math.round(Number(m[1]) * (m[2] ? 1000 : 1)) : null; };
 const kTok = n => (n >= 1000 ? Math.round(n / 1000) + 'k' : String(n));
@@ -305,7 +300,7 @@ process.on('exit', () => { for (const n of configNotes) console.log(n); });
 // whole history, so a setup that writes eight settings, or three agent
 // records after a batch of tasks, is one call this way and not eight.
 if (cmd === 'apply') {
-  const APPLY = ['set', 'add', 'remove', 'weight', 'next', 'compact', 'notify', 'switch', 'reload', 'enforce', 'models', 'autocompact', 'premium', 'fallback', 'reader', 'verifier', 'agent', 'note'];
+  const APPLY = ['set', 'add', 'remove', 'weight', 'next', 'compact', 'notify', 'switch', 'enforce', 'models', 'autocompact', 'premium', 'fallback', 'reader', 'verifier', 'agent', 'note'];
   // The commands are cut from the words as given, not from argv, which has
   // lost --project and --replace by now: a note's --replace stays with its
   // note (without it the note was added and the stale line left), and a
@@ -348,9 +343,6 @@ switch (cmd || 'show') {
   case 'json':
     if (!cfg) mutate(() => {});
     console.log(JSON.stringify(cfg));
-    break;
-  case 'version':
-    console.log(version());
     break;
   case 'help': {
     // Printed text costs output tokens, so the whole guide (about 2 600
@@ -493,11 +485,25 @@ switch (cmd || 'show') {
     const tokens = parseTokens(tokText);
     if (tokens === null) fail('tokens must be a number, such as 84000 or 84k');
     const f = agentsLog(projectRoot());
-    const tasks = readRuns(f).filter(r => r.id === id).length + 1;
+    const rows = readJsonl(f).rows, at = Date.now();
+    // The hooks module records every finished task, with what it spent. A
+    // record without that, of an agent with a row under SAME_RUN old, is the
+    // same task recorded again by hand: nothing is written (0.9.81: 30 of 95
+    // rows were such copies). One with --spent is a run of its own, however
+    // soon after the last: a kept agent's next task can end within the minute.
+    if (!spent && rows.some(r => r.id === id && Math.abs(at - Date.parse(r.t)) < SAME_RUN)) {
+      console.log('already recorded: ' + a + ' ' + id + ' (a record of it is under ' + SAME_RUN / 60000 + ' min old); nothing written');
+      break;
+    }
+    const entry = { t: new Date(at).toISOString(), role: a, id, model, effort, tokens, resumed: false, ...(spent ? { spent } : {}) };
+    // the runs with this one among them, each counted once (agentRuns)
+    const runs = agentRuns([...rows, entry]);
+    const tasks = runs.filter(r => r.id === id).length;
+    entry.resumed = tasks > 1;
     fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.appendFileSync(f, JSON.stringify({ t: new Date().toISOString(), role: a, id, model, effort, tokens, resumed: tasks > 1, ...(spent ? { spent } : {}) }) + '\n');
+    fs.appendFileSync(f, JSON.stringify(entry) + '\n');
     const full = tasks >= KEEP_TASKS || tokens >= KEEP_TOKENS;
-    const less = cheaperFresh(readRuns(f), a, model, effort);
+    const less = cheaperFresh(runs, a, model, effort);
     // one sentence, without a closing bracket inside: the hooks module hands
     // it to the session as it stands (readings.mjs freshOf)
     const why = full ? KEEP_TASKS + ' tasks or ' + kTok(KEEP_TOKENS) + ' tokens reached'
@@ -606,7 +612,7 @@ switch (cmd || 'show') {
         cfg = read();
       }
       if (!cfg) mutate(() => {});
-      console.log('created: pacing is set up in ' + dataDir + '. The short help, shown once:\n\n' + shortHelp());
+      console.log('created: pacing is set up in ' + dataDir + '.');
     }
     // the user's own subagent rules, outside the plugin folder
     if (!fs.existsSync(localBrief)) {
@@ -665,13 +671,6 @@ switch (cmd || 'show') {
     mutate(cfg => {
       if (a !== 'on' && a !== 'off') fail('switch on | switch off');
       cfg.switchAsk = a === 'on';
-    }); show(cfg);
-    break;
-  }
-  case 'reload': {
-    mutate(cfg => {
-      if (a !== 'on' && a !== 'off') fail('reload on | reload off');
-      cfg.autoReload = a === 'on';
     }); show(cfg);
     break;
   }
@@ -757,7 +756,6 @@ switch (cmd || 'show') {
       if (keep.compactAsk === false) c.compactAsk = false;
       if (keep.agentNotices === false) c.agentNotices = false;
       if (keep.switchAsk === false) c.switchAsk = false;
-      if (keep.autoReload === false) c.autoReload = false;
       if (keep.enforceRouting === false) c.enforceRouting = false;
       if (keep.paneModels === true) c.paneModels = true;
       if (keep.autoCompact !== undefined) c.autoCompact = keep.autoCompact;
@@ -768,5 +766,5 @@ switch (cmd || 'show') {
     break;
   }
   default:
-    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | reload on|off | enforce on|off | models on|off | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | version | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | handover [new|done]');
+    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | enforce on|off | models on|off | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | handover [new|done]');
 }

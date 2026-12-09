@@ -1,5 +1,7 @@
-// hook.mjs, the SessionStart hook: the delegation rules always, the last
-// reading fresh or stale, and a handover waiting for the project.
+// hook.mjs, the SessionStart hook: the delegation rules always, one short
+// line when all is normal, the last reading in full when something needs
+// saying (over the line, a model out or held, a stale reading, a handover,
+// another session), and the user's files made at the first start.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,6 +24,10 @@ const rulesOnly = r => {
   assert.match(ctxOf(j), /^# Delegating work \(the pacing plugin\)\n/);
   return j;
 };
+// what the session is told beside the model when it is not asked to switch
+const NO_SWITCH = 'Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself (pacing:route).';
+// a reading 3 points over its line: said in full
+const OVER = { all: 44, line: 41, level: 'over' };
 const handover = s => {
   const f = s.config(['handover', 'new']).out.match(/to: (.*)$/m)[1];
   fs.writeFileSync(f, '# handover\n');
@@ -33,7 +39,7 @@ test('no reading and no handover: the delegation rules alone, nothing for the us
 }));
 
 test('the delegation rules come after the facts, at every start and after a compaction, which shows the user nothing again', withHome(s => {
-  state(s);
+  state(s, OVER);
   const start = parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'startup' }) }));
   assert.match(start.systemMessage, /^Pacing \(0 h ago\)/);
   assert.match(ctxOf(start), /take no reading unasked\.\n\n# Delegating work \(the pacing plugin\)\n/);
@@ -56,6 +62,10 @@ test('the delegation rules come after the facts, at every start and after a comp
   const after = parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'compact' }) }));
   assert.equal(after.systemMessage, undefined);
   assert.match(ctxOf(after), /^Pacing \(skill `pacing`, last reading 0 h ago\)/);
+  // (a normal reading: the short line again, and no figures)
+  state(s);
+  assert.match(ctxOf(parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'compact' }) }))), /^Pacing: within budget\. Recommended model: Fable 5\.2 high\. /);
+  state(s, OVER);
   assert.equal(rulesOf(after), rulesOf(start));
   assert.doesNotMatch(ctxOf(after), /ANOTHER SESSION/);
 }));
@@ -73,15 +83,65 @@ test('the delegation rules hold no figures, and at stop say wrap up', withHome(s
   assert.doesNotMatch(stop, /pacing:reader/);
 }));
 
-test('a fresh reading names the model, under its current label', withHome(s => {
+test('all is normal: one short line for the user and one for the session, the model under its current label (0.9.81)', withHome(s => {
   state(s);
   const j = parse(s.hook());
-  // the user is not asked to switch: the plugin moves work to subagents itself
-  assert.equal(j.systemMessage, 'Pacing (0 h ago): weekly meter 36 % used, budget line 46.7 %, level ahead. Pacing hands work to subagents on the right models by itself.');
+  assert.equal(j.systemMessage, 'Pacing: within budget.');
   assert.equal(j.hookSpecificOutput.hookEventName, 'SessionStart');
-  assert.match(j.hookSpecificOutput.additionalContext, /Recommended model for this session: Fable 5\.2 high\. Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself \(pacing:route\)\./);
-  assert.doesNotMatch(j.hookSpecificOutput.additionalContext, /model menu/);
-  assert.match(j.hookSpecificOutput.additionalContext, /This reading is fresh/);
+  // no figures, no trend: the pane shows them; the delegation rules stay
+  assert.equal(ctxOf(j).slice(0, ctxOf(j).indexOf('\n\n# Delegating work')), 'Pacing: within budget. Recommended model: Fable 5.2 high. ' + NO_SWITCH);
+  assert.match(rulesOf(j), /goes to pacing:reader/);
+  // "on pace" is within budget too, and a trend under 100 % says nothing
+  state(s, { all: 45, line: 46.7, level: 'on pace', trend: { rate: 9.5, projected: 88 }, next: { model: 'opus', label: 'Opus 5.5', effort: 'high' } });
+  const k = parse(s.hook());
+  assert.equal(k.systemMessage, 'Pacing: within budget.');
+  assert.match(ctxOf(k), /^Pacing: within budget\. Recommended model: Opus 5\.5 high\. Do not tell the user to switch model or effort: /);
+  assert.doesNotMatch(ctxOf(k), /weekly meter|trend|model menu/);
+}));
+
+test('something needs saying: the reading in full, the level in the pane\'s words for the user and by its name for the session', withHome(s => {
+  // over the line
+  state(s, OVER);
+  let j = parse(s.hook());
+  // the user is not asked to switch: the plugin moves work to subagents itself
+  assert.equal(j.systemMessage, 'Pacing (0 h ago): weekly meter 44 % used, budget line 41 %, close to budget. Pacing hands work to subagents on the right models by itself.');
+  assert.match(ctxOf(j), /^Pacing \(skill `pacing`, last reading 0 h ago\): weekly meter 44 % used, budget line 41 %, level over\. Recommended model for this session: Fable 5\.2 high\. Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself \(pacing:route\)\./);
+  assert.doesNotMatch(ctxOf(j), /model menu/);
+  assert.match(ctxOf(j), /This reading is fresh/);
+  // far over, and the week nearly used
+  state(s, { all: 60, line: 41, level: 'throttle' });
+  assert.match(parse(s.hook()).systemMessage, /budget line 41 %, far over the budget line\. Pacing hands work/);
+  state(s, { all: 97, line: 60, level: 'stop' });
+  j = parse(s.hook());
+  assert.match(j.systemMessage, /^Pacing \(0 h ago\): weekly meter 97 % used, budget line 60 %, the week is nearly used\./);
+  assert.match(ctxOf(j), /budget line 60 %, level stop\./);
+  // a model held, and a per-model figure an hour old or more
+  state(s, { premiumHeld: true, premium: 60 });
+  assert.match(parse(s.hook()).systemMessage, /^Pacing \(0 h ago\): /);
+  state(s, { premium: 30, premiumAt: new Date(Date.now() - 2 * 3600000).toISOString() });
+  assert.match(parse(s.hook()).systemMessage, /^Pacing \(0 h ago\): .* Fable 5\.2 was last read 2 h ago, at 30 %: the session will take a full reading before the first big task\.$/);
+  // another session in the project
+  state(s);
+  parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'startup' }) }));
+  j = parse(s.hook({ input: JSON.stringify({ session_id: 'b', source: 'startup' }) }));
+  assert.match(j.systemMessage, /^Pacing \(0 h ago\): weekly meter 36 % used, budget line 46\.7 %, within budget\. .* Another session has been working in this project/);
+  assert.match(ctxOf(j), /^Pacing \(skill `pacing`, last reading 0 h ago\): .*ANOTHER SESSION/);
+}));
+
+test('nothing to set up: the first start creates config.json and BRIEF.local.md, without a word (0.9.81)', withHome(s => {
+  assert.equal(s.exists('config.json'), false);
+  rulesOnly(s.hook());
+  assert.ok(s.exists('config.json') && s.exists('BRIEF.local.md'));
+  assert.deepEqual(JSON.parse(s.read('config.json')).tiers.map(t => t.model + ' ' + t.effort), ['opus high', 'opus medium', 'sonnet medium']);
+  // a later start leaves the user's own settings and rules as they are
+  s.config(['set', '2', 'sonnet', 'high']);
+  fs.writeFileSync(s.file('BRIEF.local.md'), 'mine\n');
+  rulesOnly(s.hook());
+  assert.equal(JSON.parse(s.read('config.json')).tiers[1].model, 'sonnet');
+  assert.equal(s.read('BRIEF.local.md'), 'mine\n');
+  // the session's end creates nothing
+  const t = sandbox();
+  try { t.hook({ args: ['end'] }); assert.equal(t.exists('config.json'), false); } finally { t.cleanup(); }
 }));
 
 test('a reading 13 h old is stale and asks for a new one', withHome(s => {
@@ -95,7 +155,8 @@ test('a reading 13 h old is stale and asks for a new one', withHome(s => {
 test('the premium meter out and the trend are named', withHome(s => {
   state(s, { premiumOut: true, trend: { rate: 9.5, projected: 104 } });
   const j = parse(s.hook());
-  assert.match(j.systemMessage, /level ahead, Fable 5.2 out, trend \+9.5 %\/day, projected 104 % at reset/);
+  assert.match(j.systemMessage, /within budget, Fable 5.2 out, trend \+9.5 %\/day, projected 104 % at reset/);
+  assert.match(ctxOf(j), /level ahead, Fable 5.2 out, trend \+9.5 %\/day, projected 104 % at reset/);
 }));
 
 test('a state.json that does not parse is treated as none', withHome(s => {
@@ -132,7 +193,7 @@ test('where the hooks module runs, a toast tells the user of the switch: no step
   // nothing out: no switch asked for, with the module or without
   state(s, { next: { model: 'opus', label: 'Opus 5.5', effort: 'high' } });
   j = parse(s.hook());
-  assert.match(j.systemMessage, /Pacing hands work to subagents on the right models by itself\.$/);
+  assert.equal(j.systemMessage, 'Pacing: within budget.');
   assert.doesNotMatch(j.hookSpecificOutput.additionalContext, /model menu|Switch row/);
 }));
 
@@ -166,9 +227,10 @@ test('a handover filed away is no longer named', withHome(s => {
 
 test('the per-model meter that set the level, or holds its model back, is named', withHome(s => {
   state(s, { level: 'over', levelBy: 'premium', premium: 52 });
-  assert.match(parse(s.hook()).systemMessage, /level over \(set by Fable 5\.2's meter at 52 %\)\./);
+  assert.match(parse(s.hook()).systemMessage, /close to budget \(set by Fable 5\.2's meter at 52 %\)\./);
+  assert.match(ctxOf(parse(s.hook())), /level over \(set by Fable 5\.2's meter at 52 %\)\./);
   state(s, { premiumHeld: true, premium: 60, next: { model: 'opus', label: 'Opus 5.5', effort: 'high' } });
   const j = parse(s.hook());
-  assert.match(j.systemMessage, /level ahead, Fable 5\.2 at 60 % is over its budget line: kept for judgment work\. Pacing hands work to subagents on the right models by itself\./);
+  assert.match(j.systemMessage, /within budget, Fable 5\.2 at 60 % is over its budget line: kept for judgment work\. Pacing hands work to subagents on the right models by itself\./);
   assert.match(j.hookSpecificOutput.additionalContext, /Recommended model for this session: Opus 5\.5 high\. Do not tell the user to switch model or effort/);
 }));

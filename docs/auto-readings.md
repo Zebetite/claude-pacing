@@ -2488,3 +2488,187 @@ its figures and its output box were text, and a click on them did nothing.
   plain Button round a small, dim, cut Text (its height, its padding, the
   ellipsis) is to be looked at in the app: `scripts/pane-images.mjs` draws
   its rows without `onAgent`, as text.
+
+## A hover card with the agent's whole task (0.9.81)
+
+The user's words: "add hover tooltip to agents to see their full text of
+current task". A row shows the agent's description cut at `TASK_MAX` (60
+characters), and the brief it was given was not kept at all.
+
+- **What is kept.** An agent's record has `brief`: the opening of its
+  prompt, whitespace folded, cut at `FULL_MAX` (800 characters) with "…"
+  (`briefOf`). The row of its Agent call has it at once, and the record at
+  its spawn. A follow-up by SendMessage is the task from then on: its
+  `summary` was the description already, and its `message` is now the
+  brief, for an agent that runs and for one the engine resumes
+  (`nextBrief`, beside `nextTask`). The store keeps it with the agent
+  (`KEPT`), so a reload does not lose it: a few running agents, each 800
+  characters at most, gone when the agent is.
+- **What the pane gets.** `full` on a row (`fullOf`): `task`, the
+  description whole; `brief`; `step`, what it is doing now (none on a done
+  row). Null for a side session, whose row says its whole title already,
+  and for a row with neither.
+- **The card.** A Box drawn `display: 'none'` with
+  `hover: { scope, display: 'flex' }`; the row's Box has the same `scope`
+  in its own hover, beside its background. The two are one hover group:
+  the pointer anywhere over the row reveals the card. It holds the task in
+  bold, the brief at caption size and "▸ editing" in the agent's colour,
+  each wrapping. A round border in the agent's colour (`CARD_EDGE`) on a
+  solid fill (`CARD_FILL`: the output box's `OUT_FILL` lets what is under
+  it through), with text colours of its own (`CARD_TEXT`, `CARD_DIM`),
+  since the fill is dark whatever the theme.
+- **The scope.** One to 64 characters, no control characters, the types
+  say. `pacing-agent-<id>`; an id too long for that, or with such a
+  character, is hashed; a row without an id (the row of an Agent call not
+  yet spawned, a workflow's agent) is `pacing-agent-row-<place>`. A scope
+  needs no keyed Box, so those rows have a card too.
+- **Where it is, and why not under the row.** The brief asked for a card
+  under its row. It is placed (`position: 'absolute'`, so no row moves),
+  and all the cards hang in one Box without height right under the
+  heading, each from that Box's bottom upward (`bottom: 0`, `left: 0`,
+  `right: 0`): the card lies over the heading and the section above the
+  agents, directly above the first row. Four reasons, the first three from
+  the engine's types:
+  - a placed Box is "painted over those before it", and no more is
+    promised: a card under its row would lie on the rows after it;
+  - "the pointer on it is on its parent": a card over another agent keeps
+    that agent from the pointer and from a press, a release after the whole
+    row was made to open the transcript;
+  - it is "clipped, pointer and paint, by the region its site is in": a
+    card under the last row is cut where the pane ends;
+  - an offset is a whole number of cells from the parent's edge, and a
+    row's height is not known: a card cannot be hung under it.
+  The other way the types offer, a card in the flow (`display: 'none'`
+  under the words, shown by the hover), was not taken: every row under it
+  would move down and up again as the pointer crosses the list.
+- **The terminal** has no pointer over a row: no card, no scope.
+- **Not seen in the app yet.** The kit draws the tree and takes it (its
+  tests read the card and its scope from the tree as drawn). How the app
+  draws it is to be looked at there: that the card shows over the section
+  above, and how far the row's own light and the card's follow the pointer.
+  `node scripts/pane-images.mjs --html <file>` shows it under the pointer
+  (style rules that stand in for the hover groups) and draws one sample with
+  a card shown.
+
+## An agent keeps its colour (0.9.81)
+
+The user's words: "do agent switch color when one is finished, please keep
+same colors". pane.mjs coloured a row by its place
+(`PALETTE[i % PALETTE.length]`, `robotSvg(c, i)`), so as an agent ended,
+or its done row left after its minute, every row under it took the colour
+and the robot of the row above.
+
+- **A slot each.** An agent takes a slot as its first row appears: the
+  lowest no agent still shown has (`freeSlot`), a running one or one in its
+  minute after it ended (`slotNow`). A side session and the row of an Agent
+  call not yet spawned take one too.
+- **It stays the agent's.** The record keeps it; the done row is drawn from
+  the record. The row of an Agent call hands its slot to the agent spawned
+  for it. An agent given its next task while its done row shows keeps that
+  row's slot. The store keeps it (`KEPT`), so a reload changes no colour;
+  an agent kept by an older version takes the next free one.
+- **The pane draws by it.** `slot` on a row: the colour is
+  `PALETTE[slot % PALETTE.length]` and the robot `robotSvg(c, slot)`, for
+  the tag, the bar, the figures, the output box's edge, the row's light and
+  its card. A row without one goes by its place, as before (the preview's
+  samples). With more agents at once than the palette has colours, a
+  colour comes round again; the robots still differ.
+- **The transcript pane** is in its agent's colour too (`slot` on what
+  `agentTranscriptView` is given, kept after the row is gone); it was the
+  section's pink for every agent.
+- **The palette's values** are as they were.
+
+## Review changes (0.9.81)
+
+A review of the whole plugin, whose proposals the user approved in these
+words: "do A, B and C but 10. dont use xhigh unless very hard task".
+The scripts, skills and docs first, then the hooks module.
+
+- **One record per agent run.** The hooks module records every finished
+  task of a role agent (`config.mjs agent … --spent`), and the route skill
+  told the session to record it by hand as well: 30 of 95 rows in a
+  project's `agents/<project>.jsonl` were such copies, each counted as a
+  resumed task. `config.mjs agent` without `--spent`, for an agent with a
+  row under 10 minutes old, answers `already recorded: <role> <id> (a
+  record of it is under 10 min old); nothing written`. A record with
+  `--spent` is always written: a kept agent's next task can end within the
+  minute, and the log has such pairs. The copies already in a file are
+  left there and left out of every count (`paths.mjs agentRuns`: a row
+  without `spent` within 10 minutes of one with it, for the same id): the
+  five tasks, "fresh is cheaper", `/pacing agents` and `/pacing saved`.
+  The route skill no longer asks for the record.
+- **Nothing to set up.** The start hook creates `config.json` and
+  `BRIEF.local.md` at the first session start (`hook.mjs` runs `config.mjs
+  init` while one is missing, its answer dropped). The `first run:` line
+  of the report and SKILL.md's rule about it are gone, and `init` no longer
+  prints the short help. The short help says "Nothing to set up. The pane
+  shows your budget; `/pacing setup` changes the models." SETUP.md asks
+  first: Keep the defaults, Change the models, Change auto-compact; its
+  last step, which told the user to pick tier 1 in the model menu, is
+  gone (the plugin never suggests a switch).
+- **One set of budget words, the pane's.** Within budget (the levels
+  "ahead" and "on pace"), close to budget ("over"), far over the budget
+  line ("throttle"), the week is nearly used ("stop"): `line.mjs
+  LEVEL_WORDS`. The report's sheet and paragraph, the week in sum (where
+  "ahead" and "on pace" are one share), the start line the user sees,
+  SKILL.md's example and the guide say them. The level names stay in the
+  config, the log, the `Weekly used … -> <level>` line the hooks module
+  parses, and the lines the session routes by. In the same pass the
+  paragraph's "so undefined", where Fable on tier 1 set the level to
+  "over", got its words.
+- **Five commands in the help.** `/pacing-pane`, `/pacing-status`,
+  `/pacing-saved`, `/pacing-doctor`, `/pacing setup`; the rest work as
+  before and are in the guide's table. `/pacing-usage` is another name
+  for `/pacing-status`, unlisted. Removed: `/pacing version` (the
+  doctor's first line has it), `/pacing log` (`budget.mjs log` stays as
+  a script command) and the `reload on|off` setting (`autoReload` is a
+  retired key: an older config.json loads without a word).
+- **A quiet start line.** With a fresh reading within budget, a model to
+  recommend, nothing out, held or carried over for an hour, no handover
+  and no other session, the user sees "Pacing: within budget." and the
+  session is handed "Pacing: within budget. Recommended model: <model
+  effort>. Do not tell the user to switch model or effort: …". Anything
+  else is said in full, as before. The delegation rules follow either way.
+- **Effort follows the room.** While the week's trend leaves 20 points or
+  more unused (`ROUTINE_ROOM`), routine work keeps its tier's model and
+  runs at high effort where the tier's own is lower (`pace`:
+  `routineTier`, `routineUp`): Opus 5.5 high in place of Opus 5.5 medium
+  on the default ladder, never tier 1's model on another ladder. The
+  sheet, the routing rows, `route:`, `do:` and the rows the hooks module
+  holds role agents to (`roleRouting`) say the same.
+- **xhigh only for a very hard task.** The upward line named the tier 1
+  model one effort step up, two where allowance went unused: with tier 1
+  at high, xhigh for every design and review. It names high now, never
+  under the effort it starts from, and ends "xhigh only for a very hard
+  task with a clear deliverable (an Opus 5.5 xhigh subagent), never as
+  the routine step up"; with tier 1 at high and nothing above the
+  session, that is the whole line. The route skill says it in one
+  sentence. An implementer call that itself names xhigh on the routing's
+  model for a specified change is left as it is by the enforcement.
+- **What a Fable implementer costs.** About 1.8 times an Opus 5.5 high
+  one ($7.11 against $3.91 a run in the logged runs), not "about four
+  times" as 0.9.77 took it. `WEEK_FREE`, the room the week itself needs
+  before a specified change goes to Fable, is 10 points (it was 20).
+
+In the hooks module (readings.mjs, pane.mjs):
+
+- **The toast that a role agent was moved to the routing's model** comes
+  only while the pane is hidden; the session's hidden line as before.
+- **Agent colours** without amber and pink: teal (#0d9488) and indigo
+  (#6366f1) in their place.
+- **The small box under an agent's row** ("265 tests passed") is gone, the
+  user's words: "these bubbles", "it only shows nothing to see info". The
+  hover card and the transcript pane say what an agent is doing.
+- **Two toasts dropped:** the one every 5 minutes while an agent runs, and
+  the one after a pause ("its cache has lapsed"), which came once the turn
+  that pays was under way.
+- **One budget vocabulary in toasts**, the pane's. The toast that the
+  week is nearly used gives one step: "Wrap up." or "Past 100% it is
+  charged to extra usage."
+- **`/pacing-usage` is `/pacing-status`**, which ends with the usage bars
+  of `budget.mjs last`; `/pacing-usage` is left out of the listings.
+- **The new-version notice is always the row above the prompt**; the
+  toast in its place went with the `reload` setting.
+- **A session on another model is told when Fable has free room**, once a
+  day at most and not with `/pacing switch off`: "💡 Fable has room this
+  week: a switch to Fable 5.2 high for this session uses it."

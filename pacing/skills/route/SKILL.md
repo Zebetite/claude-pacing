@@ -54,9 +54,8 @@ This session's model is the user's to set; the lever is delegation.
   of one role over the same files.
   Several small tasks for one role go to the kept agent in one message, never one start each;
   a task too small for a start waits for the next batch or stays in the session.
-  `config.mjs agents` lists the kept ones after a summary.
-  Without the hooks module (no pacing status line), record each finished task: `config.mjs agent
-  <role> <agent id> <model> <effort> <tokens>`, beside the next tool call, never alone.
+  `config.mjs agents` lists the kept ones after a summary; the plugin
+  records each finished task itself.
 - **Results come back here**; the plan and decisions stay here. Check
   each result against the task, then give the user the whole outcome here: what changed, what was verified and how, what is open, any decision needed,
   and the important content itself, verbatim (texts the user will see,
@@ -99,7 +98,8 @@ This session's model is the user's to set; the lever is delegation.
   work, then judgment work "by default", specified changes too while the
   week has room; a session on Fable sends it to a Fable subagent as
   well). Routine, trivial and bulky work never goes up, nor open-ended
-  debugging without a clear case.
+  debugging without a clear case. More effort means high: xhigh only for
+  a very hard task, never as the routine step up.
 - **`unused:` line**: send work up as the `upward:` line says. Say it
   once if the user asks about models or effort; never raise the session's
   effort unasked.

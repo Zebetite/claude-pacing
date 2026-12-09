@@ -49,7 +49,7 @@ listed only by name.
 ## 2. Your own rules: BRIEF.local.md
 
 Rules that are yours rather than everyone's live in
-`~/.claude/pacing/BRIEF.local.md` (the first run creates it from a
+`~/.claude/pacing/BRIEF.local.md` (the first session start creates it from a
 template; plugin updates never touch it). `config.mjs start` prints it
 without the blocks of other projects. It holds two kinds of block:
 

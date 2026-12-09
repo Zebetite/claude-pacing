@@ -11,7 +11,10 @@
 //                                           --before adds a row drawn by
 //                                           another copy of pane.mjs (one
 //                                           without imports, such as
-//                                           git show HEAD:pacing/hooks/pane.mjs)
+//                                           git show HEAD:pacing/hooks/pane.mjs);
+//                                           an agent's hover card shows under
+//                                           the pointer there, and one sample
+//                                           is drawn with a card shown
 //   node scripts/pane-images.mjs --stress <file.png>
 //                                           writes a narrow pane (360 px) of
 //                                           agents with long texts, tags and
@@ -40,12 +43,32 @@ const CELL = 8;
 const COLOR = { success: '#4ade80', warning: '#fbbf24', error: '#f87171' };
 const SIZE = { title: 28, caption: 12, footnote: 13 };
 const WEIGHT = { medium: 500, semibold: 600, bold: 700 };
+// Hover, as far as a page can stand in for the app: a Box drawn
+// `display: 'none'` whose hover shows it (an agent's card) stays hidden
+// in a picture, save the one of the group `reveal` names, drawn as under
+// the pointer with its row lit. In the --html page the style rules in
+// `rules` do it live: a row under the pointer is lit, and the card of its
+// group shows (a group is looked for within one sample, [data-pane]).
+let reveal = null;
+const rules = new Set();
+const attr = s => String(s).replace(/[^\w-]/g, '_');
 // the element table the pane is drawn with
 const t = {
   Box: p => {
     // (a flex item does not shrink under its content's width unless its
     // minWidth says so, as in the app)
-    const st = ['display:flex', 'flex-direction:' + (p.flexDirection || 'row')];
+    const h = p.hover || null, group = h && h.scope ? attr(h.scope) : p.key ? attr(p.key) : null;
+    const card = !!(h && h.display === 'flex' && p.display === 'none'), lit = !!(h && group && h.scope === reveal && reveal);
+    const st = [card && !lit ? 'display:none' : 'display:flex', 'flex-direction:' + (p.flexDirection || 'row')];
+    if (p.position) st.push('position:' + p.position);
+    // (offsets in cells: a column is CELL wide, a row two of them high)
+    for (const side of ['left', 'right']) if (p[side] != null) st.push(side + ':' + p[side] * CELL + 'px');
+    for (const side of ['top', 'bottom']) if (p[side] != null) st.push(side + ':' + p[side] * 2 * CELL + 'px');
+    if (h && group) {
+      if (card) rules.add('[data-pane]:has([data-row="' + group + '"]:hover) [data-card="' + group + '"],[data-card="' + group + '"]:hover{display:flex!important}');
+      else if (h.backgroundColor) rules.add('[data-row="' + group + '"]:hover,[data-pane]:has([data-card="' + group + '"]:hover) [data-row="' + group + '"]{background:' + h.backgroundColor + '}');
+    }
+    const mark = h && group ? ' data-' + (card ? 'card' : 'row') + '="' + group + '"' : '';
     if (p.minWidth != null) st.push('min-width:' + p.minWidth + (typeof p.minWidth === 'number' ? 'px' : ''));
     if (p.overflow) st.push('overflow:' + p.overflow);
     if (p.rowGap) st.push('row-gap:' + p.rowGap * CELL + 'px');
@@ -53,6 +76,7 @@ const t = {
     if (p.columnGap) st.push('column-gap:' + p.columnGap * CELL + 'px');
     if (p.paddingX) st.push('padding:4px ' + p.paddingX * CELL + 'px');
     if (p.backgroundColor) st.push('background:' + p.backgroundColor);
+    else if (lit && !card && h.backgroundColor) st.push('background:' + h.backgroundColor);
     if (p.justifyContent) st.push('justify-content:' + p.justifyContent);
     if (p.alignItems) st.push('align-items:' + p.alignItems);
     if (p.flexShrink != null) st.push('flex-shrink:' + p.flexShrink);
@@ -60,7 +84,8 @@ const t = {
     if (p.flexGrow != null) st.push('flex-grow:' + p.flexGrow);
     // a border: 'round' with round corners, 'dashed' broken, any other plain
     if (p.borderStyle) st.push('border:1px ' + (p.borderStyle === 'dashed' ? 'dashed' : 'solid') + ' ' + (p.borderColor || '#4b5563'), 'border-radius:' + (p.borderStyle === 'round' ? 6 : 2) + 'px', 'padding:' + (p.paddingX != null ? '4px ' + p.paddingX * CELL + 'px' : '6px'));
-    return el('<div style="' + st.join(';') + '">' + kids(p.children) + '</div>');
+    if (p.padding != null) st.push('padding:' + p.padding * CELL + 'px');
+    return el('<div' + mark + ' style="' + st.join(';') + '">' + kids(p.children) + '</div>');
   },
   Text: p => {
     const st = ['font-size:' + (SIZE[p.size] || 14) + 'px', 'line-height:1.35'];
@@ -111,16 +136,15 @@ const SHOTS = [
       ],
       ...made({ all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2' },
       { model: 'claude-opus-5-5', effort: 'high' }, [
-        // (the two with the newest output show its box: the implementer and the
-        // researcher that just finished; the reviewer's is older)
         { id: 'a1', text: 'reviewer: the release notes, step 1 of 3 · 6m', words: 'reviewer: the release notes, reading', prog: '1/3', time: '6m', model: 'claude-fable-5-2', effort: 'high', on: 'Fable 5.2 high', bar: { done: 1, total: 3 },
-          out: ['12 checks passed'], outAt: 10 },
+          full: { task: 'Review the release notes of 0.9.81', brief: 'Read docs/auto-readings.md and the notes file against the diff. Say what the notes leave out and what they say that the code does not do.', step: 'reading' } },
         { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 2, total: 4 },
-          out: ['Updating the band row tests', '448 tests passed'], outAt: 30 },
-        { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 } },
+          full: { task: 'The band row above the prompt: show it only while the pane is not in view',
+            brief: 'In pacing/hooks/readings.mjs, the AbovePrompt ui.render hook: the background agents\' row shows only while pacing\'s pane is not in view (paneShown). Read the surrounding code first and write as it is written. Update the kit tests in pacing/hooks/readings.test.ts: a ui.panes stub with a paneUp switch, and a check at its end. Run claude plugin test X:/pacing/pacing and node --test tests/*.test.mjs; both must pass. Never commit, push or publish.', step: 'editing' } },
+        { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 },
+          full: { task: 'Read the test logs', brief: 'Read the last three runs of the suite in the logs folder and list each failing test with its first error line.', step: 'reading' } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },
-        { id: 'a4', done: true, text: 'researcher: the hooks API ✓ done · 3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null,
-          out: ['Done: the hooks API hands over each call and its result'], outAt: 20 },
+        { id: 'a4', done: true, text: 'researcher: the hooks API ✓ done · 3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
       ]),
       // a shell in the background, as the pane's last section lists it
       tasks: [{ kind: 'shell', what: 'Run the dev server', state: 'running', time: '12m' }],
@@ -180,7 +204,7 @@ const SHOTS = [
   },
 ];
 // the stress sample: many agents, long tasks and tags, a path, a URL, a
-// word of 200 letters, long output lines, a finished run's long report
+// word of 200 letters, a finished run
 const LONG = 'x'.repeat(200);
 const STRESS = {
   name: 'pane-stress',
@@ -188,14 +212,12 @@ const STRESS = {
     ...base,
     meters: [{ label: 'Weekly', pct: 55, line: 73.3, note: 'budget line 73%' }],
     ...made({ all: 55, line: 73.3 }, { model: 'claude-opus-5-5', effort: 'high' }, [
-      { id: 'a1', text: 'implementer: rework the whole settings page so that every toggle is saved at once and the old ones are migrated, step 2 of 7 · 14m, about 20m left', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { done: 2, total: 7 },
-        out: ['Changing a-very-long-file-name-that-keeps-going-and-going.mjs and pane.mjs', LONG], outAt: 30 },
+      { id: 'a1', text: 'implementer: rework the whole settings page so that every toggle is saved at once and the old ones are migrated, step 2 of 7 · 14m, about 20m left', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { done: 2, total: 7 } },
       { id: 'a2', text: 'researcher: https://example.com/a/very/long/url/that/goes/on/and/on/without/any/space/at/all/index.html · 3m', model: 'claude-fable-5-2', effort: 'xhigh', on: 'Fable 5.2 xhigh with a very long model tag that will not fit', bar: { frac: 0.3 } },
       { id: 'a3', text: 'reader: ' + LONG, model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { done: 30, total: 40 } },
       { id: 'a4', text: 'reviewer: X:/pacing/pacing/skills/pacing/scripts/very-long-file-name-that-keeps-going.mjs · 1m', model: 'claude-opus-5-5', effort: 'high', on: 'Opus 5.5 high', bar: { done: 1, total: 24 } },
       { id: null, text: 'side session 1m 30s, ' + LONG, model: null, effort: null, on: '', bar: null },
-      { id: 'a5', done: true, text: 'verifier: check every page of the docs for broken links and pinned wording ✓ done · 9m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null,
-        out: ['Done: all forty-two pages checked, three broken links fixed in README.md', 'https://example.com/' + LONG], outAt: 40 },
+      { id: 'a5', done: true, text: 'verifier: check every page of the docs for broken links and pinned wording ✓ done · 9m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
       { id: 'a6', text: 'tester: run the suite', model: 'claude-haiku-5-5', effort: 'low', on: 'Haiku 5.5 low', bar: { frac: 0.9 } },
     ]),
     tasks: [{ kind: 'shell', what: 'node ' + LONG, state: 'running', time: '12m' }],
@@ -216,13 +238,19 @@ if (htmlAt >= 0) {
   const beforeAt = process.argv.indexOf('--before');
   const rows = [['Now', paneView]];
   if (beforeAt >= 0) rows.unshift(['Before', (await import(pathToFileURL(path.resolve(process.argv[beforeAt + 1])).href)).paneView]);
-  const cell = (view, s) => '<div style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px;flex:none">'
+  const cell = (view, s) => '<div data-pane style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px;flex:none">'
     + view(t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: () => {} }).html + '</div>';
+  // the first sample once more, as with the pointer over its second agent
+  reveal = 'pacing-agent-a2';
+  const shown = cell(paneView, SHOTS[0]);
+  reveal = null;
   const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pane preview</title></head>'
     + '<body style="margin:0;padding:16px;background:#141413;color:#e5e7eb;font-family:system-ui,Segoe UI,sans-serif">'
     + '<p style="margin:0 0 12px;color:#9ca3af;font-size:13px">Drawn by pane.mjs with sample figures; the app’s own buttons and spacing are close to this, not the same.</p>'
     + rows.map(([name, view]) => '<h2 style="font-size:15px;margin:16px 0 8px">' + name + '</h2><div style="display:flex;gap:16px;overflow-x:auto;align-items:flex-start">'
       + SHOTS.map(s => cell(view, s)).join('') + '</div>').join('')
+    + '<h2 style="font-size:15px;margin:16px 0 8px">An agent under the pointer: its card</h2><div style="display:flex">' + shown + '</div>'
+    + '<style>' + [...rules].join('\n') + '</style>'
     + '<h2 style="font-size:15px;margin:16px 0 8px">Agent transcript</h2><div style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px">'
     + agentTranscriptView(t, AGENT_SAMPLE, { surface: 'desktop', now: 0 }).html + '</div></body></html>';
   fs.writeFileSync(file, html);

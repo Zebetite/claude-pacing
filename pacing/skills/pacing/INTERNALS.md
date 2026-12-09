@@ -12,7 +12,7 @@ by itself after a turn: when the weekly meter has moved a whole point, or
 loads (a session's start, a reload, a new version), so the status line
 never shows old figures until the next turn. Each automatic reading also
 keeps the next session's start line fresh, and a toast says when the
-level gets worse, to far over budget or to stop.
+level gets worse, to far over the budget line or to the week nearly used.
 
 **In the desktop app.** Claude Code hands a plugin only the weekly meter
 and the 5-hour window. In the desktop app the plugin reads the rest
@@ -21,7 +21,8 @@ by default), extra usage, and the session's context with what fills it.
 That costs no model call and asks you nothing. Such a reading is a full
 one: the per-model figure in the status line is the one just read, the
 level rests on it, and the session is never asked to take a reading.
-`/pacing log` marks it `(auto, full)`. It comes no more often than any
+The log marks it `(auto, full)` (`log.jsonl` in the data folder;
+`budget.mjs log` prints it). It comes no more often than any
 automatic reading (a whole point, 10 minutes, the plugin's load), and
 once more when a subagent finishes, if the last reading is 5 minutes old,
 since the agent's work moved the meters.
@@ -29,7 +30,7 @@ since the agent's work moved the meters.
 **Without the app** (a terminal session), or when the usage tool does not
 answer, an automatic reading has the two meters Claude Code hands over
 and carries the per-model figure over from the last full reading of the
-week; `/pacing log` marks it `(auto)`. The figure can only have risen
+week; the log marks it `(auto)`. The figure can only have risen
 since, so a carried level may be too mild, never too strict. Once the
 figure is half an hour old it is never shown as current: `/pacing-status`
 gives its age and, where the readings allow, an estimate of where the
@@ -38,7 +39,7 @@ figure as read. The estimate is only shown; the level never rests on it.
 Once the figure is an hour old, or the weekly meter has moved 2 points
 since it was read, Claude is told beside your next prompt to take a full
 reading. That happens once, and again an hour later if no reading came;
-the next session's start line says so too. `/pacing log` marks such a
+the next session's start line says so too. The log marks such a
 figure with its age.
 
 An automatic reading of either kind changes the default model of new
@@ -73,7 +74,7 @@ so sessions side by side show one figure.
 Reading the meters costs a tool call whose answer is long. So
 `/pacing usage` first looks at the last reading, often one the plugin
 took by itself, and reports from it when it is at most 30 minutes old,
-from the same week, and not at "stop". Within 30 minutes an automatic
+from the same week, and not when the week is nearly used. Within 30 minutes an automatic
 reading is at most a point behind. That is because, where the hooks
 module runs, the plugin takes one each time the meter moves a whole
 point.
@@ -83,7 +84,8 @@ hour while it is 15 points or more under the budget line, because it
 decides how much work goes to Fable. The report then says when the
 reading was taken and what it lacks (the session's context, extra
 usage). Anything older, or `/pacing usage now`, reads the meters afresh.
-`/pacing-usage` shows the same report without the model at all: when the
+`/pacing-status` ends with the same report without the model at all
+(`/pacing-usage` is another name for that command): when the
 last reading is too old, the plugin first takes a full one itself, where
 the app's usage tool answers.
 

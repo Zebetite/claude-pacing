@@ -48,7 +48,7 @@ const MIN_GAP = 10 * 60 * 1000;
 export const ICON = {
   started: '▶️', // an agent or a side session started
   done: '✅', // one finished
-  still: '⏳', // still running: the 5-minute toast, the background row
+  still: '⏳', // still running: the background row
   worse: '⚠️', // over the budget line, far over, or the per-model meter over its line
   stop: '🔴', // the week nearly used, or the per-model meter's model out
   better: '🟢', // on or under the budget line again
@@ -57,12 +57,12 @@ export const ICON = {
   waiting: '📦', // a new version waiting for /reload-plugins
   compacted: '🗜️', // compacted, or a compaction on offer
   pause: '💤', // the cache lapsed, or is about to, in a pause
-  room: '💡', // allowance that goes unused at the reset
+  room: '💡', // allowance that goes unused at the reset, or room in the per-model meter
 };
-// Routine toasts (started, still running, a switch or a compaction the
-// person just pressed for) stay the engine's 4 seconds; what should not be
-// missed stays TOAST_LONG: finished, a change of level, anything that did
-// not happen or needs a key, a new version, the notice after a pause.
+// Routine toasts (started, a switch or a compaction the person just pressed
+// for) stay the engine's 4 seconds; what should not be missed stays
+// TOAST_LONG: finished, a change of level, anything that did not happen or
+// needs a key.
 export const TOAST_LONG = 15000;
 // the icon of a reading's state: stop or the model out, over the line, within it
 export const levelIcon = j => (j.level === 'stop' || j.premiumOut ? ICON.stop
@@ -70,23 +70,12 @@ export const levelIcon = j => (j.level === 'stop' || j.premiumOut ? ICON.stop
 // The engine tells a module nothing of the cache's lifetime (only a model
 // switch and a resumed session's start hear of it): an hour is assumed.
 const CACHE_TTL = 60 * 60 * 1000;
-const PAUSE_SIZE = 300000;
 // prompts nobody typed: a pause before one is not the user's to act on, and a
 // warning there would use up the one the user should see
 // (a plugin's prompt counts as typed only when it carries the user's own words)
 const UNATTENDED = ['task-notification', 'scheduled-trigger', 'auto-continuation', 'peer', 'peer-send-message', 'coordinator', 'observer', 'observer-activity', 'plugin'];
 export const unattended = o => !!o && UNATTENDED.includes(o.kind) && !(o.kind === 'plugin' && o.asUser);
 
-// "1 h 25 min"
-const span = ms => {
-  const m = Math.round(ms / 60000), h = Math.floor(m / 60);
-  return (h ? h + ' h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 || !h ? (m % 60) + ' min' : '');
-};
-// the line after a pause, or null when the session is small or the cache warm
-export const pauseNote = (tokens, idleMs) => (tokens >= PAUSE_SIZE && idleMs >= CACHE_TTL
-  ? ICON.pause + ' this session is ' + Math.round(tokens / 1000) + 'k tokens and sat idle ' + span(idleMs)
-    + ', so its cache has lapsed and this turn stores it all again. After a break, /compact first is cheaper.'
-  : null);
 
 // ---- an offer to compact ----
 // A large session pays for its size on every turn: each turn sends the whole
@@ -105,21 +94,21 @@ export const pauseNote = (tokens, idleMs) => (tokens >= PAUSE_SIZE && idleMs >= 
 // Why not ask when the prompt is sent: the engine refuses a compaction from a
 // prompt.submit hook ("it would compact under the turn this hook is
 // holding"), so the prompt cannot be held for one, and resending it would
-// lose what came with it. The notice after a pause still shows then, as
-// before, unless the row already said it for that pause. No dialog: the
-// question dialog interrupts, and one raised while nobody is there resolves
-// itself when the person is away.
+// lose what came with it. The toast that said it then, after the pause
+// ("its cache has lapsed … /compact first is cheaper"), went with 0.9.81: it
+// came once the turn that pays was under way. No dialog: the question
+// dialog interrupts, and one raised while nobody is there resolves itself
+// when the person is away.
 // Once per level; again only after the session grew by a further 250 000
 // tokens (it was 100 000 until 0.9.29: a row every 100 000 tokens and at
 // every pause came too often). So between two compactions the size is
 // offered at 400 000, 650 000 and 900 000. A pause is told once per such
-// step too, as the row or as the notice at the next prompt, whichever comes:
-// a second pause at about the same size is not told again (pauseDue).
+// step too, by the row: a second pause at about the same size is not told
+// again (pauseDue).
 // Never while a turn runs, never in a
 // subagent, and only once a person has typed in the session (a side session
 // another session drives has nobody to ask). `/pacing compact off` turns the
-// offers off; the pause notice then shows as it did before them. An engine
-// without the band, the timers or $.session.compact keeps the notice too.
+// offers off.
 export const SUGGEST_AT = 400000;
 export const URGE_AT = 650000;
 export const OFFER_STEP = 250000;
@@ -137,7 +126,7 @@ export const COMPACT_DROP = 50000;
 export const compactedBetween = (before, after) => typeof before === 'number' && typeof after === 'number'
   && before - after >= COMPACT_DROP && after <= before / 2;
 export const offerDue = (level, tokens, offered) => !!level && (offered[level] == null || tokens >= offered[level] + OFFER_STEP);
-// whether a pause may be told (row or notice): the first at this size, the
+// whether a pause may be told (the now row): the first at this size, the
 // same pause again (before the lapse, then after it), or 250 000 tokens on
 export const pauseDue = (tokens, pause, offered) => offered.now == null || (pause != null && offered.nowPause === pause)
   || (typeof tokens === 'number' && tokens >= offered.now + OFFER_STEP);
@@ -655,7 +644,7 @@ export const AUTO_COMPACT_OWN_TEXT = 'Auto-compact: Claude Code\'s own (/pacing 
 export const AUTO_COMPACT_OFF_TEXT = 'Auto-compact: pacing leaves it alone (/pacing autocompact 750k or auto turns it back on)';
 // the 5-hour window's figure from which heavy work waits (budget.mjs says HOLD there too)
 export const FIVE_HOLD = 85;
-// ---- the agents' rows in the pane: model tags, output, step bars ----
+// ---- the agents' rows in the pane: model tags, step bars ----
 // A model as the reading's prices name it: an id the session or an agent
 // reports ("claude-opus-5-5", with a suffix or not), or an alias the Agent
 // call gave ("haiku"); null where the prices know none.
@@ -672,197 +661,15 @@ export const modelArrow = (m, session, prices) => {
   const pa = prices[a] && prices[a][0], pb = prices[b] && prices[b][0];
   return typeof pa !== 'number' || typeof pb !== 'number' || pa === pb ? '' : pa > pb ? '↑' : '↓';
 };
-// What an agent is doing or has just produced, in a small box under its row
-// (the user's word: show a subagent's output where the pane has room): its
-// main tasks alone (meaningOf, below; OUT_MAIN lines). The engine hands the
-// module, for a subagent's loop, each tool call with its result (tool.call,
-// `agentId`), and at its end the report it handed back (turn.complete's
-// `answer`); nothing is read from a transcript.
-// The pane cuts a line at its width too. OUT_SHOWN agents show the box at
-// once: the ones with the newest output.
-export const OUT_LINES = 3;
-export const OUT_CHARS = 90;
-export const OUT_SHOWN = 2;
-// a text's first line with words in it, its spaces made one; '' for none
-export const outLine = text => {
-  const line = String(text || '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).find(l => /\w/.test(l)) || '';
-  return cut(line, OUT_CHARS);
-};
-// the first OUT_LINES lines of an agent's report, its markdown marks left out
-export const reportLines = text => String(text || '').split('\n')
-  .map(l => l.replace(/^\s*(#+|[-*>]|\d+\.)\s+/, '').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim())
-  .filter(l => /\w/.test(l)).slice(0, OUT_LINES).map(l => cut(l, OUT_CHARS));
+// (The small box under a row, with what the agent was doing or had just
+// produced, "455 tests passed", went with 0.9.81, the user's word: "these
+// bubbles"; with it what fed it alone: the files changed, the runs and how
+// they came out, a long command's description, a finished run's report
+// lines. The hover card and the agent's transcript pane say the rest.)
 // a finished run's row: "reviewer: the release notes ✓ done · 6m" (`state`: done, failed, stopped)
 export const finishedText = (a, state, ms) => {
   const task = taskOf(a);
   return nameOf(a) + (task ? ': ' + task : '') + ' ' + (TASK_MARKS[state] || TASK_MARKS.done) + ' · ' + dur(ms);
-};
-// a command without what leads up to it: each leading "cd <dir> &&" or
-// "cd <dir>;" and "VAR=...;" left out ("cd /x/app; F=a.txt; grep b $F" is "grep b $F")
-const LEAD = /^\s*(cd\s+("[^"]*"|'[^']*'|\S+)\s*(&&|;)|[A-Za-z_]\w*=("[^"]*"|'[^']*'|[^\s;]*)\s*;)\s*/;
-export const commandWhat = command => {
-  let s = String(command || '');
-  for (let left = s.replace(LEAD, ''); left !== s; left = s.replace(LEAD, '')) s = left;
-  return s;
-};
-// a command's outcome: of its last lines, the last that says how it went
-// (a test runner ends on "# duration_ms …" after "# pass 448"), else its
-// last line
-const SAYS_RESULT = /\b(pass(ed)?|fail(ed|ures?)?|errors?|ok|tests?|done|warnings?)\b|✓|✗/i;
-const resultLine = lines => [...lines.slice(-12)].reverse().find(l => SAYS_RESULT.test(l) && !/duration/i.test(l)) || lines[lines.length - 1] || '';
-// The box says only the agent's main tasks (the user's words: the main
-// point, not all detailed calls; not much text under agents, just main
-// tasks): the files it is changing ("Changing readings.mjs and pane.mjs")
-// and its latest test, check, build or lint run with how it came out
-// ("455 tests passed", "2 checks failed"), after what it is doing now from
-// its own task list (nowLine: "Updating the auto tests"); once it ended, its report's
-// first clause ("Done: the band row waits for the turn"). No narration, no
-// reads, searches, listings or other commands. A line each, the newest
-// first, at most OUT_MAIN, each cut at OUT_MAIN_CHARS; none yet, no box.
-export const OUT_MAIN = 2;
-export const OUT_MAIN_CHARS = 60;
-// the files an agent changed, as one line, the newest two by name: "Changing
-// pane.mjs", "Changing a.mjs and b.mjs", "Changing a.mjs, b.mjs and 3 more"; '' for none
-export const changedLine = (files, verb = 'Changing') => {
-  if (!files || !files.length) return '';
-  const last = files.slice(-2), more = files.length - last.length;
-  return cut(verb + ' ' + (more ? last.join(', ') + ' and ' + more + ' more' : last.join(' and ')), OUT_MAIN_CHARS);
-};
-// a finished run's line: "Done: " and its report's first clause (a leading
-// "Done." left out); "Failed: ", "Stopped: " likewise; '' for no report
-const ENDED = { done: 'Done', failed: 'Failed', stopped: 'Stopped' };
-export const doneLine = (state, answer) => {
-  const first = (reportLines(answer)[0] || '').replace(/…$/, '').replace(/^done\b[.,:;!\s—-]*/i, '');
-  const clause = first.split(/[.;:!?](?=\s|$)|\s[—–-]\s/)[0].trim();
-  return clause ? cut((ENDED[state] || ENDED.done) + ': ' + clause, OUT_MAIN_CHARS) : '';
-};
-// the file a call changed (Edit, Write, NotebookEdit that was not refused or failed); null for any other
-export const changedFile = (e, r) => {
-  if (!e || !['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(e.tool) || (r && (r.deny || r.isError))) return null;
-  const file = e.file_path || e.notebook_path || e.path;
-  return file ? String(file).split(/[\\/]/).pop() : null;
-};
-// a shell command that only reads or lists is no run, whatever its words say
-const PLAIN_COMMAND = /^(grep|rg|cat|head|tail|less|ls|dir|find|sed|awk|wc|echo|pwd|which|type|git\s+(diff|status|log|show|ls-files|blame)|Get-Content|Get-ChildItem|Select-String)\b/i;
-const RUN_KINDS = [['Tests', /\btests?\b|\bspecs?\b|\b(vitest|jest|pytest|mocha)\b/i], ['Checks', /\bchecks?\b|\bvalidat\w*|\btsc\b|\btypecheck\b/i],
-  ['Build', /\bbuild\b/i], ['Lint', /\b(es)?lint\b/i]];
-// what kind of run a shell call is (Tests, Checks, Build, Lint), by its description or its command; null for none
-export const runKind = e => {
-  if (!e || (e.tool !== 'Bash' && e.tool !== 'PowerShell') || !e.command) return null;
-  const what = commandWhat(String(e.command)).trim();
-  if (PLAIN_COMMAND.test(what) || PART_CALL.test(String(e.command))) return null;
-  // (its description first: "Run all checks" over the "test" in its command)
-  const kind = RUN_KINDS.find(([, re]) => re.test(e.description || '')) || RUN_KINDS.find(([, re]) => re.test(what));
-  return kind ? kind[0] : null;
-};
-// the largest count a run's output gives before or after a word ("455 pass", "# pass 448")
-const countOf = (text, word) => {
-  let n = null;
-  for (const m of text.matchAll(new RegExp('(\\d+)\\s+' + word + '|\\b' + word + '\\s+(\\d+)', 'gi'))) n = Math.max(n ?? 0, +(m[1] ?? m[2]));
-  return n;
-};
-// a run and how it came out, in a sentence (the user's word, 0.9.66: say it
-// so it is understood, not a detailed line): "455 tests passed", "The build
-// passed", "2 checks failed", "The tests failed: <the line that says how>";
-// '' for a call that is no run
-const RUN_WORDS = { Tests: ['test', 'tests', 'The tests'], Checks: ['check', 'checks', 'The checks'], Build: ['build step', 'build steps', 'The build'], Lint: ['lint check', 'lint checks', 'Lint'] };
-const counted = (n, w) => n + ' ' + (n === 1 ? w[0] : w[1]);
-// A run started in the background has not run yet: its call answers at once
-// ("Command running in background with ID: …"). It is said as running (the
-// user's word, 0.9.76: the box said "The tests ran" for a suite that had
-// only started) until a later output of the agent gives its counts
-// (settledLine).
-const RUN_GOING = { Tests: 'Running the tests…', Checks: 'Running the checks…', Build: 'Running the build…', Lint: 'Running lint…' };
-const BACKGROUND_SAID = /\brunning in background\b/i;
-export const runStarted = (e, r) => !!(e && e.run_in_background) || !!(r && r.result && r.result.backgroundTaskId) || BACKGROUND_SAID.test(textsOf(r).join('\n'));
-// a running background run's outcome, from an output that gives a pass or
-// fail count (the agent reading its log); '' when this output gives none
-export const settledLine = (kind, r) => {
-  const w = RUN_WORDS[kind];
-  if (!w || !r || r.deny) return '';
-  const text = textsOf(r).join('\n');
-  const pass = countOf(text, 'pass(?:ed|es|ing)?'), fail = countOf(text, 'fail(?:ed|ing|ures?|s)?');
-  if (fail > 0) return cut(counted(fail, w) + ' failed', OUT_CHARS);
-  if (pass !== null) return cut(counted(pass, w) + ' passed', OUT_CHARS);
-  return '';
-};
-export const runLine = (e, r) => {
-  const kind = runKind(e);
-  if (!kind || !r || r.deny) return '';
-  const w = RUN_WORDS[kind];
-  if (!r.isError && runStarted(e, r)) return RUN_GOING[kind];
-  const text = textsOf(r).join('\n');
-  const pass = countOf(text, 'pass(?:ed|es|ing)?'), fail = countOf(text, 'fail(?:ed|ing|ures?|s)?');
-  if (r.isError || fail > 0) {
-    if (fail) return cut(counted(fail, w) + ' failed', OUT_CHARS);
-    const detail = outLine(resultLine(text.split('\n').filter(l => l.trim())));
-    return cut(w[2] + ' failed' + (detail ? ': ' + detail : ''), OUT_CHARS);
-  }
-  // passed where the output says so (a pass count, "fail 0", ok, ✓) or is
-  // empty (a linter's success); output that says neither: "ran", no guessed pass
-  if (pass !== null) return cut(counted(pass, w) + ' passed', OUT_CHARS);
-  return cut(w[2] + (fail === 0 || !text.trim() || SAYS_OK.test(text) ? ' passed' : ' ran'), OUT_CHARS);
-};
-// What an agent is doing now, from its own task list (todoOf), first in its
-// box: the task under way in its own "-ing" words ("Updating the auto
-// tests"), else the next one ("Next: update the docs"), else "All 8 tasks
-// done"; '' without a list
-export const nowLine = todo => {
-  if (!Array.isArray(todo) || !todo.length) return '';
-  const on = todo.find(t => t.status === 'in_progress');
-  if (on) return cut(on.doing || on.text, OUT_MAIN_CHARS);
-  const next = todo.find(t => t.status === 'pending');
-  if (next) return cut('Next: ' + next.text, OUT_MAIN_CHARS);
-  return todo.length === 1 ? 'Its task is done' : 'All ' + todo.length + ' tasks done';
-};
-const SAYS_OK = /\b(ok|success(ful)?|succeeded|passed|all good)\b|✓|✔/i;
-// the box after a new main task of `kind` ('files', 'run'): it first, the
-// other after it, none the same twice, at most OUT_MAIN
-export const noteMeaning = (list, kind, text) => {
-  const was = Array.isArray(list) ? list : [];
-  if (!text) return was;
-  return [{ kind, text }, ...was.filter(x => x.kind !== kind && x.text !== text)].slice(0, OUT_MAIN);
-};
-// an agent's box after the call `e` with its result `r`; true when it changed
-export const meaningOf = (a, e, r) => {
-  const before = JSON.stringify(a.mean || []);
-  const file = changedFile(e, r);
-  if (file) {
-    a.files = [...(a.files || []).filter(f => f !== file), file];
-    a.mean = noteMeaning(a.mean, 'files', changedLine(a.files));
-  }
-  const line = runLine(e, r);
-  if (line) {
-    a.mean = noteMeaning(a.mean, 'run', line);
-    // a background run waits for its counts (settledLine)
-    a.going = runStarted(e, r) && !r.isError ? runKind(e) : null;
-  } else if (a.going) {
-    const settled = settledLine(a.going, r);
-    if (settled) { a.mean = noteMeaning(a.mean, 'run', settled); a.going = null; }
-  }
-  a.out = (a.mean || []).map(x => x.text);
-  return JSON.stringify(a.mean || []) !== before;
-};
-// What an agent is doing while one of its commands runs long (the user's
-// word, 0.9.76: the box did not change for other commands): the command's
-// own description, once it has run DOING_AFTER, until it answers. Quick
-// reads and greps answer before that, so they are never shown.
-export const DOING_AFTER = 10 * 1000;
-export const doingOf = (e, now) => (e && (e.tool === 'Bash' || e.tool === 'PowerShell') && !e.run_in_background
-  && typeof e.description === 'string' && e.description.trim() && !PART_CALL.test(String(e.command || ''))
-  ? { text: cut(e.description.trim(), OUT_MAIN_CHARS), at: now } : null);
-const doingLine = (a, now) => (a && a.doing && typeof now === 'number' && now - a.doing.at >= DOING_AFTER ? a.doing.text : '');
-// a running agent's box: what it is doing now (nowLine, else its long
-// command: doingLine), then its newest main task, OUT_MAIN lines at most
-export const boxOf = (a, now) => {
-  const lines = [nowLine(a && a.todo) || doingLine(a, now), ...((a && a.out) || [])].filter(Boolean);
-  return lines.filter((l, i) => lines.indexOf(l) === i).slice(0, OUT_MAIN);
-};
-// a finished run's box: how it ended with its report's first clause, then
-// its newest main task ("Changed …" now), at most OUT_MAIN
-export const finishedOut = (a, state, answer) => {
-  const lines = [doneLine(state, answer), ...(a.mean || []).map(x => (x.kind === 'files' ? changedLine(a.files, 'Changed') : x.text))].filter(Boolean);
-  return lines.filter((l, i) => lines.indexOf(l) === i).slice(0, OUT_MAIN);
 };
 // An agent's progress as a bar under its row: the steps it said ("step 2 of
 // 4": a segment each), else the time it has run against the time it is
@@ -878,10 +685,9 @@ export const stepBarOf = (a, now) => {
 // "left to use today to stay on budget"; past the line, "40m" and "over
 // today's budget". Without a pace there is no time: the points of the week.
 // `session`: the session's { model, effort }, for the agents' model tags.
-// An agent given as { text, model, effort, on, bar, out, outAt } (paneNow)
-// is drawn with its model as a tag (`tag`: `on`, ↑ or ↓ before it against
-// the session's model), its step bar (`bar`, stepBarOf) and its output box
-// (`out`, for the OUT_SHOWN agents with the newest output).
+// An agent given as { text, model, effort, on, bar } (paneNow) is drawn
+// with its model as a tag (`tag`: `on`, ↑ or ↓ before it against the
+// session's model) and its step bar (`bar`, stepBarOf).
 export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], tokens = null, compacting = false, autoCompact = null, session = null, todos = [] } = {}) => {
   const m = { level: 'ok', levelText: '', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, todos, compact: null, autoCompact: null };
   if (autoCompact === 'off') m.autoCompact = { text: AUTO_COMPACT_OFF_TEXT, off: true };
@@ -972,18 +778,14 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
     m.context = { used: kText(bd.totalTokens), of: max ? kText(max) : '', tokens: bd.totalTokens, max: max || null, pct: max ? (win && win !== bd.rawMaxTokens ? Math.round(bd.totalTokens / win * 100) : bd.percentage) : null };
   } else m.contextNote = 'Not measured yet; it shows after the next turn.';
   // the agents' rows: the model as a tag, the step bar, the rung
-  // the output box (`out`, `outAt` its newest line's time) for the
-  // OUT_SHOWN agents with the newest output alone
   const prices = j && j.prices;
-  const hasOut = a => a && typeof a === 'object' && Array.isArray(a.out) && a.out.length;
-  const shown = new Set(running.filter(hasOut).sort((x, y) => (y.outAt || 0) - (x.outAt || 0)).slice(0, OUT_SHOWN));
   m.running = running.map(a => {
-    if (!a || typeof a !== 'object' || !('on' in a || 'bar' in a || 'model' in a || 'out' in a)) return a;
+    if (!a || typeof a !== 'object' || !('on' in a || 'bar' in a || 'model' in a)) return a;
     const arrow = session && session.model ? modelArrow(a.model, session.model, prices) : '';
     // (words, prog and time: the row's words without its figures, and the
     // figures, which the desktop's row draws in places of their own)
     return { id: a.id ?? null, text: a.text, tag: a.on ? (arrow ? arrow + ' ' : '') + a.on : '', bar: a.bar || null,
-      out: shown.has(a) ? a.out : null, ...(a.done ? { done: true } : {}),
+      ...(a.done ? { done: true } : {}), ...(a.full ? { full: a.full } : {}), ...(typeof a.slot === 'number' ? { slot: a.slot } : {}),
       ...(typeof a.words === 'string' ? { words: a.words, prog: a.prog || '', time: a.time || '' } : {}) };
   });
   return m;
@@ -999,7 +801,8 @@ export const levelStepText = j => {
   const rec = j.recommend ? j.recommend.label + ' ' + j.recommend.effort : null;
   const prem = j.premiumLabel || 'The per-model meter\'s model';
   // the week nearly used before what a held model says: it is the news
-  if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'The week is nearly used; past 100% it is charged to extra usage.' : 'Wrap up: the week is nearly used.';
+  // (the level's own words say it, "-> the week is nearly used": the step alone here)
+  if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'Past 100% it is charged to extra usage.' : 'Wrap up.';
   if (j.premiumOut) return prem + ' is out until the reset' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   if (j.premiumHeld) return prem + ' is kept for hard tasks' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   // (raised by a trend alone, the work still routes as before: no words on it)
@@ -1159,7 +962,9 @@ export const fullReadingAsk = j => (j && j.needFull
 export const HEAD_MAX = 33;
 // The levels in words that say which side of the budget line the week is:
 // "ahead" read as spending ahead of the budget, the opposite of its meaning.
-const PHRASE = { 'ahead': 'under budget', 'on pace': 'on budget', 'over': 'close to budget', 'throttle': 'far over budget', 'stop': 'stop' };
+// One set of words, the pane's (paneModel's levelText; 0.9.81: a toast said
+// "under budget", "on budget", "far over budget" and "stop" beside them).
+const PHRASE = { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over the budget line', 'stop': 'the week is nearly used' };
 export const levelPhrase = level => PHRASE[level] || level || '';
 // What is left under today's budget line, wherever it shows: in tokens, by
 // the tokens per point of the weekly meter budget.mjs learned from what the
@@ -1220,8 +1025,9 @@ export const costText = (j, usd) => (!(usd > 0) || !j ? ''
 //   sessions counted in), and nothing more of them: who they are, what they
 //   do, their time and progress are the toasts', the row's and
 //   /pacing-status's;
-//   a toast when one starts and when one ends, and every 5 minutes while
-//   any runs (`/pacing notify off` quiets the toasts);
+//   a toast when one starts and when one ends (`/pacing notify off` quiets
+//   the toasts; none while pacing's pane shows them; the one every 5
+//   minutes while any ran went with 0.9.81);
 //   a background agent still running after the turn ended gets a row in the
 //   band above the prompt, under the offer to compact, never over it.
 // Toasts and the row are one line each, within MSG_MAX.
@@ -1248,7 +1054,6 @@ export const REFRESH_EVERY = 5 * 1000;
 export const SETTLE_EVERY = 30 * 1000;
 export const POLL_EVERY = 15 * 1000;
 export const WATCH_FOR = 60 * 1000;
-export const PROGRESS_EVERY = 5 * 60 * 1000;
 // a background agent the engine cannot vouch for is let go after this long
 const STALE_AGENT = 2 * 60 * 60 * 1000;
 export const chars = s => [...String(s)].length;
@@ -1300,7 +1105,7 @@ const estText = (a, now) => (est(a, now) == null ? '' : '~' + est(a, now) + '%')
 // The module sees every tool call of an agent with the agent's id, which is
 // where the step comes from, and reads the two numbers off the command.
 // Then "step 2 of 4" (the user's word for a part) shows wherever the
-// estimate "~60%" would: the row, the 5-minute toast, /pacing-status; and in
+// estimate "~60%" would: the row, /pacing-status; and in
 // the same place in what gives way without room (first). An agent that never says a part
 // keeps the estimate by time. Where an agent keeps the build's own to-do
 // list (TodoWrite, the whole list in each call) and said no part itself, the
@@ -1352,16 +1157,15 @@ const progText = (a, now) => partText(a) || estText(a, now);
 // the same as a figure for the pane, beside the agent's bar: "2/4", else "~60%"
 export const progFigure = (a, now) => (a && a.part && a.part.total >= 1 ? Math.min(a.part.done, a.part.total) + '/' + a.part.total : estText(a, now));
 // ---- an estimate of the time left ----
-// For the 5-minute toast, from what the module has already:
+// For the pane's bar (leftOf), from what the module has already:
 //   with parts said and one or more done: the time run so far, per part
 //   done, times the parts left;
 //   else, from RUNS_NEEDED finished runs of that agent type on: the median
 //   of those runs less the time run, the history "~60%" rests on.
-// Rough, and said so: "about 8m left", in whole minutes, "under 1m left"
-// below one. Nothing without a basis, and nothing once the run has passed
-// the estimate: a figure that is wrong already says less than none. The
-// start toast gives the usual length of that kind of run the same way,
-// "about 20m". Where a toast has no room, this goes first.
+// Nothing without a basis, and nothing once the run has passed the
+// estimate: a figure that is wrong already says less than none. The start
+// toast gives the usual length of that kind of run the same way, rough and
+// said so: "about 20m", in whole minutes, "under 1m" below one.
 const about = ms => { const m = Math.round(ms / 60000); return m < 100 ? m + 'm' : Math.round(m / 60) + 'h'; };
 export const leftOf = (a, now) => {
   const run = Math.max(0, now - a.startedAt), p = a.part;
@@ -1370,21 +1174,18 @@ export const leftOf = (a, now) => {
   const left = median(a.runs) - run;
   return left > 0 ? left : null;
 };
-export const leftText = (a, now) => { const ms = leftOf(a, now); return ms == null ? '' : ms < 60000 ? 'under 1m left' : 'about ' + about(ms) + ' left'; };
 // how long that kind of run usually takes, for the start toast; '' without three runs to go by
 export const usualText = a => (!Array.isArray(a.runs) || a.runs.length < RUNS_NEEDED ? '' : median(a.runs) < 60000 ? 'under 1m' : 'about ' + about(median(a.runs)));
 // One agent as the user reads it: its name, its assignment (the short
 // description it was started with), what it is doing now, its progress (the
 // parts it said, else the estimate: `parts.est`), how long it has run, in
-// that order; as much as `parts` asks for. `parts.left` adds the estimate
-// of the time left after it: reader "read the logs", searching ~60%, 3m, about 2m left.
+// that order; as much as `parts` asks for.
 //   with a step      reader: read the logs, searching step 2 of 4, 3m
 //   without one      reader is running: read the logs 3m
 //   no assignment    reader searching ~60%, 3m, reader is running 3m
 // Without the progress the time follows the words with a space: searching 3m.
 // `parts.task` is how many characters of the assignment show (cut with an
-// ellipsis past it; 0 or absent: none). `parts.quote` is the toasts' form,
-// which says "running" itself: reader "read the logs", searching ~60%, 3m.
+// ellipsis past it; 0 or absent: none).
 // A side session's name is its short title, and it has no assignment beside it.
 const nameOf = a => (a.kind === 'session' ? a.label || 'side session' : roleOf(a.type));
 // an assignment longer than this is cut wherever it shows; one cut shorter
@@ -1393,28 +1194,42 @@ export const TASK_MAX = 60;
 export const TASK_MIN = 8;
 const cut = (s, n) => (chars(s) > n ? [...s].slice(0, Math.max(1, n - 1)).join('') + '…' : s);
 export const taskOf = a => (!a || a.kind === 'session' ? '' : cut(String(a.description || '').replace(/\s+/g, ' ').trim(), TASK_MAX));
+// An agent's whole task, for the hover card of its row in the pane (the
+// user's word, 0.9.81: "add hover tooltip to agents to see their full text
+// of current task"): the row cuts its description at TASK_MAX and never
+// had the brief. `briefOf`: a brief's opening, its whitespace folded, cut
+// at FULL_MAX (an agent's record keeps it, and the store with it: a few
+// running agents, each this much at most). `fullOf`: what the card holds,
+// the description whole, the brief's opening and the step under way (none
+// for a run that ended); null for a side session, whose row says its whole
+// title already, and where there is neither.
+export const FULL_MAX = 800;
+export const briefOf = text => (typeof text === 'string' ? cut(text.replace(/\s+/g, ' ').trim(), FULL_MAX) : '');
+export const fullOf = (a, done = false) => {
+  if (!a || a.kind === 'session') return null;
+  const task = briefOf(a.description), brief = briefOf(a.brief);
+  return task || brief ? { task, brief: brief === task ? '' : brief, step: !done && a.step ? String(a.step) : '' } : null;
+};
 const detail = (a, now, parts) => {
   const task = parts.task ? cut(taskOf(a), parts.task) : '';
   const step = parts.step && a.step ? a.step : '';
-  const head = parts.quote ? nameOf(a) + (task ? ' "' + task + '"' : '') + (step ? (task ? ', ' : ' ') + step : '')
-    : step ? nameOf(a) + (task ? ': ' + task + ', ' : ' ') + step
+  const head = step ? nameOf(a) + (task ? ': ' + task + ', ' : ' ') + step
     : nameOf(a) + (parts.time ? ' is running' : '') + (task ? ': ' + task : '');
-  const left = parts.left ? leftText(a, now) : '';
   const prog = parts.est ? progText(a, now) : '';
   const time = parts.time ? dur(now - a.startedAt) : '';
-  return head + (prog ? ' ' + prog : '') + (time ? (prog ? ', ' : ' ') + time : '') + (left ? ', ' + left : '');
+  return head + (prog ? ' ' + prog : '') + (time ? (prog ? ', ' : ' ') + time : '');
 };
-// What shows of every agent where its assignment shows too (the toasts and
-// the row above the prompt), from all of it to the names alone: for all of
+// What shows of every agent where its assignment shows too (the row above
+// the prompt), from all of it to the names alone: for all of
 // them at each step and from the right, the progress goes, then the step,
 // then the assignment (cut shorter and shorter, then gone), then the time
 // and "is running" with it.
-const shrinks = (agents, more = {}) => {
+const shrinks = agents => {
   const longest = Math.max(0, ...agents.map(a => chars(taskOf(a))));
   const out = [{ task: TASK_MAX, step: 1, time: 1, est: 1 }, { task: TASK_MAX, step: 1, time: 1 }, { task: TASK_MAX, time: 1 }];
   for (let n = longest - 1; n >= TASK_MIN; n--) out.push({ task: n, time: 1 });
   out.push({ time: 1 }, {});
-  return out.map(parts => ({ ...parts, ...more }));
+  return out;
 };
 // "2 Subagents", "2 Subagents are running": the count, as the status line
 // words it (subagentsText), only for more than one;
@@ -1470,21 +1285,7 @@ export const doneText = (a, ms, tokens, list) => {
     head + after + '.',
   ], MSG_MAX);
 };
-// the 5-minute toast and the row: one line each, the same order of what goes.
-// The toast: "⏳ still running: implementer "Auto-reload on plugin
-// update", editing ~60%, 12m.", several joined by "; " while an assignment
-// shows and by ", " once none does.
-export const progressText = (agents, now) => {
-  const longest = dur(now - Math.min(...agents.map(a => a.startedAt)));
-  const each = parts => { const items = agents.map(a => detail(a, now, parts)); return items.join(items.some(i => i.includes('"') || i.includes(', ')) ? '; ' : ', '); };
-  return firstFit([
-    // with the time left where there is a basis for it: the first thing to go
-    ...(agents.some(a => leftText(a, now)) ? [ICON.still + ' still running: ' + each({ task: TASK_MAX, step: 1, time: 1, est: 1, left: 1, quote: 1 }) + '.'] : []),
-    ...shrinks(agents, { quote: 1 }).map(parts => ICON.still + ' still running: ' + each(parts) + '.'),
-    ICON.still + ' ' + runningText(agents, 'still') + ', the longest for ' + longest + '.',
-    ICON.still + ' ' + runningText(agents, 'still') + '.',
-  ], MSG_MAX);
-};
+// the row: one line, within the room it is given
 export const backgroundText = (agents, now, room = MSG_MAX) => {
   const names = agents.map(a => '⏳ ' + nameOf(a)).join(', ');
   return firstFit([
@@ -1549,7 +1350,15 @@ async function settleAgents($, st, now) {
 // which takes the list as it stands then, so the last write always holds
 // the latest list. Every caller gets the promise of the whole run, and it
 // never rejects. The session's id is asked at each write: a /clear changes it.
-const KEPT = ['id', 'type', 'description', 'model', 'effort', 'background', 'workflow', 'startedAt', 'step', 'part', 'tokens'];
+// An agent's colour and robot in the pane are its own from its first row to
+// its last (the user's word, 0.9.81: "do agent switch color when one is
+// finished, please keep same colors"). They went by the row's place, so every
+// row under one that ended changed. Now each agent takes a slot as it
+// appears, the lowest no agent still shown has (running, or in its minute
+// after it ended): `freeSlot` of the slots in use. Its record keeps it, the
+// finished row and the store with it, and the pane draws by it.
+export const freeSlot = used => { const taken = new Set(used); let n = 0; while (taken.has(n)) n++; return n; };
+const KEPT = ['id', 'type', 'description', 'brief', 'model', 'effort', 'background', 'workflow', 'startedAt', 'step', 'part', 'tokens', 'slot'];
 async function agentsKey($) { try { const id = await $.session.id(); return id ? 'agents:' + id : null; } catch { return null; } }
 function keepUnder($, kp) {
   kp.due = true;
@@ -1597,6 +1406,10 @@ async function restoreAgents($, agents) {
       agents.set(k.id, { ...k, background: !!k.background, step: k.step || null, runs });
       n++;
     }
+    // (one kept before 0.9.81 has no slot: the next free, after the others' are back)
+    for (const a of agents.values()) {
+      if (typeof a.slot !== 'number') a.slot = freeSlot([...agents.values()].map(x => x.slot));
+    }
     return n;
   } catch { return 0; }
 }
@@ -1637,8 +1450,7 @@ export const sessionDoneText = (a, ms, list) => firstFit([
 // the refresh while anything runs: every REFRESH_EVERY, the line and the
 // band redrawn from what the module knows; the agents settled every
 // SETTLE_EVERY; side sessions polled every POLL_EVERY while one runs or is
-// watched; the progress toast every PROGRESS_EVERY. Stops when nothing runs
-// and nothing is watched.
+// watched. Stops when nothing runs and nothing is watched.
 function startTick($, st) {
   if (st.timer) return;
   st.timer = $.clock.every(REFRESH_EVERY, () => { tick($, st).catch(() => { /* a refresh never disturbs the session */ }); });
@@ -1659,12 +1471,6 @@ async function tick($, st) {
   if (idleAt(st, t)) stopTickOf(st);
   $.ui.status(st.lineNow(t));
   redraw($);
-  if (st.agents.size && t - st.progressAt >= PROGRESS_EVERY) {
-    st.progressAt = t;
-    // (the list as it is after the awaits: emptied meanwhile, the toast read
-    // "still running: .")
-    if ((await noticesOn($)) && !(await paneShown($, st)) && st.list().length) $.ui.toast(progressText(st.list(), t));
-  }
 }
 // the room for the status line, from the surfaces that draw the session
 // (lineMaxOf), into st.max: asked once and kept (st.surfaces) until one
@@ -1745,10 +1551,9 @@ async function pollSessions($, st, t) {
   }
   for (const r of live) {
     if (st.agents.has(r.sessionId)) continue;
-    if (!st.agents.size) st.progressAt = t;
     // one the main thread just started or messaged: its time from then
     const since = st.watchSince && t - st.watchSince <= WATCH_FOR ? st.watchSince : t;
-    st.agents.set(r.sessionId, { id: r.sessionId, kind: 'session', type: r.name || r.title || 'session', label: shortTitle(r), description: r.title, startedAt: since, background: true, runs: [], step: null });
+    st.agents.set(r.sessionId, { id: r.sessionId, kind: 'session', type: r.name || r.title || 'session', label: shortTitle(r), description: r.title, startedAt: since, background: true, runs: [], step: null, slot: st.slot ? st.slot(t) : undefined });
     changed = true;
     if (notify && !(await paneShown($, st))) $.ui.toast(sessionStartedText(r, st.list()));
   }
@@ -1874,7 +1679,9 @@ export const shortModel = id => { const m = /^(?:claude-)?([a-z]+)/.exec(String(
 // call's result and the user in a toast. Allowed, as the route skill says:
 //   implementer  the specified change's row; routine work's row too, but
 //                only where the call names that effort itself. Anything
-//                else goes to the specified change's row.
+//                else goes to the specified change's row. On that row's
+//                model a call that names effort xhigh passes too: the
+//                session's call for a very hard task (0.9.81).
 //   reader       its own line, or the lowest tier (unfamiliar code)
 //   verifier     its own line (a plain run), or the lowest tier (a check)
 //   researcher   the routine tier, or the lowest (many pages)
@@ -1901,6 +1708,7 @@ export const enforcedOf = (role, model, effort, routing) => {
   const to = (t, why) => (t && t.model && t.effort ? { model: t.model, effort: t.effort, why } : null);
   if (role === 'implementer') {
     if (is(routing.specified) || (!!effort && is(routing.routine))) return null;
+    if (effort === 'xhigh' && !!routing.specified && routing.specified.model === m) return null;
     return to(routing.specified, 'the routing\'s model for a specified change');
   }
   const [a, b, hard] = {
@@ -1955,17 +1763,21 @@ async function recordAgent($, a, usage, ss = null) {
 }
 
 // ---- reports the module answers itself ----
-// /pacing-usage, /pacing-help, /pacing-guide, /pacing-doctor and
+// /pacing-status, /pacing-help, /pacing-guide, /pacing-doctor and
 // /pacing-saved run the same scripts the skill runs and show their output as
-// the command's own, as /pacing-status does: no model call. A command's
+// the command's own: no model call. A command's
 // text is drawn as markdown, so the usage report (bars and a table in
 // fixed-width columns), the self-check and the savings table go in a fenced
 // code block, as the skill shows them, and the help and the guide, markdown
 // themselves, as they are. Each is marked for the person alone
 // (isTextDisplayOnly): the session never reads it, so the guide's 30 000
-// characters cost nothing on later turns. None is `immediate`: a command
-// answered while a turn runs keeps its text in the requests, so these wait
-// for the turn to end.
+// characters cost nothing on later turns. None but /pacing-status is
+// `immediate`: a command answered while a turn runs keeps its text in the
+// requests, so these wait for the turn to end.
+// /pacing-status is the whole status line, what to do now, the context and,
+// under them, the usage report (0.9.81: /pacing-usage, its own command until
+// then, went into it). /pacing-usage stays as another name for it, shown the
+// same and left out of the typeahead and /help (command.describe).
 async function scriptOut($, script, args) {
   const r = await $.process.run(['node', $.plugin.root + '/skills/pacing/scripts/' + script, ...args], { timeoutMs: 20000 });
   return r.exitCode === 0 ? String(r.stdout || '').replace(/\r/g, '') : null;
@@ -1976,15 +1788,48 @@ export const measureWhy = out => { const m = /^measure: (.*)$/m.exec(String(out 
 // block, and under it what to do now where that is the point: over the
 // budget line or worse, or a model the session should leave. The module
 // shows this, and tells the user of a switch itself: the steps for a
-// session without the module are left out.
-export const usageText = out => {
+// session without the module are left out. `withNow` false: the bars and
+// the sheet alone (/pacing-status says what to do now above them).
+export const usageText = (out, withNow = true) => {
   const lines = String(out || '').replace(/\r/g, '').split('\n');
   const end = lines.findIndex(l => /^day \d+ of \d+/.test(l));
   const block = (end < 0 ? lines : lines.slice(0, end)).join('\n').trim();
   const level = (lines.find(l => /^(Weekly|All models) used /.test(l)) || '').split(' -> ')[1] || '';
   const now = (lines.find(l => l.startsWith('do: ')) || '').slice(4).replace(/ \(without the hooks module: [^)]*\)/g, '');
-  return '```\n' + block + '\n```' + (now && (/^(over|throttle|stop)/.test(level) || now.includes('a toast tells the user')) ? '\nNow: ' + now : '');
+  return '```\n' + block + '\n```' + (withNow && now && (/^(over|throttle|stop)/.test(level) || now.includes('a toast tells the user')) ? '\nNow: ' + now : '');
 };
+// What /pacing-status answers (and /pacing-usage, its other name): the
+// session's line in the long form with what to do now and the context
+// (`sr.status`, null before a reading; `sr.ctx`), then the report of
+// `budget.mjs last`, the bars and the tier sheet. Where the last reading is
+// too old to show, the module takes one itself first, if the app's usage
+// tool answers. With neither part it says why and where to measure.
+async function statusAnswer($, sr) {
+  const show = text => ({ text, isTextDisplayOnly: true });
+  // ages and run times as of now, by the engine's clock where it has one
+  let now;
+  try { now = await $.clock.now(); } catch { now = Date.now(); }
+  let out = null;
+  try {
+    out = await scriptOut($, 'budget.mjs', ['last']);
+    if (measureWhy(out) && !sr.rd.running) {
+      try {
+        if (await takeReading($, sr.rd, { at: now })) {
+          $.ui.status(sr.st.lineNow(now));
+          redraw($);
+          out = await scriptOut($, 'budget.mjs', ['last']);
+        }
+      } catch { /* the reason stands */ }
+    }
+  } catch { out = null; }
+  const why = measureWhy(out);
+  const line = sr.status(now);
+  const report = out !== null && !why ? usageText(out, !line || !line.includes('\nNow: ')) : null;
+  if (line) return show(line + sr.ctx(await breakdownNow($)) + (report ? '\n\n' + report : why ? '\n\nNo usage bars: ' + why + '. `/pacing usage now` takes a new reading.' : ''));
+  if (report) return show(report);
+  return show(why ? 'Pacing: no reading to show (' + why + '). `/pacing usage now` takes a new one.'
+    : 'Pacing: no automatic reading yet in this session. /pacing usage takes one now.');
+}
 
 // ---- an offer to switch the session's model or effort ----
 // The reading recommends what the session should run on. Where the session
@@ -1992,6 +1837,10 @@ export const usageText = out => {
 // Not now, by urgency:
 //   out     the per-model meter's model is out until the reset: warning colour
 //   held    that meter is over its line: warning colour
+//   room    the other way (0.9.81): that model, above the ladder, has room
+//           (the reading recommends it for the session: budget.mjs's
+//           premNext, 'free' room in its meter with the week ahead) and the
+//           session runs on another. A toast, once a day at most (roomDue).
 // Nothing else: a session on another model or effort than recommended gets
 // no row, since the plugin moves the work to subagents on the right models
 // by itself (the user's word: switch only sometimes, never less effort for
@@ -2030,9 +1879,9 @@ export const switchOffer = (j, curModel, curEffort, ctx = null) => {
     const cost = large ? costText(j, ctx * price / 1e6) : '';
     return { kind, from: curModel, model: t.model, label: t.label, effort: t.effort, urgent: kind === 'out' || kind === 'held', compactFirst: large,
       // said in a toast, not offered in a row (see below)
-      say: kind === 'out' || kind === 'held',
+      say: kind === 'out' || kind === 'held' || kind === 'room',
       text: text + (large ? ' A switch stores this session\'s ' + kTok(ctx) + ' tokens again' + (cost ? ' (about ' + cost + ' of the budget)' : '') + ': compact first.' : ''),
-      icon: kind === 'out' ? ICON.stop : kind === 'held' ? ICON.worse : ICON.switched, key: kind + ':' + t.model + ':' + t.effort };
+      icon: kind === 'out' ? ICON.stop : kind === 'held' ? ICON.worse : kind === 'room' ? ICON.room : ICON.switched, key: kind + ':' + t.model + ':' + t.effort };
   };
   // Another model is recommended in a toast, never offered as a press (the
   // user's word, 0.9.56). Live in the desktop app a press ran /model, which
@@ -2057,11 +1906,32 @@ export const switchOffer = (j, curModel, curEffort, ctx = null) => {
     const over = typeof j.all === 'number' && typeof j.line === 'number' ? Math.round(j.all - j.line) : null;
     return make('effort', rec, 'Switch to ' + rec.effort + ' effort: ' + (over !== null && over > 0 ? 'the week is ' + over + ' points over its budget line.' : 'the reading recommends it.'));
   }
+  // The model above the ladder has room and the session runs below it: a
+  // toast too, for the same reason a press is none (see above).
+  if (rec && !onPrem && j.premiumOff && sameModel(rec.model, prem) && !j.premiumOut && !j.premiumHeld)
+    return make('room', rec, name.split(' ')[0] + ' has room this week: a switch to ' + rec.label + ' ' + rec.effort + ' for this session uses it.');
   // Nothing else: the plugin changes models and effort by itself, through
   // the subagents it starts (the user's word: the user switches only
   // sometimes).
   return null;
 };
+// The room toast comes once a day for a session at most: the day it was
+// last said is kept under the session's id ('room:<id>'), so a reload does
+// not say it again, and in the copy's memory (`rm`) where there is no store.
+// (the day in UTC, "2026-12-09": the same for every session of the account)
+export const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
+async function roomDue($, rm, now) {
+  const day = dayOf(now);
+  if (rm.day === day) return false;
+  rm.day = day;
+  try {
+    const id = await $.session.id();
+    if (!id) return true;
+    if ((await $.store.get('room:' + id)) === day) return false;
+    await $.store.set('room:' + id, day);
+  } catch { /* no store or no id: this copy's own memory */ }
+  return true;
+}
 // After a press. `was`: the model before it; where the model changed, the
 // app's model menu may go on naming that one for a while, and the toast says
 // so. A read-back that disagrees right after the press is read again after
@@ -2207,14 +2077,13 @@ export const lineOf = (j, model, tokens, agentTokens, now, full = false, agents 
 // A manifest that does not read or names no version (half-written during a
 // sync) is no change, and is read again at the next look. A side session
 // nobody types in is left alone: it loads the new version at its next start.
-// `/pacing reload off`: no row, one toast per version with the same text.
+// Always the row (0.9.81): `/pacing reload off` gave one toast per version
+// in its place, and the setting (autoReload) is read no more.
 export const RELOAD_CHECK_EVERY = 5 * 60 * 1000;
 export const RELOAD_AFTER_TURN = 2 * 1000;
 // the version a manifest's text names, or null
 export const versionOf = text => { try { const v = JSON.parse(text).version; return typeof v === 'string' && v ? v : null; } catch { return null; } };
 export const reloadText = version => ICON.waiting + ' Pacing ' + version + ' is installed: type /reload-plugins to load it, or open a new session.';
-// whether the new-version row is on (config.json's autoReload; on unless false)
-async function reloadOn($) { return settingOn($, 'autoReload'); }
 // ---- the newest shared reading ----
 // Each session took its own readings and kept its own figure, so two
 // sessions side by side showed different budgets (live: 28.9M and 10.4M). A
@@ -2260,7 +2129,6 @@ async function takeShared($, sh) {
 }
 // the version plugin.json names now; null when unreadable
 async function versionOnDisk($) { try { return versionOf(await $.fs.read($.plugin.root + '/.claude-plugin/plugin.json')); } catch { return null; } }
-function say($, text) { try { $.ui.toast(text, { timeoutMs: TOAST_LONG }); } catch { /* an engine without toasts */ } }
 // Reloaded in one session, the row stayed in the others (the user's word:
 // it leaves the message open there). /reload-plugins loads the new version
 // in the session it is typed in alone, and a reload tells a module nothing
@@ -2282,7 +2150,7 @@ async function noteLoaded($, version) {
   } catch { /* the row stays in the others, as before */ }
 }
 // The store's keys under a session's id (the version it loaded as, the model
-// and effort last set, its running agents, its background tasks): nothing deleted them, so the
+// and effort last set, its running agents, its background tasks, the day of its room toast): nothing deleted them, so the
 // store gained one or more per session for good. An ending session's go
 // (session.end). Those left by sessions before that, once a day at a load:
 // a `version:` key naming another version than this copy's is a session
@@ -2290,7 +2158,7 @@ async function noteLoaded($, version) {
 // sessions keep their row for that one time).
 export const PRUNED = 'prunedAt';
 export const PRUNE_EVERY = 24 * 3600000;
-const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:'];
+const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:'];
 async function dropKeys($, id) {
   if (!id) return;
   for (const k of SESSION_KEYS) { try { await $.store.delete(k + id); } catch { /* no store */ } }
@@ -2327,8 +2195,6 @@ async function look($, rl) {
     rl.acted = disk;
     // reloaded in another session already: no row here
     if (await reloadedElsewhere($, disk)) return;
-    // off: one toast for this version, no row
-    if (!(await reloadOn($))) { say($, reloadText(disk)); return; }
     // the row for this version, unless Not now was pressed for it
     if (rl.dismissed.has(disk)) return;
     rl.row = disk;
@@ -2463,7 +2329,7 @@ export const viewDeniedText = why => {
 // press goes straight to the pane (a module variable: a reload tries again).
 let viewNone = false;
 // the agent in the transcript pane: its id, words, rows, how it stands
-const av = { id: null, title: '', rows: [], deny: null, info: null, timer: null };
+const av = { id: null, title: '', rows: [], deny: null, info: null, timer: null, slot: null };
 async function readAgent($) {
   const id = av.id;
   if (!id) return;
@@ -2492,7 +2358,7 @@ async function openAgent($, id, words) {
     try { const r = await $.ui.view({ agentId: id }); if (r && r.deny) why = r.deny; else return; } catch (err) { why = (err && err.message) || ''; }
     if (/switches views|no main view|draws none/i.test(String(why || ''))) viewNone = true;
   }
-  if (av.id !== id) { av.id = id; av.rows = []; av.deny = null; av.info = null; av.title = typeof words === 'string' ? words : ''; }
+  if (av.id !== id) { av.id = id; av.rows = []; av.deny = null; av.info = null; av.slot = null; av.title = typeof words === 'string' ? words : ''; }
   let r;
   try { r = await $.ui.open({ id: AGENT_PANE_ID, title: AGENT_PANE_TITLE }); } catch (err) { r = { isPlaced: false, reason: (err && err.message) || '' }; }
   if (!r || !r.isPlaced) { try { $.ui.toast(viewDeniedText(r && r.reason)); } catch { /* no toast */ } return; }
@@ -2693,12 +2559,11 @@ export const register = on => {
   const marked = text => (text && readingsFail(rd.health) ? staleLine(text, st.max) : text);
   // the reading at load on its way (the pane says so)
   let loading = false;
-  // for the warning after a pause: when the main thread's last turn ended (a
-  // subagent's turn keeps only its own cache warm), the session's size at the
-  // last measure, and the pause already warned of
+  // for the row at a pause: when the main thread's last turn ended (a
+  // subagent's turn keeps only its own cache warm), and the session's size
+  // at the last measure
   let lastTurnAt = null;
   let contextTokens = null;
-  let warnedFor = null;
   // the request for a full reading: which figure it was made for, and when
   let askedFor = null;
   let askedAt = 0;
@@ -2728,9 +2593,8 @@ export const register = on => {
   // a /clear or a resume gave the process a new session id: what is kept in
   // the store under the id is written again at the next prompt
   let rekey = false;
-  // the pause's timers, and the pause (its last turn's end) a drawn now row spoke for
+  // the pause's timers
   let timers = [];
-  let nowFor = null;
   const clearTimers = () => { for (const t of timers) { try { t.cancel(); } catch { /* gone */ } } timers = []; };
   // the last breakdown of the context (see "what fills the session's context")
   let ctxNow = null;
@@ -2759,14 +2623,16 @@ export const register = on => {
   // store, and the slow timer that draws their times again
   const tasks = new Map();
   const tk = { tasks, timer: null, kept: { prefix: 'tasks:', busy: null, due: false, list: () => [...tasks.values()] } };
-  // the switch the band offers now, and every suggestion offered already
+  // the switch the band offers now, and every suggestion offered already;
+  // the day the room toast was last said (roomDue)
   let sw = null;
   const switchSeen = new Set();
+  const rm = { day: null };
   // the session's own subagents and side sessions now running, by id; the
   // effort each Agent call asked for, by its tool call. `st` holds what the
   // refresh (top-level tick) reads and writes: the timer, when the agents were
   // last settled and the side sessions polled, how long side sessions are
-  // watched for after one was started or messaged, the last progress toast.
+  // watched for after one was started or messaged.
   const agents = new Map();
   const efforts = new Map();
   // the effort each agent runs at, by its id: a kept agent's later tasks come
@@ -2777,9 +2643,11 @@ export const register = on => {
   // description. `to` names the agent by its id or by the name its Agent
   // call gave (names: by id and by name, the id); a recipient the module does not
   // know is left alone. nextTask: the summary by id, until the resumed run's
-  // spawn takes it.
+  // spawn takes it. nextBrief: that message's text likewise, the brief of the
+  // task it is on now (the row's hover card).
   const names = new Map();
   const nextTask = new Map();
+  const nextBrief = new Map();
   // a role whose next task goes to a fresh agent: the line for the session,
   // by role, until the next prompt carries it
   const fresh = new Map();
@@ -2788,6 +2656,10 @@ export const register = on => {
   // TASK_DONE_FOR with how it ended and the first lines of the report
   // ({ a, endedAt, state, out }); the module's memory alone
   const finished = new Map();
+  // the lowest slot no agent still shown has: not a running one, not one in
+  // its minute after it ended
+  const slotNow = now => freeSlot([...[...agents.values()].map(a => a.slot),
+    ...[...finished.values()].filter(f => now - f.endedAt < TASK_DONE_FOR).map(f => f.a.slot)]);
   // the status line as it stands, with the agents when any run
   const lineNow = now => {
     const list = runningAgents();
@@ -2795,14 +2667,14 @@ export const register = on => {
     return list.length ? agentPart(list, now, st.max) : undefined;
   };
   // (kept, stepMoved: the write of the agents to the store, see keepAgents)
-  const st = { agents, todoOpen: new Set(), timer: null, settledAt: 0, polledAt: 0, watchUntil: 0, progressAt: 0, host: null, children: 0, quiet: false, watchSince: 0, max: LINE_MAX, surfaces: null,
+  const st = { agents, todoOpen: new Set(), timer: null, settledAt: 0, polledAt: 0, watchUntil: 0, host: null, children: 0, quiet: false, watchSince: 0, max: LINE_MAX, surfaces: null,
     kept: { prefix: 'agents:', busy: null, due: false, list: () => keptAgents(st) }, stepMoved: false,
-    list: runningAgents, lineNow, reading: () => reading };
+    list: runningAgents, lineNow, reading: () => reading, slot: slotNow };
   const stopTick = () => stopTickOf(st);
 
   // the new-version row (see "a new version"): what the looks read and
-  // write. The version this copy was loaded as, the version last offered
-  // (row or toast), the timers, the version the row offers (null: none),
+  // write. The version this copy was loaded as, the version last offered,
+  // the timers, the version the row offers (null: none),
   // the versions Not now dismissed and whether a person has typed in this
   // session.
   const rl = { loaded: null, acted: null, looking: false, timer: null, afterTurn: null, row: null, dismissed: new Set(),
@@ -2814,8 +2686,9 @@ export const register = on => {
   // the call ends with no spawn.
   // A role agent's call from the main thread is held to the routing first
   // (see "the routing held for role agents"): rewritten where it asks
-  // another model or effort, with a toast, and a hidden line for the session
-  // after the call's result.
+  // another model or effort, with a hidden line for the session after the
+  // call's result, and a toast while pacing's pane is not in view (0.9.81,
+  // as the agents' other toasts: `/pacing notify off` quiets it).
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
     const key = 'call:' + (e.tool_use_id || '');
     let moved = null;
@@ -2833,7 +2706,7 @@ export const register = on => {
             // the toast only where the call's own choice changes: another model, or an
             // effort it named; an effort it left out, filled in, is the session's line only
             const ran = shortModel(asked.model) || (AGENT_MODEL[role] === 'inherit' ? shortModel(routing.session.model) : AGENT_MODEL[role]);
-            if (ran !== x.model || (asked.effort && asked.effort !== x.effort)) $.ui.toast(enforcedToast(role, x, asked, routing));
+            if ((ran !== x.model || (asked.effort && asked.effort !== x.effort)) && (await noticesOn($)) && !(await paneShown($, st))) $.ui.toast(enforcedToast(role, x, asked, routing));
           }
         }
       }
@@ -2842,9 +2715,8 @@ export const register = on => {
       if (e.effort && e.tool_use_id) efforts.set(e.tool_use_id, e.effort);
       if (!e.agentId && e.tool_use_id) {
         const now = await $.clock.now();
-        if (!agents.size) st.progressAt = now;
-        agents.set(key, { id: key, provisional: true, type: e.subagent_type || 'general-purpose', description: e.description,
-          model: e.model, effort: e.effort, background: !!e.run_in_background, startedAt: now, runs: [], step: null });
+        agents.set(key, { id: key, provisional: true, type: e.subagent_type || 'general-purpose', description: e.description, brief: briefOf(e.prompt) || undefined,
+          model: e.model, effort: e.effort, background: !!e.run_in_background, startedAt: now, runs: [], step: null, slot: slotNow(now) });
         startTick($, st);
         $.ui.status(lineNow(now));
         redraw($);
@@ -2878,32 +2750,11 @@ export const register = on => {
       }
     } catch { /* no step known */ }
     if (e.agentId) {
-      // a subagent's call: a file it changed or a run's outcome is a line
-      // of its output box (meaningOf); other calls are not shown, but one
-      // that runs long says what it does (doingOf), drawn at DOING_AFTER
-      let doing = null;
+      // a subagent's call: its task list (todoOf), and its parts from it
+      // where it said none
+      const r = await next(e);
       try {
         const a = agents.get(e.agentId);
-        doing = a ? doingOf(e, await $.clock.now()) : null;
-        if (doing) {
-          a.doing = doing;
-          $.clock.after(DOING_AFTER, () => { if (a.doing === doing) redraw($); });
-        }
-      } catch { /* not shown */ }
-      let r;
-      try { r = await next(e); } finally {
-        try {
-          const a = agents.get(e.agentId);
-          if (a && doing && a.doing === doing) {
-            a.doing = null;
-            if ((await $.clock.now()) - doing.at >= DOING_AFTER) redraw($);
-          }
-        } catch { /* the next draw */ }
-      }
-      try {
-        const a = agents.get(e.agentId);
-        if (a && meaningOf(a, e, r)) { a.outAt = await $.clock.now(); redraw($); }
-        // its task list (todoOf), and its parts from it where it said none
         const todo = a ? todoOf(a.todo, e, r) : null;
         if (todo) {
           a.todo = todo;
@@ -2921,8 +2772,9 @@ export const register = on => {
         const to = String(e.to || ''), id = agents.has(to) ? to : names.get(to);
         if (id) {
           nextTask.set(id, e.summary.trim());
+          nextBrief.set(id, briefOf(e.message));
           const a = agents.get(id);
-          if (a) { a.description = e.summary.trim(); keepAgents($, st); redraw($); }
+          if (a) { a.description = e.summary.trim(); a.brief = briefOf(e.message) || undefined; keepAgents($, st); redraw($); }
         }
       } catch { /* the first task's words stay */ }
     }
@@ -2959,13 +2811,20 @@ export const register = on => {
         // the provisional entry of its Agent call, if any: the time it was first shown
         const early = agents.get('call:' + (e.tool_use_id || ''));
         if (early) agents.delete(early.id);
-        const a = { id: r.agentId, type, description: nextTask.get(r.agentId) || e.description, model: r.model || e.model || e.parentModel,
+        const a = { id: r.agentId, type, description: nextTask.get(r.agentId) || e.description,
+          // (a kept agent's next task: the message that sent it, else what this run was given)
+          brief: (nextBrief.has(r.agentId) ? nextBrief.get(r.agentId) : briefOf(e.prompt) || (early && early.brief)) || undefined, model: r.model || e.model || e.parentModel,
           effort: efforts.get(e.tool_use_id) || keptEffort.get(r.agentId), background: !!e.background || !!e.workflow, startedAt: early ? early.startedAt : now, runs: [], step: null };
+        // its colour and robot: those of its row so far (its done row, where it
+        // is given its next task; the row of its Agent call), else the next free
+        const was = finished.get(r.agentId);
+        a.slot = was && typeof was.a.slot === 'number' ? was.a.slot : early && typeof early.slot === 'number' ? early.slot : slotNow(now);
         // a workflow script's agent: its run goes on after the main turn (the
         // Workflow call answers at once), and no list names it (settleAgents)
         if (e.workflow) a.workflow = true;
         efforts.delete(e.tool_use_id);
         nextTask.delete(r.agentId);
+        nextBrief.delete(r.agentId);
         names.set(r.agentId, r.agentId);
         if (e.name) names.set(e.name, r.agentId);
         if (a.effort) keptEffort.set(a.id, a.effort);
@@ -2979,7 +2838,6 @@ export const register = on => {
         }
         // a fresh agent of a role is what a waiting line about one asked for
         if (!e.resume && roleFor(type)) fresh.delete(roleFor(type));
-        if (!agents.size) st.progressAt = now;
         // at work again: its earlier run's done row goes (two rows of one id
         // were two Buttons with one key)
         finished.delete(a.id);
@@ -3005,14 +2863,13 @@ export const register = on => {
   const switchAnswered = () => { sw = null; };
   const offerAnswered = (shown, timersToo) => { if (timersToo) clearTimers(); offer = null; offered[shown.level] = shown.tokens; };
   const reloadPutOff = version => { rl.dismissed.add(version); rl.row = null; };
-  // A now row drawn: the notice after this pause need not say it again, and
-  // the pause counts as told at this size (pauseDue). Noted as it is drawn,
-  // not as the timer raises it: a row raised is not a row shown (an engine
-  // without the band, a survey over it, a subagent's transcript in view, an
-  // urgent switch in its place), nothing but its drawing tells the module
-  // which, and a row never shown leaves the notice to say it at the next
-  // prompt. It sets the same three values at every draw of the same row.
-  const nowDrawn = shown => { nowFor = shown.pause; offered.now = shown.tokens; offered.nowPause = shown.pause; };
+  // A now row drawn: the pause counts as told at this size (pauseDue).
+  // Noted as it is drawn, not as the timer raises it: a row raised is not a
+  // row shown (an engine without the band, a survey over it, a subagent's
+  // transcript in view, an urgent switch in its place), and nothing but its
+  // drawing tells the module which. It sets the same two values at every
+  // draw of the same row.
+  const nowDrawn = shown => { offered.now = shown.tokens; offered.nowPause = shown.pause; };
 
   // the band above the prompt: the suggest, urge and now offers, and under
   // them a row for background agents still at work. Hidden while a turn
@@ -3133,7 +2990,7 @@ export const register = on => {
   on('session.end', async ($, e, next) => {
     try {
       if (e.reason === 'clear' || e.reason === 'resume') {
-        lastTurnAt = null; contextTokens = null; warnedFor = null; nowFor = null; askedFor = null; askedAt = 0;
+        lastTurnAt = null; contextTokens = null; askedFor = null; askedAt = 0;
         forget();
         clearTimers();
         sw = null;
@@ -3200,13 +3057,14 @@ export const register = on => {
     if (tk.timer) { try { tk.timer.cancel(); } catch { /* gone */ } tk.timer = null; }
     st.surfaces = null;
     try {
-      await $.command.register({ name: 'pacing-status', description: 'Pacing: the whole status line, and what to do now.', immediate: true });
+      await $.command.register({ name: 'pacing-status', description: 'Pacing: the whole status line, what to do now and the usage bars.', immediate: true });
     } catch { /* an engine without commands: the line alone */ }
     // the reports the module answers itself (see "reports the module answers
     // itself"), each by itself, so one the engine refuses does not take the
     // others with it
     for (const c of [
-      { name: 'pacing-usage', description: 'Pacing: the usage bars and what each tier takes now.' },
+      // (another name for /pacing-status, left out of the typeahead: command.describe)
+      { name: 'pacing-usage', description: 'Pacing: the same as /pacing-status.' },
       { name: 'pacing-help', description: 'Pacing: the short help.' },
       { name: 'pacing-guide', description: 'Pacing: the whole guide.' },
       { name: 'pacing-doctor', description: 'Pacing: is it working here, and what to do if not.' },
@@ -3281,7 +3139,6 @@ export const register = on => {
       if (!n) return;
       const now = await $.clock.now();
       for (const a of agents.values()) if (a.effort) keptEffort.set(a.id, a.effort);
-      st.progressAt = now;
       startTick($, st);
       $.ui.status(lineNow(now));
       redraw($);
@@ -3316,18 +3173,13 @@ export const register = on => {
     } catch { /* an engine without timers: its own readings alone */ }
     return result;
   });
-  on('command.run', { command: 'pacing-status' }, async ($) => {
-    if (!reading) return { text: 'Pacing: no automatic reading yet in this session. /pacing usage takes one now.', isTextDisplayOnly: true };
-    // ages and run times as of now, by the engine's clock where it has one
-    let now;
-    try { now = await $.clock.now(); } catch { now = Date.now(); }
-    const text = lineOf(liveLeft(reading, spend.total - liveFrom), sessionModel, tokens, agentTokens, now, true, runningAgents());
-    return { text: 'Pacing: ' + text + (reading.do ? '\nNow: ' + reading.do : '')
-      + ctxText(await breakdownNow($)), isTextDisplayOnly: true };
-  });
-  // The report of `budget.mjs last`: the bars and the tier sheet. Where the
-  // last reading is too old to show, the module takes one itself first, if
-  // the app's usage tool answers; else it says why and where to measure.
+  // (see statusAnswer; /pacing-usage is its other name, unlisted)
+  const sr = { rd, st, ctx: ctxText,
+    status: now => (reading ? 'Pacing: ' + lineOf(liveLeft(reading, spend.total - liveFrom), sessionModel, tokens, agentTokens, now, true, runningAgents())
+      + (reading.do ? '\nNow: ' + reading.do : '') : null) };
+  on('command.run', { command: 'pacing-status' }, async ($) => statusAnswer($, sr));
+  on('command.run', { command: 'pacing-usage' }, async ($) => statusAnswer($, sr));
+  on('command.describe', { command: 'pacing-usage' }, async ($, e, next) => next({ ...e, isHidden: true }));
   // the pane: what /pacing-status says, a row each, then the context
   // (`session`: the session's model and effort, for the agents' model tags)
   const paneNow = (now, autoCompact = null, session = null, showModels = false) => {
@@ -3345,11 +3197,11 @@ export const register = on => {
         words: (a.kind === 'session' ? 'side session ' : '') + detail(a, now, { task: TASK_MAX, step: 1 })
           + (a.kind === 'session' && a.description ? ', ' + a.description : ''),
         prog: progFigure(a, now), time: dur(now - a.startedAt),
-        model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), out: boxOf(a, now), outAt: a.outAt || 0 })),
+        model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), full: fullOf(a), slot: a.slot })),
       // the runs that ended in the last TASK_DONE_FOR, after them
       ...[...finished.entries()].filter(([, f]) => now - f.endedAt < TASK_DONE_FOR).map(([id, f]) => ({ id, done: true,
         text: finishedText(f.a, f.state, f.endedAt - f.a.startedAt),
-        model: f.a.model || null, effort: f.a.effort || null, on: runOn(f.a), bar: null, out: f.out, outAt: f.endedAt }))],
+        model: f.a.model || null, effort: f.a.effort || null, on: runOn(f.a), bar: null, full: fullOf(f.a, true), slot: f.a.slot }))],
       bd: ctxNow, now, busy: rd.running || loading, failing: readingsFail(rd.health),
       tasks: taskRows(tasks.values(), now), tokens: contextTokens, compacting: pr.compacting || compactingNow, autoCompact, session,
       // each running agent's own task list, in the Background tasks frame;
@@ -3392,7 +3244,10 @@ export const register = on => {
     if (e.plugin && e.plugin !== 'pacing') return next(e);
     let now = Date.now();
     try { now = await $.clock.now(); } catch { /* the system's clock */ }
-    return agentTranscriptView($.ui.resolve(e), { title: av.title || 'Agent', status: av.id ? agentStatusText(av.info, modelLabel) : '', rows: av.rows, deny: av.deny }, { surface: e.surface, now });
+    // in its agent's colour: the slot of its row, kept after the row is gone
+    const row = av.id ? agents.get(av.id) || (finished.get(av.id) || {}).a : null;
+    if (row && typeof row.slot === 'number') av.slot = row.slot;
+    return agentTranscriptView($.ui.resolve(e), { title: av.title || 'Agent', status: av.id ? agentStatusText(av.info, modelLabel) : '', rows: av.rows, deny: av.deny, slot: av.slot }, { surface: e.surface, now });
   });
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e, next) => {
     if (e.plugin && e.plugin !== 'pacing') return next(e);
@@ -3439,26 +3294,6 @@ export const register = on => {
       onAutoCompact: v => autoCompactPress($, ac, v),
       // an agent's task list in Background tasks: a press folds or opens it
       onTodo: id => { if (st.todoOpen.has(id)) st.todoOpen.delete(id); else st.todoOpen.add(id); redraw($); } });
-  });
-  on('command.run', { command: 'pacing-usage' }, async ($) => {
-    const show = text => ({ text, isTextDisplayOnly: true });
-    try {
-      let out = await scriptOut($, 'budget.mjs', ['last']);
-      if (measureWhy(out) && !rd.running) {
-        try {
-          let now;
-          try { now = await $.clock.now(); } catch { now = Date.now(); }
-          if (await takeReading($, rd, { at: now })) {
-            $.ui.status(lineNow(now));
-            redraw($);
-            out = await scriptOut($, 'budget.mjs', ['last']);
-          }
-        } catch { /* the reason stands */ }
-      }
-      if (out === null) return show('Pacing: the report could not be made. `/pacing usage` asks the session for it.');
-      const why = measureWhy(out);
-      return show(why ? 'Pacing: no reading to show (' + why + '). `/pacing usage now` takes a new one.' : usageText(out));
-    } catch { return show('Pacing: the report could not be made. `/pacing usage` asks the session for it.'); }
   });
   // the short help and the whole guide, as config.mjs prints them (markdown)
   on('command.run', { command: 'pacing-help' }, async ($) => {
@@ -3511,8 +3346,7 @@ export const register = on => {
       if (end && tasks.has(end.id)) endTask($, tk, end.id, end.state, await $.clock.now());
     } catch { /* the row stays as it is */ }
     try {
-      // only a prompt that starts a turn after a pause, typed by the user; a
-      // slash command (/compact, a handover) is the user acting on it already
+      // only a prompt that starts a turn, typed by the user
       const typed = !e.turnId && !e.isMeta && !e.command && !String(e.text || '').trimStart().startsWith('/')
         && !unattended(e.origin);
       // a person in front of the session: the offers are theirs to answer.
@@ -3537,16 +3371,6 @@ export const register = on => {
       // any prompt starts a turn: the pause is over, and a row it raised goes
       clearTimers();
       if (offer && (typed || offer.level === 'now')) { offer = null; redraw($); }
-      if (typed && lastTurnAt !== null && warnedFor !== lastTurnAt) {
-        const note = pauseNote(contextTokens, (await $.clock.now()) - lastTurnAt);
-        // the row before and after the lapse said it already: no second notice
-        // and a pause at a size already told is not told again (pauseDue)
-        if (note && nowFor !== lastTurnAt && pauseDue(contextTokens, lastTurnAt, offered)) {
-          offered.now = contextTokens; offered.nowPause = lastTurnAt;
-          $.ui.toast(note, { timeoutMs: TOAST_LONG });
-        }
-        if (note) warnedFor = lastTurnAt;
-      }
       // what the session is told beside this prompt, in blocks the user does
       // not see; the prompt's own text is never touched
       const notes = [];
@@ -3626,10 +3450,10 @@ export const register = on => {
         keepAgents($, st);
         const now = await $.clock.now();
         if (idleAt(st, now)) stopTick();
-        // its row stays its minute with how it ended and its report's first lines
+        // its row stays its minute with how it ended
         try {
           const state = e.isAborted ? 'stopped' : e.reason === 'error' || e.reason === 'refusal' ? 'failed' : 'done';
-          finished.set(e.agentId, { a, endedAt: now, state, out: finishedOut(a, state, e.answer) });
+          finished.set(e.agentId, { a, endedAt: now, state });
           // (the row of this run alone: resumed and ended again within the
           // minute, the earlier run's timer took the later run's row)
           $.clock.after(TASK_DONE_FOR, () => { const f = finished.get(e.agentId); if (f && f.endedAt === now) finished.delete(e.agentId); redraw($); });
@@ -3698,10 +3522,11 @@ export const register = on => {
         const o = (await switchOn($)) ? switchOffer(reading, model, here.effort || await effortNow($, ss), contextTokens) : null;
         if (!o || o.say || (sw && sw.key !== o.key)) { if (sw) { sw = null; redraw($); } }
         if (o && o.say) {
-          // once per suggestion, and no two advice toasts (this one or
-          // the level's) within MODEL_SAY_GAP
+          // once per suggestion (room in the per-model meter: once a day),
+          // and no two advice toasts (this one or the level's) within
+          // MODEL_SAY_GAP
           const t = lastTurnAt ?? Date.now();
-          if (!switchSeen.has(o.key) && t - rd.said.at >= MODEL_SAY_GAP) {
+          if (t - rd.said.at >= MODEL_SAY_GAP && (o.kind === 'room' ? await roomDue($, rm, t) : !switchSeen.has(o.key))) {
             switchSeen.add(o.key);
             rd.said.at = t;
             $.ui.toast(o.icon + ' ' + o.text, { timeoutMs: TOAST_LONG });
@@ -3753,7 +3578,7 @@ export const register = on => {
         if (typeof e.effort === 'string' && EFFORT_ORDER.includes(e.effort)) here.effort = e.effort;
       }
     } catch { /* not noted */ }
-    // (a subagent's step text is not shown: its box says main tasks alone)
+    // (a subagent's step text is not shown)
     return yield* next(e);
   });
 

@@ -188,6 +188,23 @@ describe('saved.mjs', () => {
       assert.equal(j.text, 'Delegation this week: 2 tasks, 2.6M tokens on agents; on Opus 5.5 they would have cost 6.9× as much, about 10 points of the weekly meter saved.');
     } finally { s.cleanup(); }
   });
+
+  test('a task recorded twice counts once: the copy by hand beside the hooks module\'s row is left out (0.9.81)', () => {
+    const s = sandbox();
+    try {
+      reading(s); rate(s); records(s, split);
+      const one = JSON.parse(saved(s, ['--session', 'opus', '--json']).out);
+      assert.equal(one.tasks, 2);
+      // the same two tasks again by hand, 20 s and 100 s after: the agent's id, no split
+      const copy = (i, ms) => ({ ...split[i], id: 'a' + i, t: new Date(Date.parse(split[i].t) + ms).toISOString(), resumed: true, spent: undefined });
+      records(s, [...split, copy(1, 20000), copy(2, 100000)]);
+      const two = JSON.parse(saved(s, ['--session', 'opus', '--json']).out);
+      assert.deepEqual([two.tasks, two.counted, two.tokens, two.text], [one.tasks, one.counted, one.tokens, one.text]);
+      // a record by hand an hour on is a task of its own
+      records(s, [...split, copy(1, 3600000)]);
+      assert.equal(JSON.parse(saved(s, ['--session', 'opus', '--json']).out).tasks, 3);
+    } finally { s.cleanup(); }
+  });
 });
 
 // what a script refuses is one line on standard output, exit code 1: the

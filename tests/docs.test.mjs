@@ -137,11 +137,34 @@ test('the route skill: who takes tier 1\'s work, when an agent is kept, where th
   assert.match(r, /then judgment work "by default", specified changes too while the week has room; a session on Fable sends it to a Fable subagent as well\)/);
   // the guide says the same
   const guide = fs.readFileSync(path.join(skillDir, 'GUIDE.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(guide, /A specified change of several files or more than a few minutes goes to an implementer subagent on tier 1 \(Opus 5\.5 high\) at every level below throttle/);
+  assert.match(guide, /A specified change of several files or more than a few minutes goes to an implementer subagent on tier 1 \(Opus 5\.5 high\) until the week is far over its budget line/);
   assert.match(guide, /the verifier and the researcher start fresh by default/);
   assert.match(guide, /Unfamiliar code asks more: that it reads on the lowest tier \(Sonnet 5\.5 medium\), and never above it\./);
-  assert.match(guide, /two where allowance would go unused at the reset, at most xhigh\./);
-  assert.match(guide, /\| ahead \| more than 5 points under the budget line \| tier 1 \| tier 1, an implementer subagent \| tier 2 \| tier 1 \|/);
+  // high by default, xhigh for a very hard task alone; routine work at high effort while the week has room (0.9.81)
+  assert.match(r, /More effort means high: xhigh only for a very hard task, never as the routine step up\./);
+  assert.match(guide, /otherwise the tier 1 model at high effort\. xhigh is for a very hard task only, never the routine step up\./);
+  assert.match(guide, /while the week's trend would leave 20 points or more unused at the reset, routine work runs at high effort on its own tier's model/);
+  assert.doesNotMatch(guide, /at most xhigh|one effort step higher|about four times/);
+  assert.match(guide, /A Fable implementer costs the week about 1\.8 times what an Opus 5\.5 high one does/);
+  assert.match(guide, /\| within budget \| at or under the budget line \| tier 1 \| tier 1, an implementer subagent \| tier 2 \| tier 1 \|/);
+});
+
+// One set of budget words, the pane's (0.9.81): the guide's tables, the
+// report's example and the scripts' own table say the level the same way.
+test('the level in the pane\'s words: within budget, close to budget, far over the budget line, the week is nearly used', async () => {
+  const { LEVEL_WORDS } = await import('../pacing/skills/pacing/scripts/line.mjs');
+  const said = [...new Set(Object.values(LEVEL_WORDS))];
+  assert.deepEqual(said, ['within budget', 'close to budget', 'far over the budget line', 'the week is nearly used']);
+  // the guide: each as a row of both tables, and no row by the older names
+  for (const w of said) assert.equal(guide.split('\n').filter(l => l.startsWith('| ' + w + ' | ')).length, 2, w);
+  assert.doesNotMatch(guide, /^\| (ahead|ahead, on pace|on pace|over|throttle|stop) \| /m);
+  assert.doesNotMatch(guide, /under budget|on budget, |far over budget/);
+  // the older names are said once, where the words are listed
+  assert.match(guide.replace(/\s+/g, ' '), /keep the older names: ahead and on pace \(within budget\), over, throttle, stop\./);
+  // SKILL.md: the report's line says it so
+  const example = skill.slice(skill.indexOf('## 2. Report')).split('```')[1];
+  assert.match(example, /^Weekly 44 % used, budget line 41 %: close to budget, 3 points over; work is routed as before\.$/m);
+  assert.match(skill.replace(/\s+/g, ' '), /the level in the pane's words \(ahead, on pace: within budget; over: close to budget; throttle: far over the budget line; stop: the week is nearly used\)/);
 });
 
 test('the route skill tells a plain run from a check, and batches small tasks', () => {

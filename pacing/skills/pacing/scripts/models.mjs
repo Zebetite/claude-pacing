@@ -56,7 +56,6 @@ export const defaults = () => ({
   compactAsk: true,
   agentNotices: true,
   switchAsk: true,
-  autoReload: true,
   enforceRouting: true,
   autoCompact: 750000,
   premium: 'fable',
@@ -98,7 +97,6 @@ export const checkConfig = raw => {
   drop('compactAsk', v => typeof v === 'boolean', 'the offers to compact are not on or off');
   drop('agentNotices', v => typeof v === 'boolean', 'the toasts about running subagents are not on or off');
   drop('switchAsk', v => typeof v === 'boolean', 'the offers to switch model or effort are not on or off');
-  drop('autoReload', v => typeof v === 'boolean', 'the reload at a new version is not on or off');
   drop('enforceRouting', v => typeof v === 'boolean', 'the routing held for role agents is not on or off');
   drop('paneModels', v => typeof v === 'boolean', "the pane's Models this session is not on or off");
   drop('autoCompact', v => v === 'auto' || v === 'off' || (Number.isInteger(v) && v >= AUTO_COMPACT_MIN && v <= AUTO_COMPACT_MAX), 'the auto-compact window is not a token count from 100k to 1M, auto or off');
@@ -110,5 +108,6 @@ export const checkConfig = raw => {
 // setting since removed, left in older files and ignored. A new setting goes
 // in SETTINGS; a removed one moves to RETIRED.
 export const SETTINGS = ['tiers', 'lastDayWeight', 'premium', 'fallback', 'reader', 'verifier', 'setNextModel', 'compactAsk',
-  'agentNotices', 'switchAsk', 'autoReload', 'enforceRouting', 'autoCompact', 'paneModels', 'installed', 'primary'];
-export const RETIRED = ['agentsPanel'];
+  'agentNotices', 'switchAsk', 'enforceRouting', 'autoCompact', 'paneModels', 'installed', 'primary'];
+// (autoReload, 0.9.81: the new-version notice is always the row above the prompt)
+export const RETIRED = ['agentsPanel', 'autoReload'];

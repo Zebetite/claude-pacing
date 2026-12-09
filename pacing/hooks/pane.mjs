@@ -13,7 +13,10 @@ export const LEVEL_COLORS = { ok: '#22d3ee', over: '#fbbf24', throttle: '#fb923c
 // the head-up display's own line colour: the frames, ticks and headings
 export const HUD = '#22b8d8';
 const LINE = HUD;
-export const PALETTE = ['#22d3ee', '#a78bfa', '#fbbf24', '#f472b6', '#34d399', '#60a5fa', '#94a3b8'];
+// The agents' colours (by slot) and the models' shares: cool ones only, none
+// a level's (0.9.81: the third was the amber of "over", the fourth a pink
+// near the red of "stop"; a teal and an indigo now).
+export const PALETTE = ['#22d3ee', '#a78bfa', '#0d9488', '#6366f1', '#34d399', '#60a5fa', '#94a3b8'];
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 // A level's colour run: a lit bar or dial passes through these from its
 // start to its end, so more of it lit shows more colours.
@@ -26,11 +29,18 @@ export const SWEEPS = {
 };
 // each section's own accent: its heading and its figures
 export const ACCENTS = { week: '#22d3ee', models: '#a78bfa', agents: '#f472b6', context: '#34d399', tasks: '#60a5fa' };
-// the fill of an agent's output box in Agents at work: darker than the section
+// the fill of a run of tool calls in an agent's transcript pane: darker than the section
 export const OUT_FILL = 'rgba(2,6,23,0.45)';
 // how strong an agent's own colour lies under its whole row while the
 // pointer is over it (a row a press opens): a little over the section's TINT
 export const AGENT_HOVER = 0.16;
+// an agent's hover card (its whole task): a fill nothing shows through, for
+// it lies over the rows above it, its edge in the agent's colour this strong,
+// and its own text colours, since the fill is dark whatever the theme
+export const CARD_FILL = '#0b1220';
+export const CARD_EDGE = 0.6;
+export const CARD_TEXT = '#e5e7eb';
+export const CARD_DIM = '#cbd5e1';
 const blend = (a, b, k) => {
   const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
   const c = s => Math.round(((x >> s) & 255) + (((y >> s) & 255) - ((x >> s) & 255)) * k);
@@ -699,9 +709,8 @@ export const DIAL_SIZE = 124;
 //   tasks [{ kind, what, state, time }]: the background tasks, the last
 //     section; state 'running', 'done', 'failed' or 'stopped'
 //   running items may also carry tag (the model, ↑ or ↓ against the
-//     session's), bar (stepBarOf: { done, total } or { frac }), out
-//     (its latest output, or a finished run's report, a few lines: drawn
-//     in a small dim box under the row) and done (a run that ended)
+//     session's), bar (stepBarOf: { done, total } or { frac }) and done (a
+//     run that ended)
 //   empty (text, when there is no reading)
 // `o`: surface, placement, onRefresh, onAgent(id), onCompact, onAutoCompact(v), onTodo(id), dial (a key of
 // DIALS), now (ms: where the animations stand, see phased; absent in a still
@@ -881,19 +890,56 @@ export const paneView = (t, m, o = {}) => {
       const text = Text({ ...props, children: s });
       return pressed(x) ? Button({ key: 'pacing-agent-' + x.id + '-' + suffix, plain: true, label: s, onPress: () => o.onAgent(x.id, x.text), children: text }) : text;
     };
-    // under the words its model as a tag (↑ or ↓ against the session's),
-    // its step bar and its output box
-    sections.push(panel('agents', [head('Agents at work', ACCENTS.agents), ...m.running.map((x, i) => {
-      const c = PALETTE[i % PALETTE.length];
+    // An agent's whole task in a card while the pointer is over its row (the
+    // user's word, 0.9.81: "add hover tooltip to agents to see their full
+    // text of current task"): x.full, its description whole (bold), its
+    // brief's opening and the step under way. A desktop alone: a terminal
+    // has no pointer over a row.
+    // The card is drawn `display: 'none'` and the row and its card share a
+    // hover group (`scope`), so the pointer anywhere over the row reveals
+    // it. It is placed (`position: 'absolute'`: no row moves) and all the
+    // cards hang in one Box without height right under the heading, each
+    // from that Box's bottom upward (`bottom: 0`), the pane's width
+    // (`left` and `right` 0). So a card lies over the heading and the
+    // section above, never over an agent, whichever row it belongs to:
+    // - a placed Box is painted over what is drawn before it, and the types
+    //   promise no more: a card under its row would lie on the rows after it;
+    // - the pointer on a card counts as on its row, so a card over another
+    //   agent would keep that agent from the pointer and from a press;
+    // - a card under the last row is cut where the pane ends;
+    // - and a row's height is not known, to hang a card under it.
+    // A scope is one to 64 characters with no control character: the
+    // agent's id where that holds, else a hash of it; a row without an id
+    // (not yet spawned, a workflow's) by its place.
+    const scopeOf = (x, i) => {
+      const name = 'pacing-agent-' + (x.id ? String(x.id) : 'row-' + i);
+      return name.length <= 64 && !/[\u0000-\u001f\u007f]/.test(name) ? name : 'pacing-agent-' + hash(name);
+    };
+    const carded = x => !!(hasSvg && x && typeof x === 'object' && x.full && (x.full.task || x.full.brief));
+    // An agent's colour and robot: by its slot (x.slot, its own from its
+    // first row to its last, so no row changes colour as another ends: the
+    // user's word, 0.9.81), else by its place as before (a row without one).
+    const slotOf = (x, i) => (x && typeof x === 'object' && typeof x.slot === 'number' && x.slot >= 0 ? x.slot : i);
+    const colorOf = (x, i) => PALETTE[slotOf(x, i) % PALETTE.length];
+    const cards = m.running.map((x, i) => (!carded(x) ? null : Box({ position: 'absolute', display: 'none', bottom: 0, left: 0, right: 0, flexDirection: 'column', minWidth: 0, padding: 1,
+      borderStyle: 'round', borderColor: tint(colorOf(x, i), CARD_EDGE), backgroundColor: CARD_FILL, hover: { scope: scopeOf(x, i), display: 'flex' }, children: [
+        x.full.task ? Text({ weight: 'bold', color: CARD_TEXT, wrap: 'wrap', children: breakable(x.full.task) }) : null,
+        x.full.brief ? Text({ size: 'caption', color: CARD_DIM, wrap: 'wrap', children: breakable(x.full.brief) }) : null,
+        x.full.step ? Text({ size: 'caption', mono: true, color: colorOf(x, i), wrap: 'wrap', children: breakable('▸ ' + x.full.step) }) : null,
+      ].filter(Boolean) }))).filter(Boolean);
+    const agentsHead = head('Agents at work', ACCENTS.agents);
+    // under the words its step bar and its model as a tag (↑ or ↓ against
+    // the session's); no box of its output under them (0.9.81, the user's word)
+    sections.push(panel('agents', [cards.length ? col([agentsHead, Box({ position: 'relative', flexDirection: 'column', minWidth: 0, children: cards })], { minWidth: 0 }) : agentsHead, ...m.running.map((x, i) => {
+      const c = colorOf(x, i);
       const tag = x && typeof x === 'object' && x.tag ? x.tag : '';
       const steps = x && typeof x === 'object' && x.bar ? x.bar : null;
-      const out = x && typeof x === 'object' && Array.isArray(x.out) && x.out.length ? x.out : null;
       if (!hasSvg) {
         const said = tag ? { ...x, text: x.text + ' (' + tag + ')' } : x;
-        return steps || out ? col([words(said, '🤖 '), steps ? part(said, 'steps', { color: c, wrap: 'truncate-end' }, '   ' + stepsText(steps)) : null, ...(out || []).map((l, k) => part(said, 'out-' + k, { size: 'caption', dimColor: true, wrap: 'truncate-end' }, '   │ ' + l))], { minWidth: 0 }) : words(said, '🤖 ');
+        return steps ? col([words(said, '🤖 '), part(said, 'steps', { color: c, wrap: 'truncate-end' }, '   ' + stepsText(steps))], { minWidth: 0 }) : words(said, '🤖 ');
       }
       // the words, then the step bar right under them (the most visible
-      // part), then the model tag and the box.
+      // part), then the model tag.
       // The figures have places of their own (the user's word, 0.9.51): the
       // progress ("2/4", "~60%": x.prog) at the bar's right end, the time
       // run (x.time) at the right end of the tag's line, so neither moves
@@ -913,7 +959,7 @@ export const paneView = (t, m, o = {}) => {
       const stepsDrawn = steps ? t.Svg({ source: stepsSvg(steps, c), alt: stepsAlt }) : null;
       const tagged = tag ? part(at, 'tag', { size: 'caption', mono: true, color: c, wrap: 'truncate-end' }, tag) : null;
       const timed = [prog && !steps ? prog : '', time].filter(Boolean).join(' · ');
-      return row([t.Svg({ source: moving(robotSvg(c, i)), alt: 'An agent at work', width: 36, height: 36 }), Box({ flexDirection: 'column', flexShrink: 1, flexGrow: 1, minWidth: 0, justifyContent: 'center', children: [
+      return row([t.Svg({ source: moving(robotSvg(c, slotOf(x, i))), alt: 'An agent at work', width: 36, height: 36 }), Box({ flexDirection: 'column', flexShrink: 1, flexGrow: 1, minWidth: 0, justifyContent: 'center', children: [
         words(at, ''),
         steps && prog ? row([Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [stepsDrawn] }), fixed(figure(prog))], { alignItems: 'center', columnGap: 1, minWidth: 0 }) : stepsDrawn,
         // (a figure without a bar, an estimate the run has passed, goes
@@ -922,10 +968,9 @@ export const paneView = (t, m, o = {}) => {
           tagged ? Box({ flexDirection: 'column', flexShrink: 1, minWidth: 0, children: [tagged] }) : null,
           fixed(part(at, 'time', { size: 'caption', mono: true, tabular: true, dimColor: true }, timed)),
         ], { justifyContent: tagged ? 'space-between' : 'flex-end', columnGap: 1, minWidth: 0 }) : tagged,
-        // its latest output, or its report's first lines once done: a small
-        // dim box, each line cut at the pane's width
-        out ? Box({ flexDirection: 'column', minWidth: 0, overflow: 'hidden', paddingX: 1, borderStyle: 'round', borderColor: tint(c, 0.35), backgroundColor: OUT_FILL, children: out.map((l, k) => part(at, 'out-' + k, { size: 'caption', mono: true, dimColor: true, wrap: 'truncate-end' }, l)) }) : null,
-      ].filter(Boolean) })], { columnGap: 1, alignItems: 'center', minWidth: 0, ...(pressed(x) ? { key: 'pacing-agent-box-' + x.id, hover: { backgroundColor: tint(c, AGENT_HOVER) } } : {}) });
+      ].filter(Boolean) })], { columnGap: 1, alignItems: 'center', minWidth: 0, ...(pressed(x) ? { key: 'pacing-agent-box-' + x.id } : {}),
+        // (the row lights where a press opens it; with a card, as one group with it)
+        ...(pressed(x) || carded(x) ? { hover: { ...(carded(x) ? { scope: scopeOf(x, i) } : {}), ...(pressed(x) ? { backgroundColor: tint(c, AGENT_HOVER) } : {}) } } : {}) });
     })], { rowGap: 1, minWidth: 0 }));
   }
 
@@ -984,7 +1029,8 @@ export const paneView = (t, m, o = {}) => {
 export const agentTranscriptView = (t, v, o = {}) => {
   const { Box, Text } = t;
   const hasSvg = o.surface !== 'terminal' && typeof t.Svg === 'function';
-  const c = (v && v.color) || ACCENTS.agents;
+  // (its agent's own colour, by its slot as its row in the pane has it)
+  const c = v && typeof v.slot === 'number' && v.slot >= 0 ? PALETTE[v.slot % PALETTE.length] : (v && v.color) || ACCENTS.agents;
   const col = (children, extra = {}) => Box({ flexDirection: 'column', ...extra, children: children.filter(Boolean) });
   const row = (children, extra = {}) => Box({ flexDirection: 'row', ...extra, children: children.filter(Boolean) });
   const head = (text, accent = HUD) => Text({ size: 'caption', mono: true, weight: 'semibold', color: accent, children: '▸ ' + text.toUpperCase() });

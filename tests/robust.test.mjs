@@ -43,7 +43,7 @@ describe('the start line with no model to recommend', () => {
   test('a state without the field names no model, and none is invented', withHome(s => {
     s.write('state.json', JSON.stringify({ t: new Date().toISOString(), all: 10, line: 20, level: 'ahead', reset: RESET }));
     const j = JSON.parse(s.hook().out);
-    assert.match(j.systemMessage, /level ahead\. This reading names no model: `\/pacing usage now` takes a new one\./);
+    assert.match(j.systemMessage, /within budget\. This reading names no model: `\/pacing usage now` takes a new one\./);
     assert.doesNotMatch(j.systemMessage, /unknown/);
   }));
   test('a state with no usable time or figures is no reading: nothing is said of it, only the delegation rules', withHome(s => {
@@ -159,10 +159,12 @@ describe('odd readings', () => {
 });
 
 describe('fewer calls, fewer lines', () => {
-  test('a first run is said by the report itself, once there are no settings', withHome(s => {
-    assert.match(dry(s, '--all', '10').out, /^first run: no settings yet, the defaults are used; run config\.mjs init once$/m);
+  test('a first run says nothing: the report is the same on the defaults as with the settings made (0.9.81)', withHome(s => {
+    const first = dry(s, '--all', '10').out;
+    assert.doesNotMatch(first, /first run|config\.mjs init/);
+    assert.equal(s.exists('config.json'), false);
     s.config(['init']);
-    assert.doesNotMatch(dry(s, '--all', '10').out, /^first run:/m);
+    assert.equal(dry(s, '--all', '10').out, first);
   }));
   test('--brief: the level, the routing in one line, what to do; a quarter of the full report', withFable(s => {
     s.config(['init']);
@@ -239,11 +241,14 @@ describe('fewer calls, fewer lines', () => {
     const read = (...p) => fs.readFileSync(path.join(plugin, 'skills', ...p), 'utf8');
     assert.match(read('pacing', 'SETUP.md'), /config\.mjs" apply set 1 opus xhigh \+ add haiku low \+ weight 2/);
     assert.match(read('pacing', 'SETUP.md'), /the tiers \(2 to 6\)/);
-    assert.match(read('pacing', 'SKILL.md'), /\*\*A `first run:` line\*\* in a script's output, and only then:/);
-    assert.match(read('pacing', 'SKILL.md'), /config\.mjs" init`, and pass on what it\s+prints as it stands/);
+    // nothing is set up by hand: no first-run rule, and setup gives no step for the model menu (0.9.81)
+    assert.doesNotMatch(read('pacing', 'SKILL.md'), /first run|config\.mjs" init/);
+    assert.match(read('pacing', 'SETUP.md'), /\*\*Keep the defaults\*\*, \*\*Change\s+the models\*\* or \*\*Change auto-compact\*\*/);
+    assert.doesNotMatch(read('pacing', 'SETUP.md'), /the model menu must|manual step/);
     assert.match(read('route', 'SKILL.md'), /budget\.mjs" last --brief`/);
-    // the hooks module records each finished agent; the session only where it does not run
-    assert.match(read('route', 'SKILL.md'), /Without the hooks module \(no\s+pacing status line\), record each finished task: `config\.mjs agent\s+<role> <agent id> <model> <effort> <tokens>`, beside the next tool call, never alone\./);
+    // the hooks module records each finished agent: the session never does (0.9.81)
+    assert.doesNotMatch(read('route', 'SKILL.md'), /config\.mjs agent\s+<role>|record each finished task/);
+    assert.match(read('route', 'SKILL.md'), /the plugin\s+records each finished task itself\./);
     assert.doesNotMatch(read('route', 'SKILL.md'), /\*\*Record each finished task\*\*/);
     // the module takes the readings: no unasked reading after a big task
     assert.doesNotMatch(read('pacing', 'SKILL.md'), /after (?:a|each) big task/);

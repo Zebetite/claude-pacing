@@ -8,7 +8,7 @@
 // saved.mjs take the rate from it, and the tests import it
 // (tests/line.test.mjs). One thing comes from outside all the same: the line
 // steps at local midnight, in the time zone the process runs in.
-import { MODELS, relabel, defaults, setting } from './models.mjs';
+import { MODELS, EFFORTS, relabel, defaults, setting } from './models.mjs';
 
 export const DAY = 24 * 60 * 60 * 1000;
 export const HOUR = 60 * 60 * 1000;
@@ -91,6 +91,12 @@ export const paced = delta => (delta > 5 ? 'throttle' : delta > 0 ? 'over' : del
 // the weekly meter's: at 95 % the week is nearly used, wherever the line is
 export const levelOf = (used, budget) => (used >= 95 ? 'stop' : paced(used - budget));
 export const below = (a, b) => LEVELS.includes(a) && LEVELS.indexOf(a) < LEVELS.indexOf(b);
+// The level as the user reads it, in the pane's words (readings.mjs
+// levelText), wherever a script shows it: the report, the week in sum, the
+// start line (0.9.81: one set of budget words). The level names above stay
+// in the config, the log and the lines the session routes by.
+export const LEVEL_WORDS = { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over the budget line', 'stop': 'the week is nearly used' };
+export const wordsOf = level => LEVEL_WORDS[level] || level;
 
 // ---- trend from the log: the oldest reading of this week within the last two
 //      days, at least 4 h old, gives the burn rate. The same week means a reset
@@ -122,6 +128,11 @@ export const floorOf = tr => (!tr || tr.short ? null : tr.projected > 115 ? 'thr
 // user; routine work goes to tier 2 from "ahead" on (0.9.77: an Opus 5.5
 // medium implementer averaged 100k tokens a run against 184k at high). A
 // change too small for a start stays in the session (the route skill's floor).
+// Effort follows the room (0.9.81): while the week's trend leaves ROUTINE_ROOM
+// points or more unused at the reset, routine work keeps its tier's model and
+// runs at high effort where the tier's own is lower (Opus 5.5 medium becomes
+// Opus 5.5 high on the default ladder; pace: routineTier). Never above high:
+// xhigh is for a very hard task alone (the user's word).
 // Trivial work stays in the session until throttle: a subagent costs tens of
 // thousands of tokens before it reads a file, so a grep delegated to a cheap
 // model costs more on the meter than the same grep done by the session.
@@ -136,6 +147,7 @@ export const ROUTES = {
   'stop': { judgment: 'L', medium: 'L', routine: 'L', trivial: 'L' },
 };
 export const CLASSES = ['judgment', 'medium', 'routine', 'trivial'];
+export const ROUTINE_ROOM = 20;
 // A hold stays. The per-model meter's level moves with its trend, which swings
 // from one reading to the next, and a session that has left the model lets the
 // trend fall again: the hold came and went within the hour and the session
@@ -186,9 +198,11 @@ export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level, was
 // Whether medium work (a specified change) goes to that model too at 'free'
 // room: only while the week itself has room, its trend leaving allowance
 // unused or its meter WEEK_FREE points under its line. A Fable implementer
-// averaged 366k tokens a run against 184k on Opus 5.5 high, at twice the
-// price: about four times the weekly meter for the same change (0.9.77).
-export const WEEK_FREE = 20;
+// costs the week about 1.8 times an Opus 5.5 high one for the same change:
+// $7.11 against $3.91 an implementer run in the logged runs (0.9.81). 0.9.77
+// took it for about four times (366k tokens a run against 184k, at twice the
+// price) and asked for 20 points; the user's word since: 10.
+export const WEEK_FREE = 10;
 export const premMediumOf = ({ premRoom, delta, unused }) => premRoom === 'free' && (unused !== null || delta <= -WEEK_FREE + 1e-9);
 
 // Whether new sessions start on the per-model meter's model, off the ladder
@@ -244,8 +258,9 @@ export const carriedPremium = (entries, premium, reset) => {
 // line, the session moves off the model; premKept: held by the rule above,
 // not by the level now; premHeldLine: the line of the day the hold began),
 // this week's readings (weekLog), and the routing: the ladder in force, the
-// reader's and the verifier's tiers, the route of each class, pick(route)
-// and the tier a session should run on.
+// reader's and the verifier's tiers, the route of each class, pick(route),
+// what routine work runs on (routineTier; routineUp: at high effort, above
+// its tier's own) and the tier a session should run on.
 export const pace = ({ settings, entries, used, prem, premAt, reset, now, five = null }) => {
   const { tiers, fallbackTier, readerCfg, verifierCfg, lastDayWeight, premium } = settings;
   const line = lineOf({ reset, now, lastDayWeight });
@@ -363,6 +378,11 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   // down). The routing of delegated work still goes by the level.
   const sessionTier = !ladder.length ? null : level === 'stop' || delta >= SESSION_DOWN - 1e-9 ? pick(2) : pick(1);
   const unused = trend && !trend.short && level === 'ahead' && 100 - trend.projected >= UNUSED_MIN ? Math.round(100 - trend.projected) : null;
+  // what routine work runs on: its tier, at high effort while the trend
+  // leaves ROUTINE_ROOM points or more unused (ROUTES, above)
+  const routineOn = ladder.length ? pick(route.routine) : null;
+  const routineUp = !!routineOn && ladder.indexOf(routineOn) > 0 && unused !== null && unused >= ROUTINE_ROOM && EFFORTS.indexOf(routineOn.effort) < EFFORTS.indexOf('high');
+  const routineTier = routineUp ? { ...routineOn, effort: 'high' } : routineOn;
   // New sessions on the per-model meter's model while its meter has room
   // (the user's word, 0.9.77: "plugin has rarely used any fable this week,
   // seems like a missed opportunity"; the week at 11 %, Fable's meter at 6 %,
@@ -374,7 +394,7 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,
     premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway, premOff, premUp, premRoom, premMedium,
-    ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier, premNext, premNextLine, nextTier };
+    ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, routineTier, routineUp, sessionTier, premNext, premNextLine, nextTier };
 };
 
 // ---- the 5-hour window's pace: the oldest reading of this window, at least
@@ -437,7 +457,10 @@ export const summarise = (w, until) => {
     time[e.level] = (time[e.level] || 0) + Math.max(0, end - Date.parse(e.t));
   });
   const total = Object.values(time).reduce((a, b) => a + b, 0);
-  const shares = SUM_LEVELS.filter(l => time[l] > 0).map(l => l + ' ' + Math.round(100 * time[l] / total) + ' %');
+  // in the words the user reads (LEVEL_WORDS): "ahead" and "on pace" are one share
+  const spans = new Map();
+  for (const l of SUM_LEVELS.filter(l => time[l] > 0)) spans.set(wordsOf(l), (spans.get(wordsOf(l)) || 0) + time[l]);
+  const shares = [...spans].map(([words, ms]) => words + ' ' + Math.round(100 * ms / total) + ' %');
   const gaps = es.filter(e => e.line != null).map(e => ({ e, d: e.all - e.line }));
   const over = gaps.filter(g => g.d > 0);
   const peak = gaps.reduce((m, g) => (!m || g.d > m.d ? g : m), null);
@@ -555,16 +578,17 @@ export const tierMaps = ({ ladder, tiers, fallbackTier, readerCfg, verifierCfg, 
 // routing lines print, as tiers. `specified`: a specified change, the
 // implementer's (the per-model meter's model above the ladder while the
 // upward line sends medium work there "by default": budget.mjs upMedium, else
-// the tier medium work routes to); `routine`: routine work's tier, the
+// the tier medium work routes to); `routine`: what routine work runs on
+// (pace: routineTier, its tier at high effort while the week has room), the
 // researcher's too; `lowest`: the lowest tier (unfamiliar code, checks to
 // judge, many pages); `reader`, `verifier`: their own lines, the lowest
 // tier where they follow the ladder. `labels`: each model's name as the
 // user reads it. null with no model left on the ladder.
-export const roleRouting = ({ ladder, route, pick, readerTier, verifierTier, premUp, upMedium }) => {
+export const roleRouting = ({ ladder, route, pick, readerTier, verifierTier, premUp, upMedium, routineTier = null }) => {
   if (!ladder.length) return null;
   const row = t => ({ model: t.model, label: MODELS[t.model] ? MODELS[t.model].label : t.label, effort: t.effort });
   const lowest = pick('L');
-  return { specified: row(upMedium && premUp ? premUp : pick(route.medium)), routine: row(pick(route.routine)), lowest: row(lowest),
+  return { specified: row(upMedium && premUp ? premUp : pick(route.medium)), routine: row(routineTier || pick(route.routine)), lowest: row(lowest),
     reader: row(readerTier || lowest), verifier: row(verifierTier || lowest),
     labels: Object.fromEntries(Object.keys(MODELS).map(m => [m, MODELS[m].label])) };
 };

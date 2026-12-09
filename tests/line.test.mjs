@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { sandbox, scripts, RESET, FABLE_TOP, levelOf as printedLevel, lineOf as printedLine } from './helpers.mjs';
 import { MODELS, modelOf, meterLabel, defaults, setting } from '../pacing/skills/pacing/scripts/models.mjs';
 import { DAY, HOUR, r1, inForce, lineOf, paced, levelOf, below, trendOf, floorOf, sameWeek, pace, carriedPremium, premiumSince, fiveTrendOf,
-  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, premNextOf, premMediumOf, PREM_FREE, PREM_FREE_KEEP, PREM_FREE_TREND, WEEK_FREE, UNUSED_MIN } from '../pacing/skills/pacing/scripts/line.mjs';
+  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, premNextOf, premMediumOf, roleRouting, wordsOf, LEVEL_WORDS, PREM_FREE, PREM_FREE_KEEP, PREM_FREE_TREND, WEEK_FREE, UNUSED_MIN, ROUTINE_ROOM } from '../pacing/skills/pacing/scripts/line.mjs';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, (what || '') + ' ' + a + ' is not ' + b);
 // a week's allowance is 7.5 units by default: six days at 1 and the last 24 h
@@ -32,7 +32,7 @@ describe('the settings in force', () => {
       assert.deepEqual([s.readerCfg, s.verifierCfg], [{ model: 'haiku', effort: 'medium' }, { model: 'haiku', effort: 'medium' }]);
       assert.deepEqual([s.lastDayWeight, s.setNextModel, s.premium, s.premLabel], [1.5, true, 'fable', 'Fable 5.2']);
     }
-    assert.deepEqual(Object.keys(defaults()), ['tiers', 'lastDayWeight', 'setNextModel', 'compactAsk', 'agentNotices', 'switchAsk', 'autoReload', 'enforceRouting', 'autoCompact', 'premium', 'fallback', 'reader', 'verifier']);
+    assert.deepEqual(Object.keys(defaults()), ['tiers', 'lastDayWeight', 'setNextModel', 'compactAsk', 'agentNotices', 'switchAsk', 'enforceRouting', 'autoCompact', 'premium', 'fallback', 'reader', 'verifier']);
     // a fresh object each time: a command changes the one it was handed
     defaults().tiers.push('x');
     assert.equal(defaults().tiers.length, 3);
@@ -260,6 +260,32 @@ describe('the routing', () => {
     const two = run(96, {}, { tiers: [{ model: 'opus', effort: 'high' }, { model: 'haiku', effort: 'low' }] });
     assert.equal(two.pick('L').model, 'haiku');
     assert.equal(two.pick(2).model, 'haiku');
+  });
+  test('effort follows the room: routine work at high effort on its tier\'s model while the trend leaves ROUTINE_ROOM points unused (0.9.81)', () => {
+    assert.equal(ROUTINE_ROOM, 20);
+    const on = p => p.routineTier.model + ' ' + p.routineTier.effort;
+    // a point a day for four more days: most of the week goes unused
+    const p = run(L - 20, { entries: [entry(-24, { all: L - 21 })] });
+    assert.ok(p.unused >= ROUTINE_ROOM, String(p.unused));
+    assert.deepEqual([p.routineUp, on(p)], [true, 'opus high']);
+    // the route stays tier 2, and the tier as configured: only what routine work runs on changes
+    assert.deepEqual([p.ladder.indexOf(p.pick(p.route.routine)), p.pick(p.route.routine).effort], [1, 'medium']);
+    assert.deepEqual(names(p.ladder), ['opus high', 'opus medium', 'sonnet medium']);
+    // the hooks module's rows carry it, the researcher's too; nothing else moves
+    const r = roleRouting({ ...p, upMedium: false });
+    assert.deepEqual([r.routine, r.specified, r.lowest].map(x => x.model + ' ' + x.effort), ['opus high', 'opus high', 'sonnet medium']);
+    // no trend: the tier's own effort
+    const q = run(L - 20);
+    assert.deepEqual([q.unused, q.routineUp, on(q)], [null, false, 'opus medium']);
+    // the trend leaves 20 points: high; 15: not yet (four days to the reset)
+    const leaving = n => { const rate = (100 - n - (L - 10)) / 4; return run(L - 10, { entries: [entry(-24, { all: L - 10 - rate })] }); };
+    assert.deepEqual([leaving(20).unused, leaving(20).routineUp, leaving(15).unused, leaving(15).routineUp], [20, true, 15, false]);
+    // another ladder: the tier's model stays, never tier 1's; a tier at high or above keeps its effort
+    const up = cfg => run(L - 20, { entries: [entry(-24, { all: L - 21 })] }, cfg);
+    assert.equal(on(up({ tiers: [{ model: 'opus', effort: 'xhigh' }, { model: 'sonnet', effort: 'low' }, { model: 'haiku', effort: 'low' }] })), 'sonnet high');
+    assert.equal(on(up(FABLE_TOP)), 'opus high');
+    const high = up({ tiers: [{ model: 'opus', effort: 'high' }, { model: 'sonnet', effort: 'xhigh' }] });
+    assert.deepEqual([high.routineUp, on(high)], [false, 'sonnet xhigh']);
   });
   test('the reader and the verifier: their own models, or the lowest tier', () => {
     const p = run(L);
@@ -526,12 +552,13 @@ describe('the per-model meter\'s model above the ladder (the default since 0.9.6
     assert.equal(run(L + 1, { prem: L - 30 }).premRoom, null);
   });
   test('medium work goes to it only while the week itself has room: unused allowance, or WEEK_FREE points under (0.9.77)', () => {
-    assert.equal(WEEK_FREE, 20);
+    // 10 since 0.9.81 (the user's word; 20 before, when a Fable implementer was taken to cost four times an Opus one, not 1.8)
+    assert.equal(WEEK_FREE, 10);
     const m = more => premMediumOf({ premRoom: 'free', delta: -9, unused: null, ...more });
-    assert.deepEqual([m({}), m({ unused: 12 }), m({ delta: -20 }), m({ delta: -19.9 }), m({ premRoom: 'judgment', delta: -40, unused: 30 }), m({ premRoom: null, delta: -40 })],
+    assert.deepEqual([m({}), m({ unused: 12 }), m({ delta: -10 }), m({ delta: -9.9 }), m({ premRoom: 'judgment', delta: -40, unused: 30 }), m({ premRoom: null, delta: -40 })],
       [false, true, true, false, false, false]);
-    // pace: the week 9 points under with no trend is not enough, 20 under is
-    assert.deepEqual([run(L - 9, { prem: L - 30 }).premMedium, run(L - 20, { prem: L - 30 }).premMedium, run(L - 25, { prem: L - 10 }).premMedium], [false, true, false]);
+    // pace: the week 9 points under with no trend is not enough, 10 under is
+    assert.deepEqual([run(L - 9, { prem: L - 30 }).premMedium, run(L - 10, { prem: L - 30 }).premMedium, run(L - 25, { prem: L - 10 }).premMedium], [false, true, false]);
   });
 });
 
@@ -564,11 +591,14 @@ describe('the week in sum', () => {
     assert.deepEqual(weeks.map(w => [new Date(w.reset).toISOString().slice(0, 10), w.entries.length]), [['2026-11-19', 3], ['2026-11-26', 1]]);
     assert.deepEqual(weeks[0].entries.map(e => e.all), [5, 30, 80]);
     const s = summarise(weeks[0], Date.parse(NEXT));
-    // a day on pace, five at throttle, the last one ahead
-    assert.deepEqual(s.shares, ['ahead 14 %', 'on pace 14 %', 'throttle 71 %']);
+    // a day on pace, five at throttle, the last one ahead: in the words the
+    // user reads, "ahead" and "on pace" one share (0.9.81)
+    assert.deepEqual(s.shares, ['within budget 29 %', 'far over the budget line 71 %']);
+    assert.deepEqual(LEVEL_WORDS, { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over the budget line', 'stop': 'the week is nearly used' });
+    assert.deepEqual([wordsOf('over'), wordsOf('held')], ['close to budget', 'held']);
     assert.deepEqual([s.readings, s.last.all, s.over.length, s.peak.d], [3, 80, 1, 10]);
     // the week still running counts to now, not to its reset
-    assert.deepEqual(summarise(weeks[1], Date.parse('2026-11-21T12:00:00.000Z')).shares, ['ahead 100 %']);
+    assert.deepEqual(summarise(weeks[1], Date.parse('2026-11-21T12:00:00.000Z')).shares, ['within budget 100 %']);
     assert.deepEqual(weeksOf([]), []);
   });
 });

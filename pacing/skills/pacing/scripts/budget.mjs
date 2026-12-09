@@ -42,14 +42,15 @@ import { dataDir, settingsFile, logFile, readLog, loadConfig, projectRoot, markS
 import { updateFile, updateJson } from './safe.mjs';
 import { weekSpend } from './estimate.mjs';
 import { DAY, HOUR, r1, inForce, pace, roleRouting, carriedPremium, premiumSince, fiveTrendOf, weeksOf, summarise, CLASSES, paced, HOLD_RELEASE, TREND_MIN_H,
-  RATE_V, rateNext, rateOf, estimateOk, paceOk, tierMaps, dateOf, badDateText, FIVE_HOLD } from './line.mjs';
+  RATE_V, rateNext, rateOf, estimateOk, paceOk, tierMaps, dateOf, badDateText, FIVE_HOLD, wordsOf } from './line.mjs';
 
 fs.mkdirSync(dataDir, { recursive: true });
 const stateFile = path.join(dataDir, 'state.json');
 const rateFile = path.join(dataDir, 'rate.json');
 
-// a missing file is a first run (the defaults); a damaged one or a value no
-// command writes gives a note in the report, never a crash
+// a missing file is a first run: the defaults, without a word (the start
+// hook creates the file at the next session start, hook.mjs); a damaged one
+// or a value no command writes gives a note in the report, never a crash
 const loaded = loadConfig(checkConfig);
 // the settings in force: the config's own, and the default for each it lacks
 // (line.mjs inForce, models.mjs defaults)
@@ -246,7 +247,7 @@ if (auto || opt.brief) console.log = (...a) => { said.push(a.join(' ')); };
 const P = pace({ settings, entries: readLog(), used, prem, premAt: premFrom ? Date.parse(premFrom.at) : now.getTime(), reset, now, five });
 const { left, elapsed, endOfToday, dayNo, dayCount, todayAllowance } = P.line;
 const { budget, delta, level, levelBefore, levelBy, trend, unused, weekLog, premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept,
-  premHeldLine, premAway, premOff, premUp, premRoom, premMedium, ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, sessionTier, premNext, premNextLine, nextTier } = P;
+  premHeldLine, premAway, premOff, premUp, premRoom, premMedium, ladder, readerTier, verifierTier, bulkyWhat, routeLevel, route, pick, routineTier, routineUp, sessionTier, premNext, premNextLine, nextTier } = P;
 // --session takes a short name (opus) or a full model id (claude-opus-5-5)
 const sessionModel = opt.session ? (modelOf(opt.session) || opt.session) : null;
 const session = sessionModel ? tiers.find(t => t.model === sessionModel) : null;
@@ -272,7 +273,7 @@ const upMedium = upJudgment && premMedium && !sessionOff;
 const handedOut = cls => sessionOff || cls === 'medium';
 // what each role agent runs on (line.mjs roleRouting): do: names it, and the
 // hooks module holds a role agent's Agent call to it
-const roles = roleRouting({ ladder, route, pick, readerTier, verifierTier, premUp, upMedium });
+const roles = roleRouting({ ladder, route, pick, readerTier, verifierTier, premUp, upMedium, routineTier });
 // Such a session once new sessions no longer start there: it belongs on the
 // ladder (out says so by itself, below; at "stop" the week is the news)
 const leaveWhy = !sessionOff || premNext || premOut || level === 'stop' ? null
@@ -359,10 +360,11 @@ const ROOM_TAKES = {
   hard: 'a subagent: the hardest contained task, one at a time',
 };
 // how far over a meter is, in words for that row
-const OVER_WORDS = { over: 'over its budget line', throttle: 'well over its budget line' };
+const OVER_WORDS = { over: 'over its budget line', throttle: 'far over its budget line' };
 // the sheet under the bars, as GUIDE.md's ladder table: each tier and the
 // work it takes right now, at this level
-const sheet =[['tier', 'model', 'takes now · level ' + level]];
+// (the level in the pane's words: line.mjs LEVEL_WORDS)
+const sheet =[['tier', 'model', 'takes now · ' + wordsOf(level)]];
 ladder.forEach((t, i) => {
   const work = CLASSES.filter(cls => pick(route[cls]) === t && !keptHere(cls));
   const bulky = ladder.length > 1 && i === ladder.length - 1
@@ -372,7 +374,7 @@ ladder.forEach((t, i) => {
   const mine = i === 0 && !sessionOff ? work.filter(cls => !handedOut(cls)) : work;
   const handed = work.filter(cls => !mine.includes(cls));
   const takes = level === 'stop' ? (i === 0 ? 'the session: wrap up, the week is nearly used' : 'nothing: wrap up')
-    : work.length ? [mine.length ? where + mine.join(', ') + ' work' : '', handed.length ? 'pacing:implementer: ' + handed.join(', ') + ' work' : '', bulky,
+    : work.length ? [mine.length ? where + mine.join(', ') + ' work' + (!(routineUp && mine.includes('routine')) ? '' : mine.length === 1 ? ', at ' + routineTier.effort + ' effort while the week has room' : ' (routine at ' + routineTier.effort + ' effort while the week has room)') : '', handed.length ? 'pacing:implementer: ' + handed.join(', ') + ' work' : '', bulky,
       i === 0 && upJudgment && !sessionOff ? (upMedium ? 'judgment and medium' : 'judgment') + ' with a clear deliverable: ' + name(premUp) + ' subagent' : ''].filter(Boolean).join('; ')
       : bulky ? where + bulky
         : i === 0 && routeLevel === 'throttle' && !sessionOff ? where + 'only what ' + name(pick(2)) + ' would get wrong'
@@ -407,28 +409,30 @@ const premWhy = premLevel ? premLabel + '\'s meter at ' + Math.round(prem) + ' %
   + (premTrend && premTrend.bumped ? ', and its trend projects ' + Math.round(premTrend.projected) + ' % at the reset' : '') : '';
 const t1 = ladder[0] ? 'tier 1 ' + name(ladder[0]) : 'tier 1';
 const t2s = ladder[1] ? 'tier 2 ' + name(ladder[1]) + ' subagents' : 'tier 2 subagents';
-// the level in words, then the routing it gives (routeLevel: within 5
-// points over the work routes as "on pace", and the trend raises the level
-// alone)
-const levelWords = {
-  'ahead': 'more than 5 points under the budget line is "ahead"',
-  'on pace': 'within 5 points under the budget line is "on pace"',
-  'over': 'up to 5 points over the budget line is "over"',
-  'throttle': delta > 5 ? 'more than 5 points over the budget line is "throttle"' : 'the level is "throttle"',
-};
-// (the same split at "ahead" and "on pace": what "ahead" adds is the upward line)
-const split = 'routine work goes to ' + t2s + '; judgment, medium and trivial work stay on ' + t1 + ', a specified change as a pacing:implementer subagent.';
+// the level in the user's words (line.mjs LEVEL_WORDS: the pane's), then the
+// routing it gives (routeLevel: up to 5 points over the work routes as within
+// budget, and the trend raises the level alone)
+const levelSaid = level === 'throttle' && delta <= 5 && levelBy !== 'premium' ? wordsOf(level) + ' by its trend' : wordsOf(level);
+// where routine work goes: its tier, at high effort while the week has room
+// (line.mjs routineTier)
+const routineTo = routineUp ? 'tier ' + (ladder.indexOf(pick(route.routine)) + 1) + ' subagents at ' + routineTier.effort + ' effort (' + name(routineTier) + ': the trend leaves ' + unused + ' % of the week unused)' : t2s;
+// (the same split while within budget: what room adds is the upward line)
+const split = 'routine work goes to ' + routineTo + '; judgment, medium and trivial work stay on ' + t1 + ', a specified change as a pacing:implementer subagent.';
 const routeWords = {
   'ahead': split,
   'on pace': split,
+  // (the per-model meter's own "over", where it sets the level)
+  'over': 'medium and routine work go to ' + t2s + '; judgment and trivial work stay on ' + t1 + '.',
   'throttle': 'every class of work goes to ' + t2s + ' and the session does only what they would get wrong.',
 };
-const because = level === 'stop' ? 'at 95 % or more the week is nearly used: "stop", wrap up.'
-  : levelWords[level] + (routeLevel !== level && routeLevel === 'on pace' ? ', but work routes as "on pace" until the week is more than 5 points over its line' : '') + ', so ' + routeWords[routeLevel];
+const calmRoute = routeLevel === 'ahead' || routeLevel === 'on pace';
+const because = level === 'stop' ? 'at 95 % or more the week is nearly used: wrap up.'
+  : levelBy === 'premium' ? routeWords[routeLevel]
+    : levelSaid + (calmRoute && (level === 'over' || level === 'throttle') ? ', but work routes as within budget until the week itself is more than 5 points over its line' : '') + ', so ' + routeWords[routeLevel];
 const allWhy = 'The weekly meter at ' + Math.round(used) + ' % is ' + compare + ' today\'s allowed ' + Math.round(budget) + ' %'
   + (trend && trend.bumped ? ', and the trend projects ' + Math.round(trend.projected) + ' % at the reset, which raises the level' : '');
 let why = (levelBy === 'premium'
-  ? premWhy + ': "' + level + '", worse than the weekly meter alone ("' + levelBefore + '", ' + compare + '), and ' + premLabel + ' runs tier 1, so that meter sets the level: '
+  ? premWhy + ': ' + wordsOf(level) + ', worse than the weekly meter alone (' + wordsOf(levelBefore) + ', ' + compare + '), and ' + premLabel + ' runs tier 1, so that meter decides: '
   : allWhy + ': ')
   + because
   + (upJudgment ? ' ' + (upMedium ? 'Judgment and medium' : 'Judgment') + ' work with a clear deliverable goes to ' + aName(premUp) + ' subagent by default.' : '')
@@ -437,8 +441,8 @@ let why = (levelBy === 'premium'
   // with every tier on the premium model and no fallback, nothing takes tier 1
   + (premOut ? ' ' + premLabel + '\'s meter is at 100 %, so it left the ladder until the reset'
     + (ladder[0] ? ' and ' + name(ladder[0]) + ' takes tier 1.' : ' and no model is left.') : '')
-  + (premHeld ? ' ' + premWhy + (premKept ? ': it was at "throttle" earlier, and a hold stays for the rest of the day and until the meter is ' + HOLD_RELEASE + ' points under its line, so the session stays on '
-    : ': "throttle" for that meter, so the session moves to ') + name(ladder[0]) + ' at tier 1 and keeps '
+  + (premHeld ? ' ' + premWhy + (premKept ? ': it was ' + wordsOf('throttle') + ' earlier, and a hold stays for the rest of the day and until the meter is ' + HOLD_RELEASE + ' points under its line, so the session stays on '
+    : ': ' + wordsOf('throttle') + ' for that meter, so the session moves to ') + name(ladder[0]) + ' at tier 1 and keeps '
     + premLabel + ' for judgment work, one contained hard task at a time.' : '');
 console.log('');
 wrap(why, WIDTH).forEach(l => console.log(l));
@@ -522,7 +526,7 @@ if (context !== null || contextTokens !== null) {
   // the model that is out or held is no fallback: tier 1 of what is left.
   const tierNo = r => (r === 'L' ? ladder.length : Math.min(r, ladder.length));
   const strong = fallbackTier && !(premAway && fallbackTier.model === premium) ? fallbackTier : ladder[0];
-  const wholeOf = cls => (cls === 'judgment' ? strong : ladder[Math.max(2, tierNo(route[cls])) - 1] || ladder[ladder.length - 1]);
+  const wholeOf = cls => (cls === 'judgment' ? strong : cls === 'routine' && routineUp ? routineTier : ladder[Math.max(2, tierNo(route[cls])) - 1] || ladder[ladder.length - 1]);
   const whole = ladder.length && level !== 'stop'
     ? ['judgment', 'medium', 'routine'].map(cls => cls + ' on ' + name(wholeOf(cls))).join(', ') : null;
   // All work stays in this session: the user should never have to open
@@ -536,7 +540,6 @@ if (context !== null || contextTokens !== null) {
       : ctxLevel === 1 ? ' -> suggest compacting the conversation at the next natural break (/compact), then go on here, whatever the next task is: every later turn re-sends less, and an unrelated task is a reason to compact first, not to leave'
         : ''));
 }
-if (loaded.missing) console.log('first run: no settings yet, the defaults are used; run config.mjs init once');
 if (loaded.problems.length) console.log('config.json: ' + loaded.problems.join('; '));
 if (!ladder.length) {
   console.log('do: no model left on the ladder (every tier is ' + premLabel + ' and its meter is full); wrap up');
@@ -544,11 +547,14 @@ if (!ladder.length) {
   for (const cls of ['judgment', 'medium', 'routine', 'trivial']) {
     const t = pick(route[cls]);
     const no = ladder.indexOf(t) + 1;
+    // routine work at high effort while the week has room (line.mjs routineTier)
+    const raised = cls === 'routine' && routineUp;
     const only = routeLevel === 'throttle' && cls === 'judgment' ? ', the session itself only for what ' + name(t) + ' would get wrong' : '';
     // what the upward line sends up by default, said where the class is routed
     const goesUp = (upJudgment && cls === 'judgment' && (no === 1 || keptHere(cls))) || (upMedium && cls === 'medium' && no === 1) ? '; with a clear deliverable: ' + name(premUp) + ' subagent' : '';
     console.log('  ' + cls.padEnd(9) + '-> ' + (keptHere(cls) ? premLabel + ' (the session)'
-      : 'tier ' + no + ' ' + name(t) + (no === 1 ? (handedOut(cls) ? ' (subagent: pacing:implementer)' : ' (the session)') : ' (subagent)') + only) + goesUp);
+      : 'tier ' + no + ' ' + name(raised ? routineTier : t) + (no === 1 ? (handedOut(cls) ? ' (subagent: pacing:implementer)' : ' (the session)') : ' (subagent)') + only
+        + (raised ? ', at ' + routineTier.effort + ' effort while the trend leaves ' + unused + ' % of the week unused' : '')) + goesUp);
   }
   if (ladder.length > 1) {
     const tL = pick('L');
@@ -578,23 +584,32 @@ if (!ladder.length) {
   // Room: the week ahead or on pace, and the per-model meter too (neither
   // out nor held). Then work a stronger model or more effort does better
   // may go above the session (the user's word: subagents on higher models
-  // and effort than the session where the budget has room): the top model,
-  // one effort step above the higher of the session's and tier 1's, two
-  // where allowance would go unused, at most xhigh (0.9.77: max was named,
-  // and one step alone, medium to high, cost 1.84 times on the implementer),
-  // never under the effort it starts from. The session's effort is its
+  // and effort than the session where the budget has room): the top model
+  // at high effort, never under the effort it starts from (the higher of
+  // the session's and tier 1's). xhigh is named for a very hard task alone,
+  // never as the routine step up (the user's word, 0.9.81: "dont use xhigh
+  // unless very hard task"; until then the line named one effort step up,
+  // two where allowance went unused, so with tier 1 at high every such task
+  // went to xhigh. 0.9.77 had taken max out: one step alone, medium to high,
+  // cost 1.84 times on the implementer). The session's effort is its
   // tier's; off the ladder, tier 1's. Where the per-model meter's model above
   // the ladder has room for judgment work, that work goes to it instead.
   const calm = l => l === 'ahead' || l === 'on pace';
   // (the per-model meter off the ladder gates only its own model: premRoom)
   const room = calm(level) && (premOff || (!premAway && (!premLevel || calm(premLevel))));
+  // { up: where such work goes by default, or null with nothing above the
+  // session; hard: the same model at xhigh, for a very hard task, or null
+  // where the session is there already }
   const above = () => {
+    const HIGH = EFFORTS.indexOf('high'), XHIGH = EFFORTS.indexOf('xhigh');
     const from = Math.max(EFFORTS.indexOf(ladder[0].effort), session && ladder.includes(session) ? EFFORTS.indexOf(session.effort) : -1);
-    const up = { label: ladder[0].label, model: ladder[0].model, effort: EFFORTS[Math.max(from, Math.min(EFFORTS.indexOf('xhigh'), from + (unused !== null ? 2 : 1)))] };
-    // the session on that model and effort already: nothing above it
-    return session && session.model === up.model && session.effort === up.effort ? null : up;
+    const at = e => ({ label: ladder[0].label, model: ladder[0].model, effort: EFFORTS[e] });
+    // no step up in effort: above only a session known to run on another model
+    const same = from >= HIGH && (!session || session.model === ladder[0].model);
+    return { up: same ? null : at(Math.max(from, HIGH)), hard: from < XHIGH ? at(XHIGH) : null };
   };
-  const up = room && ladder[0] ? above() : null;
+  const { up, hard } = room && ladder[0] ? above() : { up: null, hard: null };
+  const VERY_HARD = hard ? 'xhigh only for a very hard task with a clear deliverable (' + aName(hard) + ' subagent), never as the routine step up' : '';
   const JUDGED = '(a design, a review, a hard bug with a clear case, the final check of a large change)';
   let upward = null;
   if (premHeld && level !== 'throttle') {
@@ -630,8 +645,9 @@ if (!ladder.length) {
     }
   } else if (sessionOff) {
     // nothing goes up from a session on the model above the ladder
-  } else if (up) {
-    upward = 'room in the week' + (premLevel && !premOff ? ' and in ' + premLabel + '\'s meter' : '') + ': work that a stronger model or more effort does better (design, a hard bug with a clear case, a review, the final check of a large change) may go to ' + aName(up) + ' subagent';
+  } else if (up || hard) {
+    upward = 'room in the week' + (premLevel && !premOff ? ' and in ' + premLabel + '\'s meter' : '') + ': '
+      + [up ? 'work that a stronger model or more effort does better (design, a hard bug with a clear case, a review, the final check of a large change) may go to ' + aName(up) + ' subagent' : '', VERY_HARD].filter(Boolean).join('; ');
   } else if (session && ladder.indexOf(session) > 0 && ladder[0].model !== session.model && !premAway && calm(level)) {
     upward = 'this session runs on ' + name(session) + '; one contained hard task with a clear deliverable may go to ' + aName(ladder[0]) + ' subagent';
   }
@@ -763,7 +779,7 @@ const routeParts = () => {
   // by the tier and by who takes it there: on tier 1 the session, or its implementer
   if (ladder.length) for (const cls of CLASSES.filter(c => !keptHere(c))) {
     const t = pick(route[cls]);
-    const to = name(t) + (ladder.indexOf(t) !== 0 ? '' : handedOut(cls) ? ' (pacing:implementer)' : ' (the session)');
+    const to = name(cls === 'routine' && routineUp ? routineTier : t) + (ladder.indexOf(t) !== 0 ? '' : handedOut(cls) ? ' (pacing:implementer)' : ' (the session)');
     byTier.set(to, [...(byTier.get(to) || []), cls]);
   }
   const kept = CLASSES.filter(keptHere);
@@ -783,7 +799,7 @@ if (opt.brief && !auto) {
   // session needs the level, what to do and what advises: one line each,
   // the routing in one line.
   const parts = routeParts();
-  const keep = l => /^(Weekly used |last reading |last week:|first run:|config.json: |do: |effort: |upward: |unused: |note: |next session: |settings.json|desktop app preset)/.test(l)
+  const keep = l => /^(Weekly used |last reading |last week:|config.json: |do: |effort: |upward: |unused: |note: |next session: |settings.json|desktop app preset)/.test(l)
     || (premLabel && l.startsWith(premLabel + ' used '))
     || (/^(5-hour window|fixed overhead|context) /.test(l) && l.includes(' -> '))
     || (level === 'stop' && l.startsWith('extra usage: '));

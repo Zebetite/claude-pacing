@@ -22,7 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { MODELS, checkConfig, modelOf, defaults, setting } from './models.mjs';
-import { dataDir, projectRoot, agentsLog, loadConfig, readJsonl, readLog } from './paths.mjs';
+import { dataDir, projectRoot, agentsLog, loadConfig, readJsonl, readLog, agentRuns } from './paths.mjs';
 import { DAY, rateOf, dateOf, badDateText } from './line.mjs';
 
 const argv = process.argv.slice(2);
@@ -105,7 +105,8 @@ const tokensOf = r => { const s = splitOf(r); return s ? s.in + s.out + s.read +
 
 // ---- the week's tasks ----
 // a record of a model the price table does not know cannot be priced: left out
-const tasks = logs.flatMap(readLines).filter(r => r && MODELS[r.model] && fin(r.tokens) && r.tokens >= 0
+// (a task recorded twice counts once: paths.mjs agentRuns)
+const tasks = logs.flatMap(f => agentRuns(readLines(f))).filter(r => r && MODELS[r.model] && fin(r.tokens) && r.tokens >= 0
   && Date.parse(r.t) >= weekStart && Date.parse(r.t) < weekEnd).map(r => {
   const usd = costAt(r, r.model), sessionUsd = costAt(r, session);
   return { role: String(r.role || '?'), model: r.model, tokens: tokensOf(r), usd, sessionUsd, savedUsd: Math.max(0, sessionUsd - usd), above: usd > sessionUsd, split: !!splitOf(r) };
