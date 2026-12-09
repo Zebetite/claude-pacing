@@ -339,10 +339,12 @@ too, until you type `/pacing-pane`. From the top:
   step) and **Auto**. A press saves the setting and sets it in Claude
   Code at once. The terminal shows the words and the command instead.
 - **Agents at work**: each running agent as a small robot with its task;
-  a click on one opens its transcript: in the terminal in the main view, in
+  a click anywhere on its words, its time or its output opens its
+  transcript: in the terminal in the main view, in
   the desktop app in a pane of its own, "Agent transcript", with the task it
   was given, what it said and each tool it called, which follows the agent
-  while it runs. Right under the words a bold bar in
+  while it runs. In the desktop app the whole agent lights under the
+  pointer. Right under the words a bold bar in
   the agent's colour: a segment per step it reports, or the time it has
   run against its estimate. Then its model and effort (↑ or ↓ when
   stronger or weaker than the session's). For the two agents with the

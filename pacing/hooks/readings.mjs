@@ -3021,9 +3021,13 @@ export const register = on => {
   // switch row (less effort; another model is a toast, see switchOffer),
   // then the new-version row (see "a new version"). The background agents'
   // row goes under it.
+  // The background agents' row only while pacing's pane is not in view: the
+  // pane's "Agents at work" shows them already (the user's word, 0.9.80:
+  // "dont need this In the background: … when pane is open").
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const p = e.props || {};
-    const background = runningAgents().filter(a => a.background);
+    const running = runningAgents().filter(a => a.background);
+    const background = running.length && await paneShown($, st) ? [] : running;
     if ((!offer && !sw && !rl.row && !background.length) || p.hasSurvey || p.isWorking || (p.view && p.view.agentId) || (e.plugin && e.plugin !== 'pacing')) return next(e);
     const { Box, Text, Button } = $.ui.resolve(e);
     let now = Date.now();

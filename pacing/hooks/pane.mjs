@@ -28,6 +28,9 @@ export const SWEEPS = {
 export const ACCENTS = { week: '#22d3ee', models: '#a78bfa', agents: '#f472b6', context: '#34d399', tasks: '#60a5fa' };
 // the fill of an agent's output box in Agents at work: darker than the section
 export const OUT_FILL = 'rgba(2,6,23,0.45)';
+// how strong an agent's own colour lies under its whole row while the
+// pointer is over it (a row a press opens): a little over the section's TINT
+export const AGENT_HOVER = 0.16;
 const blend = (a, b, k) => {
   const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
   const c = s => Math.round(((x >> s) & 255) + (((y >> s) & 255) - ((x >> s) & 255)) * k);
@@ -863,6 +866,21 @@ export const paneView = (t, m, o = {}) => {
       // line and the narrow pane cut it (seen live in 0.9.41)
       ? Button({ key: 'pacing-agent-' + x.id, plain: true, label: lead + x.text, onPress: () => o.onAgent(x.id, x.text), children: Text({ wrap: 'wrap', children: shown(lead + x.text) }) })
       : Text({ wrap: 'wrap', children: shown(lead + (x && typeof x === 'object' ? x.text : x)) }));
+    // The whole agent opens its transcript, not its words alone (the user's
+    // word, 0.9.80: "you should probably be able to click entire agent and
+    // not just text line"). A Button is the one thing a press lands on and
+    // it holds text only, so every other text of the row is a Button of its
+    // own with the same press (`part`: the tag, the figures, each output
+    // line; its key the words' key and a suffix), drawn as the text it
+    // holds. The robot and the step bar are drawings and stay outside one:
+    // a press on them does nothing. On a desktop the row's Box is a hover
+    // scope (its key), and the agent's colour lies under the whole row while
+    // the pointer is over it, so it reads as one card to click.
+    const pressed = x => !!(x && typeof x === 'object' && x.id && o.onAgent);
+    const part = (x, suffix, props, s) => {
+      const text = Text({ ...props, children: s });
+      return pressed(x) ? Button({ key: 'pacing-agent-' + x.id + '-' + suffix, plain: true, label: s, onPress: () => o.onAgent(x.id, x.text), children: text }) : text;
+    };
     // under the words its model as a tag (↑ or ↓ against the session's),
     // its step bar and its output box
     sections.push(panel('agents', [head('Agents at work', ACCENTS.agents), ...m.running.map((x, i) => {
@@ -872,7 +890,7 @@ export const paneView = (t, m, o = {}) => {
       const out = x && typeof x === 'object' && Array.isArray(x.out) && x.out.length ? x.out : null;
       if (!hasSvg) {
         const said = tag ? { ...x, text: x.text + ' (' + tag + ')' } : x;
-        return steps || out ? col([words(said, '🤖 '), steps ? Text({ color: c, wrap: 'truncate-end', children: '   ' + stepsText(steps) }) : null, ...(out || []).map(l => cap('   │ ' + l, { wrap: 'truncate-end' }))], { minWidth: 0 }) : words(said, '🤖 ');
+        return steps || out ? col([words(said, '🤖 '), steps ? part(said, 'steps', { color: c, wrap: 'truncate-end' }, '   ' + stepsText(steps)) : null, ...(out || []).map((l, k) => part(said, 'out-' + k, { size: 'caption', dimColor: true, wrap: 'truncate-end' }, '   │ ' + l))], { minWidth: 0 }) : words(said, '🤖 ');
       }
       // the words, then the step bar right under them (the most visible
       // part), then the model tag and the box.
@@ -887,25 +905,27 @@ export const paneView = (t, m, o = {}) => {
       const own = x && typeof x === 'object' && x.words != null;
       const prog = own && x.prog ? x.prog : '';
       const time = own && x.time ? x.time : '';
+      // (what a press hands on, the same from every part of the row)
+      const at = own ? { ...x, text: x.words } : x;
       const fixed = text => Box({ flexDirection: 'row', flexShrink: 0, minWidth: 0, children: [text] });
-      const figure = s => Text({ size: 'caption', mono: true, tabular: true, color: c, children: s.padStart(PROG_CELLS, ' ') });
+      const figure = s => part(at, 'prog', { size: 'caption', mono: true, tabular: true, color: c }, s.padStart(PROG_CELLS, ' '));
       const stepsAlt = steps ? (steps.total ? 'Step ' + steps.done + ' of ' + steps.total : 'About ' + Math.round(100 * steps.frac) + '% of its time') : '';
       const stepsDrawn = steps ? t.Svg({ source: stepsSvg(steps, c), alt: stepsAlt }) : null;
-      const tagged = tag ? Text({ size: 'caption', mono: true, color: c, wrap: 'truncate-end', children: tag }) : null;
+      const tagged = tag ? part(at, 'tag', { size: 'caption', mono: true, color: c, wrap: 'truncate-end' }, tag) : null;
       const timed = [prog && !steps ? prog : '', time].filter(Boolean).join(' · ');
       return row([t.Svg({ source: moving(robotSvg(c, i)), alt: 'An agent at work', width: 36, height: 36 }), Box({ flexDirection: 'column', flexShrink: 1, flexGrow: 1, minWidth: 0, justifyContent: 'center', children: [
-        words(own ? { ...x, text: x.words } : x, ''),
+        words(at, ''),
         steps && prog ? row([Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [stepsDrawn] }), fixed(figure(prog))], { alignItems: 'center', columnGap: 1, minWidth: 0 }) : stepsDrawn,
         // (a figure without a bar, an estimate the run has passed, goes
         // before the time)
         timed ? row([
           tagged ? Box({ flexDirection: 'column', flexShrink: 1, minWidth: 0, children: [tagged] }) : null,
-          fixed(Text({ size: 'caption', mono: true, tabular: true, dimColor: true, children: timed })),
+          fixed(part(at, 'time', { size: 'caption', mono: true, tabular: true, dimColor: true }, timed)),
         ], { justifyContent: tagged ? 'space-between' : 'flex-end', columnGap: 1, minWidth: 0 }) : tagged,
         // its latest output, or its report's first lines once done: a small
         // dim box, each line cut at the pane's width
-        out ? Box({ flexDirection: 'column', minWidth: 0, overflow: 'hidden', paddingX: 1, borderStyle: 'round', borderColor: tint(c, 0.35), backgroundColor: OUT_FILL, children: out.map(l => Text({ size: 'caption', mono: true, dimColor: true, wrap: 'truncate-end', children: l })) }) : null,
-      ].filter(Boolean) })], { columnGap: 1, alignItems: 'center', minWidth: 0 });
+        out ? Box({ flexDirection: 'column', minWidth: 0, overflow: 'hidden', paddingX: 1, borderStyle: 'round', borderColor: tint(c, 0.35), backgroundColor: OUT_FILL, children: out.map((l, k) => part(at, 'out-' + k, { size: 'caption', mono: true, dimColor: true, wrap: 'truncate-end' }, l)) }) : null,
+      ].filter(Boolean) })], { columnGap: 1, alignItems: 'center', minWidth: 0, ...(pressed(x) ? { key: 'pacing-agent-box-' + x.id, hover: { backgroundColor: tint(c, AGENT_HOVER) } } : {}) });
     })], { rowGap: 1, minWidth: 0 }));
   }
 

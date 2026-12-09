@@ -4,7 +4,7 @@
 // the status line it sets. budget.mjs itself is tested under tests/ with
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
-import { overBy, PROG_CELLS, OUT_FILL, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
+import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
 import { tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseNote, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, progressText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, nowLine, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, leftText, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, outLine, commandWhat, reportLines, finishedText, OUT_LINES, OUT_CHARS, OUT_SHOWN, OUT_MAIN, OUT_MAIN_CHARS, doneLine, finishedOut, changedLine, changedFile, runKind, runLine, noteMeaning, meaningOf, contextAt, settledLine, doingOf, DOING_AFTER, boxOf, AGENT_PANE_TITLE, PANE_WAIT_TEXT } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
@@ -1885,6 +1885,8 @@ test('a background agent after the turn ended: a row above the prompt, under the
   agentEngine(on, { list: () => [...live].map(id => ({ id, status: 'running' })) })
   on('session.compact', () => ({ messages: [{ role: 'assistant', text: 's', toolUses: [] }], tokensAfter: 40000 }))
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  let paneUp = false
+  on('ui.panes', () => ({ value: paneUp ? [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] : [] }))
 
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 420000))
@@ -1899,6 +1901,12 @@ test('a background agent after the turn ended: a row above the prompt, under the
   const busy = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true } })
   expect(await busy.find({ type: 'Text' })).toBeFalsy()
   await busy.unmount()
+  // with pacing's pane in view the row goes: the pane lists the agent (the user's word, 0.9.80)
+  paneUp = true
+  const panes = await $.ui.mount(BAND)
+  const left = (await panes.findAll({ type: 'Text' })).map((t: any) => t.text)
+  await panes.unmount()
+  expect(left).toEqual(['🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.'])
 })
 
 test('notify off: no toasts; the line still shows the agents', async ($, on) => {
@@ -4837,6 +4845,11 @@ const nodes = (node: any, out: any[] = []): any[] => {
   for (const child of [node.props?.children].flat()) nodes(child, out)
   return out
 }
+// An agent's row (0.9.80): every text of it is a Button with the one press.
+// The words' Button of each row (its key the agent's id alone, no part's
+// suffix), and the Text a part holds (the Text itself where there is no press)
+const agentWords = (tree: any[]): any[] => tree.filter(n => n.type === 'Button' && /^pacing-agent-/.test(String(n.props.key)) && !/-(steps|prog|tag|time|out-\d+)$/.test(String(n.props.key)))
+const textOf = (n: any): any => (n && n.type === 'Button' ? n.props.children : n)
 
 test('the dial keeps its place and size at every draw: a box that does not shrink, 124 by 124, whatever stands beside it', () => {
   const j = { all: 50, line: 73.3, level: 'ok', tokenUsd: 0.000008, paceUsd: 14.05, left: { points: 23.3, tokens: 16600000 } }
@@ -5119,11 +5132,13 @@ test('on a desktop a press opens pacing\'s transcript pane, which follows the ag
   on('tool.call', () => ({ result: {} }))
   await $.session.measure(measure(10))
   await spawn($, 'pacing:reader', 'haiku', true, 'read the logs')
+  // a line for its output box
+  await $.tool.call({ tool: 'Edit', file_path: '/a/readings.mjs', agentId: 'ag1' } as any)
   await clock.advance(20000)
   const agentButtons = async (ui: any) => (await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key).filter((k: string) => String(k).startsWith('pacing-agent-'))
-  // the desktop: the row is a Button now
+  // the desktop: the row is a Button now, and each text under its words another (0.9.80)
   let ui = await $.ui.mount(PANE)
-  expect(await agentButtons(ui)).toEqual(['pacing-agent-ag1'])
+  expect(await agentButtons(ui)).toEqual(['pacing-agent-ag1', 'pacing-agent-ag1-tag', 'pacing-agent-ag1-time', 'pacing-agent-ag1-out-0'])
   await ui.press({ key: 'pacing-agent-ag1' })
   await clock.settle()
   // the transcript is read after the pane opens, a few awaits later: once failed
@@ -5142,6 +5157,14 @@ test('on a desktop a press opens pacing\'s transcript pane, which follows the ag
   await clock.settle()
   expect(views.length).toBe(1)
   expect(opened.length).toBe(2)
+  // the whole agent opens it (0.9.80): a press on its time, on a line of its output
+  await ui.press({ key: 'pacing-agent-ag1-time' })
+  await clock.settle()
+  expect(opened.map(o => o.id)).toEqual([AGENT_PANE_ID, AGENT_PANE_ID, AGENT_PANE_ID])
+  await ui.press({ key: 'pacing-agent-ag1-out-0' })
+  await clock.settle()
+  expect(opened.map(o => o.id)).toEqual([AGENT_PANE_ID, AGENT_PANE_ID, AGENT_PANE_ID, AGENT_PANE_ID])
+  expect(views.length).toBe(1)
   // a pane that cannot be placed: one toast says why
   placed = false
   await ui.press({ key: 'pacing-agent-ag1' })
@@ -5181,6 +5204,66 @@ test('an agent\'s row as it is drawn: the robot beside a Button that holds its w
   expect(term.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('🤖 verifier is running 40s')
   // nothing to press with: text
   expect(nodes(paneView(TABLE, m, { surface: 'desktop' })).filter(n => n.type === 'Button' && String(n.props.key).startsWith('pacing-agent-'))).toEqual([])
+})
+
+// 0.9.80, the user's word after a press on an agent in 0.9.79: "you should
+// probably be able to click entire agent and not just text line"
+test('the whole agent opens its transcript: every text of its row is a plain Button with the one press, the row a hover scope on the desktop; the robot and the bar are drawings beside them; nothing to press with, text as before', () => {
+  const m = paneModel({ running: [
+    { id: 'a1', text: 'reader: read the logs, searching step 2 of 4, 3m', words: 'reader: read the logs, searching', prog: '2/4', time: '3m', model: null, on: 'Haiku 5.5 medium', bar: { done: 2, total: 4 }, out: ['Changing pane.mjs', '3 tests passed'], outAt: 10 },
+    { id: null, text: 'side session Fix the docs 1m', words: 'side session Fix the docs', prog: '', time: '1m', model: null, on: '', bar: null },
+  ] as any })
+  const pressed: string[][] = []
+  const onAgent = (id: string, words: string) => pressed.push([id, words])
+  const ofAgent = (tree: any[]) => tree.filter(n => n.type === 'Button' && String(n.props.key).startsWith('pacing-agent-'))
+  const tree = nodes(paneView(TABLE, m, { surface: 'desktop', onAgent }))
+  const parts = ofAgent(tree)
+  expect(parts.map(b => [b.props.key, b.props.label, b.props.plain])).toEqual([
+    ['pacing-agent-a1', 'reader: read the logs, searching', true],
+    ['pacing-agent-a1-prog', textOf(parts[1]).props.children, true],
+    ['pacing-agent-a1-tag', 'Haiku 5.5 medium', true],
+    ['pacing-agent-a1-time', '3m', true],
+    ['pacing-agent-a1-out-0', 'Changing pane.mjs', true],
+    ['pacing-agent-a1-out-1', '3 tests passed', true],
+  ])
+  expect(String(parts[1].props.label).trim()).toBe('2/4')
+  expect([...String(parts[1].props.label)].length).toBe(PROG_CELLS)
+  // each holds one Text, so it is drawn as the text was: an output line dim, small, in the mono face, cut
+  expect(parts.every(b => b.props.children.type === 'Text')).toBe(true)
+  expect(parts.slice(4).map(b => [b.props.children.props.size, b.props.children.props.mono, b.props.children.props.dimColor, b.props.children.props.wrap])).toEqual([['caption', true, true, 'truncate-end'], ['caption', true, true, 'truncate-end']])
+  // one press, whichever part it lands on
+  for (const b of parts) b.props.onPress()
+  expect(pressed).toEqual(parts.map(() => ['a1', 'reader: read the logs, searching']))
+  // the row: a hover scope with the agent's colour under it; the side session's row has none
+  const cards = tree.filter(n => n.type === 'Box' && n.props.key != null)
+  expect(cards.map(b => [b.props.key, Object.keys(b.props.hover), b.props.minWidth])).toEqual([['pacing-agent-box-a1', ['backgroundColor'], 0]])
+  expect(cards[0].props.hover.backgroundColor).toMatch(new RegExp('^rgba\\(\\d+,\\d+,\\d+,' + AGENT_HOVER + '\\)$'))
+  expect(tree.filter(n => n.type === 'Box' && n.props.hover).length).toBe(1)
+  // in it the robot and the bar, drawings: no Button holds one
+  expect(nodes(cards[0]).filter(n => n.type === 'Svg').map(n => n.props.alt)).toEqual(['An agent at work', 'Step 2 of 4'])
+  expect(parts.flatMap(b => nodes(b)).some(n => n.type === 'Svg')).toBe(false)
+  // the terminal: its steps and its output lines too, no scope
+  pressed.length = 0
+  const term = nodes(paneView(TABLE, m, { surface: 'terminal', onAgent }))
+  const lines = ofAgent(term)
+  expect(lines.map(b => [b.props.key, b.props.label, b.props.plain])).toEqual([
+    ['pacing-agent-a1', '🤖 reader: read the logs, searching step 2 of 4, 3m (Haiku 5.5 medium)', true],
+    ['pacing-agent-a1-steps', '   ' + stepsText({ done: 2, total: 4 }), true],
+    ['pacing-agent-a1-out-0', '   │ Changing pane.mjs', true],
+    ['pacing-agent-a1-out-1', '   │ 3 tests passed', true],
+  ])
+  expect(lines.slice(1).map(b => b.props.children.props.wrap)).toEqual(['truncate-end', 'truncate-end', 'truncate-end'])
+  for (const b of lines) b.props.onPress()
+  expect(pressed).toEqual(lines.map(() => ['a1', 'reader: read the logs, searching step 2 of 4, 3m (Haiku 5.5 medium)']))
+  expect(term.filter(n => n.type === 'Box' && (n.props.key != null || n.props.hover)).length).toBe(0)
+  // nothing to press with: no Button of an agent's, no scope, the same texts
+  for (const surface of ['desktop', 'terminal']) {
+    const plain = nodes(paneView(TABLE, m, { surface }))
+    expect(ofAgent(plain)).toEqual([])
+    expect(plain.filter(n => n.type === 'Box' && (n.props.key != null || n.props.hover)).length).toBe(0)
+    const texts = plain.filter(n => n.type === 'Text').map(n => n.props.children)
+    for (const b of surface === 'desktop' ? parts : lines) expect(texts).toContain(b.props.children.props.children)
+  }
 })
 
 // ---- Compact, in the pane's Context section ----
@@ -5835,10 +5918,10 @@ test('an agent\'s row: its model as a tag, ↑ or ↓ against the session\'s; a 
   expect(tree.filter(n => n.type === 'Svg' && /^(Step|About)/.test(n.props.alt)).map(n => n.props.alt)).toEqual(['About 50% of its time', 'Step 2 of 4'])
   // the bar right under the words, above the tag
   const column = tree.find(n => n.type === 'Box' && [n.props.children].flat().some((c: any) => c && c.type === 'Svg' && c.props.alt === 'Step 2 of 4'))
-  expect(column.props.children.map((c: any) => c.type === 'Svg' ? 'bar' : c.type === 'Button' ? 'words' : c.props.children)).toEqual(['words', 'bar', 'Opus 5.5 high'])
+  expect(column.props.children.map((c: any) => c.type === 'Svg' ? 'bar' : agentWords([c]).length ? 'words' : textOf(c).props.children)).toEqual(['words', 'bar', 'Opus 5.5 high'])
   // the terminal: the tag after the words, the steps under them in the agent's colour
   const term = nodes(paneView(TABLE, m, { surface: 'terminal', onAgent: () => {} }))
-  expect(term.filter(n => n.type === 'Button' && n.props.plain).map(n => n.props.label)).toEqual(['🤖 reader: logs 2m (↓ Haiku 5.5 medium)', '🤖 implementer: step 2 of 4 4m (Opus 5.5 high)'])
+  expect(agentWords(term).map(n => n.props.label)).toEqual(['🤖 reader: logs 2m (↓ Haiku 5.5 medium)', '🤖 implementer: step 2 of 4 4m (Opus 5.5 high)'])
   const bar = term.find(n => n.type === 'Text' && n.props.children === '   ████▓▓░░')
   expect(bar.props.color).toBeTruthy()
   expect(bar.props.dimColor).toBe(undefined)
@@ -5971,14 +6054,14 @@ test('an agent\'s figures have places of their own on the desktop: the progress 
   expect(m.running.map((x: any) => [x.words, x.prog, x.time])).toEqual([['reader: read the logs, searching', '2/4', '3m'], ['verifier: the suite, running', '~60%', '40s'], ['tester: the build, running', '~95%', '9m'], ['side session Fix the docs', '', '1m'], [undefined, undefined, undefined]])
   const tree = nodes(paneView(TABLE, m, { surface: 'desktop', onAgent: () => {} }))
   // the words say neither figure
-  expect(tree.filter(n => n.type === 'Button' && String(n.props.key).startsWith('pacing-agent-')).map(n => n.props.label)).toEqual(['reader: read the logs, searching', 'verifier: the suite, running', 'tester: the build, running', 'researcher: the API, on the web 2m'])
+  expect(agentWords(tree).map(n => n.props.label)).toEqual(['reader: read the logs, searching', 'verifier: the suite, running', 'tester: the build, running', 'researcher: the API, on the web 2m'])
   expect(tree.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('side session Fix the docs')
   // the bar and its figure in one row: the bar takes the room, the figure is PROG_CELLS wide in the mono face
   const barRows = tree.filter(n => n.type === 'Box' && n.props.flexDirection === 'row' && [n.props.children].flat().some((c: any) => c && c.type === 'Box' && [c.props.children].flat().length === 1 && [c.props.children].flat().some((k: any) => k && k.type === 'Svg' && /^(Step|About)/.test(k.props.alt))))
-  expect(barRows.map(r => [r.props.children[0].props.flexGrow, r.props.children[0].props.minWidth, r.props.children[1].props.flexShrink, r.props.children[1].props.children[0].props.children, r.props.children[1].props.children[0].props.mono, r.props.children[1].props.children[0].props.tabular, r.props.children[1].props.children[0].props.wrap])).toEqual([[1, 0, 0, '  2/4', true, true, undefined], [1, 0, 0, ' ~60%', true, true, undefined]])
+  expect(barRows.map(r => [r.props.children[0].props.flexGrow, r.props.children[0].props.minWidth, r.props.children[1].props.flexShrink, textOf(r.props.children[1].props.children[0]).props.children, textOf(r.props.children[1].props.children[0]).props.mono, textOf(r.props.children[1].props.children[0]).props.tabular, textOf(r.props.children[1].props.children[0]).props.wrap])).toEqual([[1, 0, 0, '  2/4', true, true, undefined], [1, 0, 0, ' ~60%', true, true, undefined]])
   // the time at the right of the tag's line; a figure without a bar goes before it; without a tag the time alone, at the right
-  const timeRows = tree.filter(n => n.type === 'Box' && n.props.flexDirection === 'row' && [n.props.children].flat().some((c: any) => c && c.type === 'Box' && c.props.flexShrink === 0 && [c.props.children].flat().some((k: any) => k && k.type === 'Text' && k.props.tabular && k.props.dimColor)))
-  expect(timeRows.map(r => [r.props.justifyContent, r.props.children.length, r.props.children[r.props.children.length - 1].props.children[0].props.children])).toEqual([['space-between', 2, '3m'], ['space-between', 2, '40s'], ['space-between', 2, '~95% · 9m'], ['flex-end', 1, '1m']])
+  const timeRows = tree.filter(n => n.type === 'Box' && n.props.flexDirection === 'row' && [n.props.children].flat().some((c: any) => c && c.type === 'Box' && c.props.flexShrink === 0 && [c.props.children].flat().map(textOf).some((k: any) => k && k.type === 'Text' && k.props.tabular && k.props.dimColor)))
+  expect(timeRows.map(r => [r.props.justifyContent, r.props.children.length, textOf(r.props.children[r.props.children.length - 1].props.children[0]).props.children])).toEqual([['space-between', 2, '3m'], ['space-between', 2, '40s'], ['space-between', 2, '~95% · 9m'], ['flex-end', 1, '1m']])
   // the row without the fields: its bar alone under the words, its tag alone
   expect(tree.filter(n => n.type === 'Svg' && /^About 50%/.test(n.props.alt)).length).toBe(1)
   expect(barRows.length).toBe(2)
@@ -6017,7 +6100,7 @@ test('Agents at work never draws past the pane: every Box gives way, the words w
   }
   // the tags and the output lines are cut, not wrapped
   expect(inside.filter(n => n.type === 'Text' && String(n.props.children).startsWith('Fable 5.2 xhigh')).map(n => n.props.wrap)).toEqual(['truncate-end'])
-  expect(inside.filter(n => n.type === 'Box' && n.props.backgroundColor === OUT_FILL).every(b => b.props.overflow === 'hidden' && b.props.children.every((t: any) => t.props.wrap === 'truncate-end'))).toBe(true)
+  expect(inside.filter(n => n.type === 'Box' && n.props.backgroundColor === OUT_FILL).every(b => b.props.overflow === 'hidden' && b.props.children.every((t: any) => textOf(t).props.wrap === 'truncate-end'))).toBe(true)
   // a drawing with a set width is the robot alone (36); the frames and step bars take the slot's width
   for (const s of inside.filter(n => n.type === 'Svg')) expect(s.props.width === undefined || (s.props.width === 36 && s.props.alt === 'An agent at work')).toBe(true)
   // the Button keeps the whole words as its label

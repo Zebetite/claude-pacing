@@ -2453,3 +2453,38 @@ was not followed.
 - **The rules text.** The route skill says the plugin moves a role agent's
   call to the routing's model and effort, and that routine work to the
   implementer passes the routine effort explicitly.
+
+## The whole agent opens its transcript (0.9.80)
+
+The user's words, after a click on an agent in 0.9.79: "the pane opened and
+shows the transcript. but you should probably be able to click entire agent
+and not just text line." Only the agent's words were a Button; its model,
+its figures and its output box were text, and a click on them did nothing.
+
+- **Every text is a Button.** `Button` is the one thing a press lands on,
+  and it holds strings and `Text` only ("any other element is refused", the
+  engine's types). So in pane.mjs each text of the row is a `plain` Button
+  of its own with the same press (`part`), holding the Text it was, so it
+  is drawn as before: the model's tag, the progress figure at the bar's
+  end, the time, and each line of the output box (dim, small, mono, cut
+  with an ellipsis, inside the round box). The terminal: the steps' line
+  and each `│` output line.
+- **The keys.** The words keep `pacing-agent-<id>`; the parts add a suffix:
+  `-prog`, `-tag`, `-time`, `-out-<n>` (the line's place in the box), and
+  `-steps` on the terminal.
+- **What a press does not land on.** The robot and the step bar are
+  drawings (`Svg`), which no Button may hold, and the room between the
+  parts is the row's Box: a click there does nothing.
+- **One card under the pointer.** On a desktop the row's Box has a key
+  (`pacing-agent-box-<id>`), which makes it a hover scope, and
+  `hover: { backgroundColor }`: the agent's own colour at `AGENT_HOVER`
+  (0.16, the section's own tint is 0.09) lies under the whole row while the
+  pointer is anywhere over it, the robot and the bar included.
+- **Only where a press can open one.** A row with an id, drawn with
+  `onAgent`. A side session's row and a row drawn without `onAgent` are as
+  they were: text, no key, no hover.
+- **Not seen in the app yet.** The kit's tests press the time's and an
+  output line's Button and the pane opens. How the desktop app draws a
+  plain Button round a small, dim, cut Text (its height, its padding, the
+  ellipsis) is to be looked at in the app: `scripts/pane-images.mjs` draws
+  its rows without `onAgent`, as text.
