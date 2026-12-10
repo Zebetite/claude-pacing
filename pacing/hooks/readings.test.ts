@@ -4,8 +4,8 @@
 // the status line it sets. budget.mjs itself is tested under tests/ with
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
-import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_ROWS, CARD_COLS, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { FULL_MAX, CARD_MAX, cardTextOf, briefOf, fullOf, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, dayOf, enforcedOf } from './readings.mjs'
+import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
+import { FULL_MAX, briefOf, fullOf, stepLabel, stepsWith, STEPS_KEPT, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, dayOf, enforcedOf, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
@@ -3109,6 +3109,440 @@ test('not held: no reading yet, a routing over an hour old, "stop", and /pacing 
   expect(toasts.filter(t => t.includes('moved to'))).toEqual(['🔁 implementer moved to Fable 5.2 high, as the routing says (asked: Opus 5.5 max)'])
 })
 
+// ---- a nudge when the session edits itself (0.9.83) ----
+// live: a long session on Opus 5.5 high wrote and edited scripts itself all
+// day (4 Writes, 6 Edits) with no subagent since the morning, though the
+// routing sends a specified change of several files to pacing:implementer
+const WORK = 'X:\\work'
+const inWork = (name: string) => WORK + '\\src\\' + name
+const nudgeText = (n: number) => 'Pacing (automatic note, not from the user): this turn the session itself made ' + n + ' edits. '
+  + 'A specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high, so it runs beside the session at less cost. '
+  + 'Unless it needs the user\'s input on the way, hand that work over.'
+// the engine beneath the session's edits: each one as it ran (a file named
+// "refused" is denied, one named "failed" fails), how often the session's
+// directory was asked (never: which folder the work lies in is not looked
+// at), config.json, the store (`store: null`: an engine with none); any
+// other call is answered by `reply`, where a test gives one
+const editEngine = (on: any, opts: { config?: () => string; store?: Record<string, unknown> | null; reply?: (e: any) => any } = {}) => {
+  const seen = { ran: [] as any[], store: opts.store || {} as Record<string, unknown>, dirs: 0 }
+  on('tool.call', (_: unknown, e: any) => {
+    // (the module's own read of the usage tool comes here too)
+    if (!['Write', 'Edit', 'NotebookEdit'].includes(e.tool)) return opts.reply ? opts.reply(e) : { result: {} }
+    const file = String(e.file_path ?? e.notebook_path)
+    seen.ran.push({ tool: e.tool, file, old: e.old_string, new: e.new_string })
+    return /refused/.test(file) ? { deny: 'not allowed' } : /failed/.test(file) ? { result: {}, text: 'no such text', isError: true } : { result: { filePath: file }, text: 'updated' }
+  })
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  on('session.root', () => (seen.dirs++, { value: WORK }))
+  on('session.cwd', () => (seen.dirs++, { value: WORK }))
+  on('session.id', () => ({ value: 'local_s1' }))
+  on('store.get', (_: unknown, e: any) => { if (opts.store === null) throw new Error('no store'); return { value: seen.store[e.key] } })
+  on('store.set', (_: unknown, e: any) => { if (opts.store === null) throw new Error('no store'); seen.store[e.key] = e.value; return { value: undefined } })
+  on('store.delete', (_: unknown, e: any) => { delete seen.store[e.key]; return { value: undefined } })
+  on('agent.list', () => ({ value: [] }))
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
+  on('fs.read', (_: unknown, e: any) => ({ value: opts.config && /config\.json$/.test(String(e.path)) ? opts.config() : '{}' }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  return seen
+}
+const editCall = ($: any, file: string, tool = 'Edit', more: Record<string, unknown> = {}): Promise<any> =>
+  $.tool.call({ tool, ...(tool === 'NotebookEdit' ? { notebook_path: file } : { file_path: file }), ...more } as any)
+
+test('the session\'s own edits: the third file of a turn gets one hidden line after that edit\'s result, and no later edit of the turn another; the edit runs unchanged', async ($, on) => {
+  expect(workNudge({ out: 0, run: 0, edits: 4 }, ROUTING())).toBe(nudgeText(4))
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  const seen = editEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'change the scripts', asUser: true })
+  // two files, one of them twice: nothing
+  expect((await editCall($, inWork('a.mjs'), 'Edit', { old_string: 'x', new_string: 'y' })).context).toBe(undefined)
+  expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
+  expect((await editCall($, inWork('b.mjs'), 'Write', { content: 'z' })).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // the third file: the line, after the result the edit gave
+  const third = await editCall($, inWork('c.ipynb'), 'NotebookEdit', { new_source: 'q' })
+  expect(third.context).toEqual([nudgeText(4)])
+  expect(third.result).toEqual({ filePath: inWork('c.ipynb') })
+  expect(third.text).toBe('updated')
+  expect(third.deny).toBe(undefined)
+  expect(seen.ran).toEqual([{ tool: 'Edit', file: inWork('a.mjs'), old: 'x', new: 'y' }, { tool: 'Edit', file: inWork('a.mjs'), old: undefined, new: undefined },
+    { tool: 'Write', file: inWork('b.mjs'), old: undefined, new: undefined }, { tool: 'NotebookEdit', file: inWork('c.ipynb'), old: undefined, new: undefined }])
+  // when it was said, under the session's id
+  expect(seen.store['nudge:local_s1']).toBe(T0)
+  // once a turn: more files and more edits bring no other
+  for (const name of ['d.mjs', 'e.mjs', 'e.mjs', 'f.mjs', 'g.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect(seen.ran.length).toBe(9)
+  // nor does the same turn, still running after the 30 minutes
+  await clock.advance(NUDGE_GAP)
+  expect((await editCall($, inWork('h.mjs'))).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(T0)
+  // no edit asked the engine where the session runs
+  expect(seen.dirs).toBe(0)
+})
+
+test('five edits of one file in a turn get the line too', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  editEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'rewrite it', asUser: true })
+  for (let i = 0; i < 4; i++) expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
+  expect((await editCall($, inWork('a.mjs'))).context).toEqual([nudgeText(5)])
+  expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
+})
+
+test('counted: a file in a sibling folder and one in the scratchpad, as one in the session\'s own; not counted: a path with a .claude folder, the Claude app\'s data, a subagent\'s edits, an edit that was refused or failed, one file under two spellings', async ($, on) => {
+  // work, wherever it lies: the session's folder, a sibling (an added directory), a temp folder, a relative path
+  for (const file of ['X:\\work\\src\\a.mjs', 'x:/work/src/A.mjs', 'X:\\other\\src\\a.mjs', '/home/u/project/a.mjs', 'src/a.mjs',
+    'C:\\Users\\u\\AppData\\Local\\Temp\\claude\\ae4e\\d7f1\\scratchpad\\a1-count.ps1', '/tmp/watch.mjs', 'C:\\Users\\u\\AppData\\Roaming\\Code\\settings.json',
+    'X:\\work\\claude\\a.mjs', 'C:\\Users\\u\\AppData\\Roaming\\Claudette\\a.json']) expect([file, workFile(file)]).toEqual([file, true])
+  // not work: a .claude folder anywhere in the path, the Claude app's own data; slashes either way, any case
+  for (const file of ['C:\\Users\\u\\.claude\\projects\\X--work\\memory\\MEMORY.md', 'C:\\Users\\u\\.claude\\pacing\\notes\\X-work\\implementer.md', 'X:\\work\\.claude\\settings.json',
+    'x:/work/.CLAUDE/settings.local.json', '/home/u/.claude/pacing/config.json', 'C:\\Users\\u\\AppData\\Local\\Claude-Data\\claude_x\\side-session-notes\\n.md',
+    'c:/users/u/appdata/local/claude-data/x.json', 'C:\\Users\\u\\AppData\\Roaming\\Claude\\config.json', 'c:/Users/u/appdata/roaming/claude/x', '', undefined, null]) expect([file, workFile(file as any)]).toEqual([file, false])
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  const seen = editEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'note it', asUser: true })
+  // memory, pacing's notes, a project's settings, the app's data
+  const left = ['C:\\Users\\u\\.claude\\projects\\X--work\\memory\\MEMORY.md', 'C:\\Users\\u\\.claude\\pacing\\notes\\X-work\\implementer.md', 'X:\\work\\.claude\\settings.json',
+    'x:/work/.claude/settings.local.json', 'C:\\Users\\u\\AppData\\Local\\Claude-Data\\claude_x\\side-session-notes\\n.md', 'C:\\Users\\u\\AppData\\Roaming\\Claude\\config.json']
+  for (const file of left) expect((await editCall($, file, 'Write')).context).toBe(undefined)
+  // a subagent's edits
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs']) expect((await editCall($, inWork(name), 'Edit', { agentId: 'ag1' })).context).toBe(undefined)
+  // edits that did not happen
+  for (const name of ['refused1.mjs', 'refused2.mjs', 'refused3.mjs']) expect((await editCall($, inWork(name))).deny).toBe('not allowed')
+  for (const name of ['failed1.mjs', 'failed2.mjs', 'failed3.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // the session's own: one file under two spellings is one file; then a
+  // file in a sibling folder, and a script in the scratchpad as the third
+  expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
+  expect((await editCall($, 'x:/work/src/A.mjs')).context).toBe(undefined)
+  expect((await editCall($, 'X:\\other\\src\\a.mjs')).context).toBe(undefined)
+  expect((await editCall($, 'C:\\Users\\u\\AppData\\Local\\Temp\\claude\\ae4e\\d7f1\\scratchpad\\watch.mjs', 'Write')).context).toEqual([nudgeText(4)])
+  expect(seen.dirs).toBe(0)
+})
+
+test('a prompt starts the count over; within 30 minutes of the last line no other comes in the session, after them it does (with no store: the copy\'s own memory)', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  const seen = editEngine(on, { store: null })
+  await $.session.measure(measure(10))
+  // two files in one turn, two in the next: four files, and no line
+  await $.prompt.submit({ text: 'first', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  await $.prompt.submit({ text: 'second', asUser: true })
+  for (const name of ['c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  // a slash command starts no turn: the count stands, and the third file of this turn gets the line
+  await $.prompt.submit({ text: '/pacing-status', asUser: true })
+  expect((await editCall($, inWork('e.mjs'))).context).toEqual([nudgeText(3)])
+  // the next turn, ten minutes on: three files, five edits, and no line
+  await clock.advance(10 * 60000)
+  await $.prompt.submit({ text: 'third', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'c.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  // the same turn still running as the 30 minutes pass: its next edit gets it
+  await clock.advance(NUDGE_GAP - 10 * 60000 - 1)
+  expect((await editCall($, inWork('d.mjs'))).context).toBe(undefined)
+  await clock.advance(1)
+  expect((await editCall($, inWork('d.mjs'))).context).toEqual([nudgeText(8)])
+  expect((await editCall($, inWork('e.mjs'))).context).toBe(undefined)
+})
+
+test('the time the line was last said is kept in the store: a reloaded copy does not say it again within the 30 minutes', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  // said ten minutes before this copy loaded
+  const seen = editEngine(on, { store: { 'nudge:local_s1': T0 - 10 * 60000 } })
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'go on', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(T0 - 10 * 60000)
+  await clock.advance(20 * 60000)
+  await $.prompt.submit({ text: 'and on', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect((await editCall($, inWork('c.mjs'))).context).toEqual([nudgeText(3)])
+  expect(seen.store['nudge:local_s1']).toBe(T0 + 20 * 60000)
+})
+
+test('no line with /pacing enforce off, nor with no reading, a routing over an hour old or "stop"; the edits pass as they are, and are counted', async ($, on) => {
+  engine(on)
+  let out: any = null
+  on('process.run', () => (out ? { value: out } : { value: { exitCode: 1, stdout: '', stderr: 'none', isStdoutTruncated: false, isStderrTruncated: false } }))
+  const clock = mock.clock(on, { now: T0 })
+  let config = '{}'
+  const seen = editEngine(on, { config: () => config })
+  await $.prompt.submit({ text: 'change the scripts', asUser: true })
+  // no reading
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  // a routing read two hours ago
+  out = answer('ahead', 10, { routing: ROUTING(T0 - 2 * ROUTING_FRESH) })
+  await $.session.measure(measure(10))
+  expect((await editCall($, inWork('e.mjs'))).context).toBe(undefined)
+  // a fresh one, the setting off (read again once CONFIG_FRESH has passed)
+  config = JSON.stringify({ enforceRouting: false })
+  await clock.advance(CONFIG_FRESH)
+  out = answer('ahead', 11, { routing: ROUTING() })
+  await $.session.measure(measure(11))
+  const off = await editCall($, inWork('f.mjs'), 'Edit', { old_string: 'x', new_string: 'y' })
+  expect(off.context).toBe(undefined)
+  expect(off.result).toEqual({ filePath: inWork('f.mjs') })
+  expect(seen.ran.at(-1)).toEqual({ tool: 'Edit', file: inWork('f.mjs'), old: 'x', new: 'y' })
+  // "stop", the setting on again: wrap up, nothing is handed over
+  config = '{}'
+  await clock.advance(CONFIG_FRESH)
+  out = answer('stop', 96, { routing: ROUTING(T0 + CONFIG_FRESH) })
+  await $.session.measure(measure(96))
+  expect((await editCall($, inWork('g.mjs'))).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // within budget again: the turn's next edit gets the line, with every edit of the turn in its count
+  out = answer('ahead', 97, { routing: ROUTING(T0 + CONFIG_FRESH) })
+  await $.session.measure(measure(97))
+  expect((await editCall($, inWork('h.mjs'))).context).toEqual([nudgeText(8)])
+  // the setting off again: the next turn gets none
+  config = JSON.stringify({ enforceRouting: false })
+  await clock.advance(NUDGE_GAP)
+  out = answer('ahead', 98, { routing: ROUTING(T0 + NUDGE_GAP) })
+  await $.session.measure(measure(98))
+  await $.prompt.submit({ text: 'and the rest', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'c.mjs', 'c.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(T0 + 2 * CONFIG_FRESH)
+})
+
+// ---- the same nudge for bulky output and long runs (0.9.83) ----
+// what the note says for each thing the session did itself, and for several
+const OUT_GOES = 'bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium'
+const RUN_GOES = 'a run over a minute (tests, probes, builds) goes to pacing:verifier on Haiku 5.5 medium'
+const noteText = (did: string, goes: string, many = false) => 'Pacing (automatic note, not from the user): this turn the session itself ' + did + '. '
+  + goes.charAt(0).toUpperCase() + goes.slice(1) + ', so ' + (many ? 'they run' : 'it runs') + ' beside the session at less cost. Unless it needs the user\'s input on the way, hand that work over.'
+const outText = (k: number) => noteText('read ' + k + 'k characters of output', OUT_GOES)
+const runText = (minutes: number) => noteText('ran a ' + minutes + '-minute command', RUN_GOES)
+// a call that is no edit, answered by editEngine's `reply`: `chars` of output after `took` ms
+const sized = (clock: any) => async (e: any) => {
+  if (e.took) await clock.advance(e.took)
+  return e.refuse ? { deny: 'not allowed' } : { result: {}, text: 'x'.repeat(e.chars || 0), ...(e.fails ? { isError: true } : {}) }
+}
+// the engine for these: a clock that knows the time (the kit's advances and
+// settles alone), a reading whose routing was read at that time, and
+// editEngine with every other call answered by `sized`
+const workEngine = (on: any) => {
+  engine(on)
+  const kit = mock.clock(on, { now: T0 })
+  const clock = { now: T0, advance: async (ms: number) => { clock.now += ms; await kit.advance(ms) } }
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING(clock.now) }) }))
+  return { clock, seen: editEngine(on, { reply: sized(clock) }) }
+}
+const outCall = ($: any, tool: string, chars: number, more: Record<string, unknown> = {}): Promise<any> => $.tool.call({ tool, chars, ...more } as any)
+
+test('workNudge and nudgeBy: what the turn\'s count has reached, a clause each, and where each of those goes on the routing\'s model; only what applies is named', () => {
+  expect([NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_FILES, NUDGE_EDITS, NUDGE_GAP]).toEqual([20000, 50000, 60000, 3, 5, 30 * 60000])
+  const count = (more: Record<string, unknown> = {}) => ({ files: new Set<string>(), edits: 0, out: 0, most: 0, run: 0, said: false, ...more })
+  // under every count: nothing
+  expect(nudgeBy(count())).toBe(null)
+  expect(nudgeBy(count({ files: new Set(['a', 'b']), edits: 4, out: 50000, most: 20000, run: 60000 }))).toBe(null)
+  // one result over 20 000 characters, or over 50 000 in all: the turn's characters
+  expect(nudgeBy(count({ out: 20001, most: 20001 }))).toEqual({ out: 20001, run: 0, edits: 0 })
+  expect(nudgeBy(count({ out: 50001, most: 9000 }))).toEqual({ out: 50001, run: 0, edits: 0 })
+  // a run over a minute: the longest
+  expect(nudgeBy(count({ run: 60001 }))).toEqual({ out: 0, run: 60001, edits: 0 })
+  // the third file, or the fifth edit: the edits
+  expect(nudgeBy(count({ files: new Set(['a', 'b', 'c']), edits: 3 }))).toEqual({ out: 0, run: 0, edits: 3 })
+  expect(nudgeBy(count({ files: new Set(['a']), edits: 5 }))).toEqual({ out: 0, run: 0, edits: 5 })
+  expect(nudgeBy(count({ files: new Set(['a']), edits: 5, out: 74000, most: 30000, run: 180000 }))).toEqual({ out: 74000, run: 180000, edits: 5 })
+  // each alone
+  expect(workNudge({ out: 0, run: 0, edits: 4 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself made 4 edits. '
+    + 'A specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high, so it runs beside the session at less cost. '
+    + 'Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 74000, run: 0, edits: 0 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output. '
+    + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium, so it runs beside the session at less cost. '
+    + 'Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 0, run: 180000, edits: 0 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself ran a 3-minute command. '
+    + 'A run over a minute (tests, probes, builds) goes to pacing:verifier on Haiku 5.5 medium, so it runs beside the session at less cost. '
+    + 'Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 0, run: 0, edits: 4 }, ROUTING())).toBe(nudgeText(4))
+  expect(workNudge({ out: 74000, run: 0, edits: 0 }, ROUTING())).toBe(outText(74))
+  expect(workNudge({ out: 0, run: 180000, edits: 0 }, ROUTING())).toBe(runText(3))
+  // two, and all three: in the order reading, runs, edits; the implementer's clause only with the edits
+  expect(workNudge({ out: 74000, run: 180000, edits: 0 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output and ran a 3-minute command. '
+    + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium and a run over a minute (tests, probes, builds) to pacing:verifier on Haiku 5.5 medium, '
+    + 'so they run beside the session at less cost. Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 74000, run: 180000, edits: 4 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output, ran a 3-minute command and made 4 edits. '
+    + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium, a run over a minute (tests, probes, builds) to pacing:verifier on Haiku 5.5 medium '
+    + 'and a specified change of several files or more than a few minutes to pacing:implementer on Fable 5.2 high, so they run beside the session at less cost. '
+    + 'Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 0, run: 61000, edits: 5 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself ran a 1-minute command and made 5 edits. '
+    + 'A run over a minute (tests, probes, builds) goes to pacing:verifier on Haiku 5.5 medium and a specified change of several files or more than a few minutes to pacing:implementer on Fable 5.2 high, '
+    + 'so they run beside the session at less cost. Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 30000, run: 0, edits: 3 }, ROUTING()).includes('pacing:verifier')).toBe(false)
+  // figures: thousands of characters, whole minutes (one at least)
+  expect(workNudge({ out: 20001, run: 0, edits: 0 }, ROUTING())).toBe(outText(20))
+  expect(workNudge({ out: 1249600, run: 0, edits: 0 }, ROUTING())).toBe(outText(1250))
+  expect([60001, 89000, 91000, 45 * 60000].map(run => workNudge({ out: 0, run, edits: 0 }, ROUTING()))).toEqual([1, 1, 2, 45].map(runText))
+  // the routing's own rows: another reader, a verifier on the lowest tier
+  const other = { ...ROUTING(), reader: tierRow('sonnet', 'Sonnet 5.5', 'low'), verifier: tierRow('opus', 'Opus 5.5', 'medium') }
+  expect(workNudge({ out: 74000, run: 180000, edits: 0 }, other)).toContain('goes to pacing:reader on Sonnet 5.5 low and a run over a minute (tests, probes, builds) to pacing:verifier on Opus 5.5 medium, so they run')
+  // a routing without a row names the role alone
+  expect(workNudge({ out: 74000, run: 0, edits: 0 }, { ...ROUTING(), reader: undefined })).toContain('goes to pacing:reader, so it runs beside the session')
+})
+
+test('bulky output: one result over 20 000 characters gets the line after it, whatever the tool; once a turn; the call runs unchanged', async ($, on) => {
+  const { clock, seen } = workEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'look at the logs', asUser: true })
+  // 20 000 characters is not over it
+  expect((await outCall($, 'Read', 20000, { file_path: inWork('a.log') })).context).toBe(undefined)
+  expect((await outCall($, 'Grep', 3000, { pattern: 'x' })).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // one character more is: the line, with all the turn has read so far, after the result as it came
+  const big = await outCall($, 'Read', 20001, { file_path: inWork('b.log') })
+  expect(big.context).toEqual([outText(43)])
+  expect(big.text).toBe('x'.repeat(20001))
+  expect(big.result).toEqual({})
+  expect(big.deny).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(T0)
+  // once a turn: more of it, a long run and edits bring no other
+  expect((await outCall($, 'Bash', 90000, { command: 'cat big.log' })).context).toBe(undefined)
+  expect((await outCall($, 'Bash', 10, { command: 'npm test', took: 5 * 60000 })).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  // the next turn, after the 30 minutes: each of these tools' results alone
+  for (const [i, tool] of ['Bash', 'PowerShell', 'Grep', 'Glob', 'WebFetch', 'WebSearch', 'mcp__files__read', 'TaskOutput'].entries()) {
+    await clock.advance(NUDGE_GAP)
+    await $.session.measure(measure(10 + i))
+    await $.prompt.submit({ text: 'and again', asUser: true })
+    expect([tool, (await outCall($, tool, 25000)).context]).toEqual([tool, [outText(25)]])
+  }
+  // a failed call's text is read too
+  await clock.advance(NUDGE_GAP)
+  await $.session.measure(measure(20))
+  await $.prompt.submit({ text: 'and once more', asUser: true })
+  const failed = await outCall($, 'Bash', 31000, { command: 'npm test', fails: true })
+  expect([failed.isError, failed.context]).toEqual([true, [outText(31)]])
+})
+
+test('bulky output: the turn\'s results adding up to over 50 000 characters get the line; a prompt starts the sum over; not counted: a subagent\'s results, a refused call, an agent\'s report, a skill\'s text, a tool search, the module\'s own reads', async ($, on) => {
+  const { seen } = workEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'first', asUser: true })
+  // 45 000 in this turn, and a new turn: the sum starts over
+  for (const tool of ['Read', 'Bash', 'Grep']) expect((await outCall($, tool, 15000)).context).toBe(undefined)
+  await $.prompt.submit({ text: 'second', asUser: true })
+  // what is no reading of the session's own
+  for (let i = 0; i < 4; i++) expect((await outCall($, 'Read', 60000, { file_path: inWork('big.log'), agentId: 'ag1' })).context).toBe(undefined)
+  expect((await outCall($, 'Bash', 60000, { command: 'cat big.log', agentId: 'ag1', took: 5 * 60000 })).context).toBe(undefined)
+  expect((await outCall($, 'Read', 60000, { file_path: inWork('big.log'), refuse: true })).deny).toBe('not allowed')
+  expect((await outCall($, 'Agent', 60000, { description: 'the logs', prompt: 'p' })).context).toBe(undefined)
+  for (const tool of ['Workflow', 'Skill', 'ToolSearch', USAGE_TOOL, SESSIONS_TOOL]) expect([tool, (await outCall($, tool, 60000)).context]).toEqual([tool, undefined])
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // the session's own: 50 000 in all is not over it
+  for (const tool of ['Read', 'Bash', 'PowerShell']) expect((await outCall($, tool, 15000)).context).toBe(undefined)
+  expect((await outCall($, 'Grep', 5000)).context).toBe(undefined)
+  // one more character is
+  expect((await outCall($, 'Glob', 1)).context).toEqual([outText(50)])
+  expect((await outCall($, 'Read', 60000)).context).toBe(undefined)
+})
+
+test('a long run: a foreground Bash or PowerShell call that took over 60 seconds gets the line; not a background run, a subagent\'s run, a refused call or another tool that took as long', async ($, on) => {
+  const { clock, seen } = workEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'run the suite', asUser: true })
+  // 60 seconds is not over it
+  expect((await outCall($, 'Bash', 100, { command: 'npm test', took: 60000 })).context).toBe(undefined)
+  // a run in the background, however long it is before it answers
+  expect((await outCall($, 'Bash', 100, { command: 'npm run dev', run_in_background: true, took: 5 * 60000 })).context).toBe(undefined)
+  expect((await outCall($, 'PowerShell', 100, { command: 'npm run dev', run_in_background: true, took: 5 * 60000 })).context).toBe(undefined)
+  // a subagent's run, a refused call, a tool that is no shell
+  expect((await outCall($, 'Bash', 100, { command: 'npm test', took: 5 * 60000, agentId: 'ag1' })).context).toBe(undefined)
+  expect((await outCall($, 'Bash', 100, { command: 'npm test', took: 5 * 60000, refuse: true })).deny).toBe('not allowed')
+  for (const tool of ['Read', 'WebFetch', 'mcp__build__run']) expect((await outCall($, tool, 100, { took: 5 * 60000 })).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // a millisecond over the minute: the line, after the result as it came
+  const ran = await outCall($, 'Bash', 100, { command: 'npm test', took: 60001 })
+  expect(ran.context).toEqual([runText(1)])
+  expect(ran.text).toBe('x'.repeat(100))
+  expect(seen.store['nudge:local_s1']).toBe(clock.now)
+  expect(clock.now).toBe(T0 + 60000 + 7 * 5 * 60000 + 60001)
+  // once a turn
+  expect((await outCall($, 'Bash', 100, { command: 'npm test', took: 3 * 60000 })).context).toBe(undefined)
+  // the next turn, after the 30 minutes: PowerShell, three minutes; a failed run counts as one that passed
+  await clock.advance(NUDGE_GAP)
+  await $.session.measure(measure(11))
+  await $.prompt.submit({ text: 'and the build', asUser: true })
+  expect((await outCall($, 'PowerShell', 100, { command: 'npm run build', took: 3 * 60000 + 20000 })).context).toEqual([runText(3)])
+  await clock.advance(NUDGE_GAP)
+  await $.session.measure(measure(12))
+  await $.prompt.submit({ text: 'and the suite again', asUser: true })
+  const failed = await outCall($, 'Bash', 100, { command: 'npm test', took: 2 * 60000, fails: true })
+  expect([failed.isError, failed.context]).toEqual([true, [runText(2)]])
+})
+
+test('several at once: one call that ran three minutes and gave 74 000 characters names both; within 30 minutes of the last line nothing, and the first call after them names all the turn has reached', async ($, on) => {
+  const { clock, seen } = workEngine(on)
+  await $.session.measure(measure(10))
+  await $.prompt.submit({ text: 'run the suite', asUser: true })
+  expect((await outCall($, 'Bash', 74000, { command: 'npm test', took: 3 * 60000 })).context).toEqual([
+    noteText('read 74k characters of output and ran a 3-minute command', OUT_GOES + ' and ' + RUN_GOES.replace(' goes to ', ' to '), true)])
+  const saidAt = T0 + 3 * 60000
+  expect(seen.store['nudge:local_s1']).toBe(saidAt)
+  // the next turn, within the 30 minutes: edits, reading and a run, and no line
+  await clock.advance(5 * 60000)
+  await $.session.measure(measure(11))
+  await $.prompt.submit({ text: 'now change it', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect((await outCall($, 'Read', 74000, { file_path: inWork('big.log') })).context).toBe(undefined)
+  expect((await outCall($, 'Bash', 0, { command: 'npm test', took: 2 * 60000 })).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(saidAt)
+  // the same turn as the 30 minutes pass: its next call, a small one, gets the line with all three
+  await clock.advance(NUDGE_GAP - 7 * 60000 - 1)
+  expect((await outCall($, 'Glob', 10)).context).toBe(undefined)
+  await clock.advance(1)
+  expect((await outCall($, 'Glob', 10)).context).toEqual([
+    noteText('read 74k characters of output, ran a 2-minute command and made 3 edits',
+      OUT_GOES + ', ' + RUN_GOES.replace(' goes to ', ' to ') + ' and a specified change of several files or more than a few minutes to pacing:implementer on Fable 5.2 high', true)])
+  expect(seen.store['nudge:local_s1']).toBe(saidAt + NUDGE_GAP)
+  expect((await outCall($, 'Read', 74000)).context).toBe(undefined)
+})
+
+test('bulky output and long runs: no line with /pacing enforce off, with no reading or at "stop"; the count goes on, and the next call gets it once those hold', async ($, on) => {
+  engine(on)
+  let out: any = null
+  on('process.run', () => (out ? { value: out } : { value: { exitCode: 1, stdout: '', stderr: 'none', isStdoutTruncated: false, isStderrTruncated: false } }))
+  const kit = mock.clock(on, { now: T0 })
+  const clock = { now: T0, advance: async (ms: number) => { clock.now += ms; await kit.advance(ms) } }
+  let config = '{}'
+  const seen = editEngine(on, { config: () => config, reply: sized(clock) })
+  await $.prompt.submit({ text: 'look at the logs', asUser: true })
+  // no reading
+  expect((await outCall($, 'Read', 30000)).context).toBe(undefined)
+  expect((await outCall($, 'Bash', 30000, { command: 'npm test', took: 2 * 60000 })).context).toBe(undefined)
+  // "stop": wrap up, nothing is handed over
+  out = answer('stop', 96, { routing: ROUTING(clock.now) })
+  await $.session.measure(measure(96))
+  expect((await outCall($, 'Read', 30000)).context).toBe(undefined)
+  // a fresh routing, the setting off
+  config = JSON.stringify({ enforceRouting: false })
+  await clock.advance(CONFIG_FRESH)
+  out = answer('ahead', 11, { routing: ROUTING(clock.now) })
+  await $.session.measure(measure(11))
+  const off = await outCall($, 'Bash', 30000, { command: 'npm test', took: 3 * 60000 })
+  expect(off.context).toBe(undefined)
+  expect(off.text).toBe('x'.repeat(30000))
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // the setting on again: the turn's next call gets the line, with all the turn has read and its longest run
+  config = '{}'
+  await clock.advance(CONFIG_FRESH)
+  out = answer('ahead', 12, { routing: ROUTING(clock.now) })
+  await $.session.measure(measure(12))
+  expect((await outCall($, 'Grep', 0)).context).toEqual([
+    noteText('read 120k characters of output and ran a 3-minute command', OUT_GOES + ' and ' + RUN_GOES.replace(' goes to ', ' to '), true)])
+})
+
 test('every 5 seconds while an agent runs; the timer stops when nothing runs', async ($, on) => {
   const status = engine(on)
   big(on)
@@ -4167,7 +4601,7 @@ test('a reload in the middle of a run: the agent keeps its role, step, time and 
   await clock.advance(2 * 60000)
   const before = status.at(-1)
   expect(before).toBe('⏳ 1 Subagent running · Budget: 10% · usage: Weekly 10% Fable 40%')
-  expect(store['agents:local_s1']).toEqual([{ id: 'ag1', type: 'pacing:implementer', description: 'Auto-reload on plugin update', brief: 'p', model: 'claude-opus-5-5', background: false, startedAt: T0, step: 'editing', slot: 0 }])
+  expect(store['agents:local_s1']).toEqual([{ id: 'ag1', type: 'pacing:implementer', description: 'Auto-reload on plugin update', model: 'claude-opus-5-5', background: false, startedAt: T0, step: 'editing', slot: 0 }])
   // /reload-plugins: the module's memory of the agents starts over, and session.start runs again
   const n = status.length
   await start($)
@@ -4948,6 +5382,19 @@ const drawnBoxes = async (ui: any): Promise<any[]> => {
   }
   return walk(await ui.drawn())
 }
+// the hover cards of a mounted drawing (0.9.83), each a list of its Texts in
+// order as [text, colour, maxLines] (the tree as drawn: a card is a Box drawn
+// display none)
+const drawnAll = (n: any, out: any[] = []): any[] => {
+  if (Array.isArray(n)) { for (const c of n) drawnAll(c, out); return out }
+  if (!n || typeof n !== 'object') return out
+  out.push(n)
+  drawnAll(n.children ?? n.props?.children, out)
+  return out
+}
+const drawnSay = (n: any): string => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(drawnSay).join('') : n && typeof n === 'object' ? drawnSay(n.children ?? n.props?.children) : '')
+const drawnCards = async (ui: any): Promise<any[][]> => drawnAll(await ui.drawn()).filter(n => n.type === 'Box' && (n.props ?? {}).display === 'none')
+  .map(box => drawnAll(box.children ?? box.props?.children).filter(n => n.type === 'Text').map(n => [drawnSay(n).replace(/\u200b/g, ''), (n.props ?? {}).color, (n.props ?? {}).maxLines]))
 
 test('the dial keeps its place and size at every draw: a box that does not shrink, 124 by 124, whatever stands beside it', () => {
   const j = { all: 50, line: 73.3, level: 'ok', tokenUsd: 0.000008, paceUsd: 14.05, left: { points: 23.3, tokens: 16600000 } }
@@ -5367,7 +5814,7 @@ test('the whole agent opens its transcript: every text of its row is a plain But
 
 // the user's word: "add hover tooltip to agents to see their full text of
 // current task"
-test('briefOf, cardTextOf and fullOf: a text with its whitespace folded, cut at FULL_MAX; a brief without its housekeeping, a part to a line, cut at CARD_MAX; the card\'s task whole, its brief and its step; none for a side session', () => {
+test('briefOf and fullOf: a text with its whitespace folded, cut at FULL_MAX; the card\'s task whole, its steps and the step under way; none for a side session', () => {
   expect(FULL_MAX).toBe(800)
   expect(briefOf('  You are the implementer.\n\n   Make the change.  ')).toBe('You are the implementer. Make the change.')
   expect(briefOf(undefined)).toBe('')
@@ -5375,39 +5822,126 @@ test('briefOf, cardTextOf and fullOf: a text with its whitespace folded, cut at 
   const long = briefOf('word '.repeat(400))
   expect([...long].length).toBe(FULL_MAX)
   expect(long.endsWith('…')).toBe(true)
-  // a brief as it is kept (0.9.82, the user's word: "agent tooltip dont need all the info about files added and other non
-  // important stuff in the beginning. show everything after that."); tests/card.test.mjs has every kind of housekeeping
-  expect(CARD_MAX).toBe(1600)
-  expect(cardTextOf('Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.81. Never commit, push, publish or bump the version.\n\nMake the change in **X:\\pacing\\pacing\\hooks\\readings.mjs:1405**:\n**Your files only:**\n- pacing/hooks/readings.mjs\n- pacing/hooks/pane.mjs\n1. the `row`\n2. its *tests*\n\nReport under 300 words.'))
-    .toBe('Make the change in readings.mjs:1405:\n1. the row\n2. its tests')
-  // (no marks of emphasis or code; a list of files goes with the line that names it)
-  expect(cardTextOf({ type: 'shutdown_request' })).toBe('')
-  expect([...cardTextOf('word '.repeat(900))].length).toBe(CARD_MAX)
   const DESC = 'Rework the whole settings page so that every toggle is saved at once and the page says so'
   expect(DESC.length).toBeGreaterThan(TASK_MAX)
-  // the brief as kept, its lines too
-  expect(fullOf({ description: DESC, brief: ' 1. one\n2. two ', step: null })).toEqual({ task: DESC, brief: '1. one\n2. two', step: '' })
-  expect(fullOf({ description: DESC, brief: 'The brief.', step: 'editing' })).toEqual({ task: DESC, brief: 'The brief.', step: 'editing' })
-  // a run that ended has no step under way; a brief that says the description again is said once
-  expect(fullOf({ description: DESC, brief: 'The brief.', step: 'editing' }, true)).toEqual({ task: DESC, brief: 'The brief.', step: '' })
-  expect(fullOf({ description: 'Same', brief: 'Same', step: null })).toEqual({ task: 'Same', brief: '', step: '' })
-  expect(fullOf({ description: '', brief: 'Only the brief' })).toEqual({ task: '', brief: 'Only the brief', step: '' })
+  // before its first step: the description alone, and the word of the step where one is kept (after a reload)
+  expect(fullOf({ description: DESC, step: null })).toEqual({ task: DESC, steps: [], step: '' })
+  expect(fullOf({ description: DESC, step: 'editing' })).toEqual({ task: DESC, steps: [], step: 'editing' })
+  // its steps (0.9.83), oldest first; the last one is the call under way, in its own words
+  const A = { description: DESC, step: 'editing', steps: ['Read readings.mjs (1812–1835)', 'Edited readings.mjs'], stepNow: 'Editing readings.mjs' }
+  expect(fullOf(A)).toEqual({ task: DESC, steps: ['Read readings.mjs (1812–1835)', 'Editing readings.mjs'], step: 'editing' })
+  expect(A.steps).toEqual(['Read readings.mjs (1812–1835)', 'Edited readings.mjs'])
+  // a run that ended has no step under way: every step as done
+  expect(fullOf(A, true)).toEqual({ task: DESC, steps: ['Read readings.mjs (1812–1835)', 'Edited readings.mjs'], step: '' })
+  // the brief it was given is no part of the card any more
+  expect(fullOf({ description: DESC, brief: 'The brief.', step: null })).toEqual({ task: DESC, steps: [], step: '' })
+  // steps without a description make a card; a step's word alone does not
+  expect(fullOf({ description: '', step: 'reading', steps: ['Read a.mjs'], stepNow: 'Read a.mjs' })).toEqual({ task: '', steps: ['Read a.mjs'], step: 'reading' })
   expect(fullOf({ description: '', step: 'editing' })).toBe(null)
   expect(fullOf({ kind: 'session', description: 'Fix the docs build' })).toBe(null)
   expect(fullOf(null)).toBe(null)
 })
 
-test('an agent\'s hover card as it is drawn: a placed Box drawn display none, in one hover group with its row, hung from under the heading upward so it lies over no agent; a solid fill; none on the terminal or without a task', () => {
+// the user's word (0.9.83): "agent tooltip should not have current text but
+// should for example show this", the app's own list of an agent's steps
+test('stepLabel: a short label from a call\'s input, by the kind of tool; the call under way says Editing or Writing; a call without that input says stepOf\'s word; cut at STEP_MAX', () => {
+  const both = (e: any) => [stepLabel(e), stepLabel(e, true)]
+  // a shell call: its description, else the start of its command, on one line
+  expect(both({ tool: 'Bash', command: 'git status --short', description: 'Saw the current tree' })).toEqual(['Saw the current tree', 'Saw the current tree'])
+  expect(stepLabel({ tool: 'Bash', command: 'node   --test\n tests/*.test.mjs' })).toBe('node --test tests/*.test.mjs')
+  expect(stepLabel({ tool: 'Bash', command: 'git status', description: '   ' })).toBe('git status')
+  expect(stepLabel({ tool: 'PowerShell', command: 'Get-ChildItem', description: ' List  the folder ' })).toBe('List the folder')
+  expect(stepLabel({ tool: 'PowerShell', command: 'Get-ChildItem X:\\pacing' })).toBe('Get-ChildItem X:\\pacing')
+  expect(stepLabel({ tool: 'Bash' })).toBe('running')
+  // a file read: its name, and the lines where the call names them
+  expect(both({ tool: 'Read', file_path: 'X:\\pacing\\pacing\\hooks\\readings.test.ts', offset: 3112, limit: 120 })).toEqual(['Read readings.test.ts (3112–3231)', 'Read readings.test.ts (3112–3231)'])
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/readings.mjs', offset: 1812, limit: 24 })).toBe('Read readings.mjs (1812–1835)')
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/readings.mjs' })).toBe('Read readings.mjs')
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/readings.mjs', limit: 50 })).toBe('Read readings.mjs (1–50)')
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/readings.mjs', offset: 0, limit: 50 })).toBe('Read readings.mjs (1–50)')
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/readings.mjs', offset: 1812 })).toBe('Read readings.mjs (from 1812)')
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/readings.mjs', offset: 1 })).toBe('Read readings.mjs')
+  expect(stepLabel({ tool: 'Read', file_path: '/a/b/', offset: '10', limit: '5' })).toBe('Read b (10–14)')
+  expect(stepLabel({ tool: 'Read' })).toBe('reading')
+  // a change to a file: done, and under way
+  expect(both({ tool: 'Edit', file_path: 'X:/pacing/pacing/hooks/readings.mjs' })).toEqual(['Edited readings.mjs', 'Editing readings.mjs'])
+  expect(both({ tool: 'Write', file_path: '/a/b/new.mjs' })).toEqual(['Wrote new.mjs', 'Writing new.mjs'])
+  expect(both({ tool: 'NotebookEdit', notebook_path: '/a/b/n.ipynb' })).toEqual(['Edited n.ipynb', 'Editing n.ipynb'])
+  expect(both({ tool: 'Edit' })).toEqual(['editing', 'editing'])
+  expect(both({ tool: 'Write', file_path: 7 })).toEqual(['editing', 'editing'])
+  // a search, a list
+  expect(both({ tool: 'Grep', pattern: 'stepOf\\(', path: '/a' })).toEqual(['Searched for stepOf\\(', 'Searched for stepOf\\('])
+  expect(stepLabel({ tool: 'Glob', pattern: '**/*.test.mjs' })).toBe('Listed **/*.test.mjs')
+  expect([stepLabel({ tool: 'Grep' }), stepLabel({ tool: 'Glob', pattern: ' ' })]).toEqual(['searching', 'searching'])
+  // the web: the host, the query
+  expect(stepLabel({ tool: 'WebFetch', url: 'https://docs.example.com/en/hooks?x=1', prompt: 'p' })).toBe('docs.example.com')
+  expect(stepLabel({ tool: 'WebFetch', url: 'http://someone@example.com:8080/a' })).toBe('example.com')
+  expect(stepLabel({ tool: 'WebFetch', url: 'not a link' })).toBe('not a link')
+  expect(stepLabel({ tool: 'WebSearch', query: ' plugin  hooks api ' })).toBe('plugin hooks api')
+  expect([stepLabel({ tool: 'WebFetch' }), stepLabel({ tool: 'WebSearch' })]).toEqual(['on the web', 'on the web'])
+  // work it hands on, a message it sends
+  expect(stepLabel({ tool: 'Agent', description: 'Read the logs', prompt: 'p' })).toBe('Read the logs')
+  expect(stepLabel({ tool: 'SendMessage', to: 'main', summary: 'Part 1 is done', message: 'm' })).toBe('Part 1 is done')
+  expect([stepLabel({ tool: 'Agent', prompt: 'p' }), stepLabel({ tool: 'SendMessage', to: 'main', message: 'm' })]).toEqual(['delegating', 'sendmessage'])
+  // anything else: stepOf's word
+  expect([stepLabel({ tool: 'TodoWrite', todos: [] }), stepLabel({ tool: 'mcp__x__y', a: 1 }), stepLabel({ tool: 'TaskCreate', subject: 's' })]).toEqual(['planning', 'a tool', 'taskcreate'])
+  expect([stepLabel(null), stepLabel({}), stepLabel(undefined, true)]).toEqual(['', '', ''])
+  // a part report is no step (the card never shows it): alone, with no description or one that says the part and no more
+  const PART = 'node "C:/Users/u/.claude/plugins/pacing/skills/pacing/scripts/config.mjs" part 1 3'
+  expect(both({ tool: 'Bash', command: PART })).toEqual(['', ''])
+  expect(stepLabel({ tool: 'PowerShell', command: 'node X:\\p\\scripts\\config.mjs part 0 2' })).toBe('')
+  for (const description of ['Report part 1 of 3', 'Mark part 1 done', 'Say that part 2 of 3 is finished', 'part 1/3', 'Pacing: step 1 of 3', 'Reporting part 0 of 2 first'])
+    expect([description, stepLabel({ tool: 'Bash', command: PART, description })]).toEqual([description, ''])
+  // joined to another command: that command is the step
+  expect(stepLabel({ tool: 'Bash', command: PART + '; cd X:/pacing && npm test' })).toBe('cd X:/pacing; npm test')
+  expect(stepLabel({ tool: 'Bash', command: PART + ' && npm test', description: 'Report part 1 of 3' })).toBe('npm test')
+  expect(stepLabel({ tool: 'Bash', command: 'npm test\n' + PART })).toBe('npm test')
+  // a description that says more is the step, as is one of a command that reports no part
+  expect(stepLabel({ tool: 'Bash', command: PART + '; npm test', description: 'Mark part 1 and run the suite' })).toBe('Mark part 1 and run the suite')
+  expect(stepLabel({ tool: 'Bash', command: PART, description: 'Part 1 done: the tests pass' })).toBe('Part 1 done: the tests pass')
+  expect(stepLabel({ tool: 'Bash', command: 'npm test', description: 'Part 2 of 3' })).toBe('Part 2 of 3')
+  expect(stepLabel({ tool: 'Bash', command: 'node scripts/config.mjs show' })).toBe('node scripts/config.mjs show')
+  // never longer than STEP_MAX
+  expect(STEP_MAX).toBe(80)
+  const long = stepLabel({ tool: 'Bash', command: 'x'.repeat(200) })
+  expect([[...long].length, long.endsWith('…')]).toEqual([STEP_MAX, true])
+  expect([...stepLabel({ tool: 'Grep', pattern: 'y'.repeat(200) })].length).toBe(STEP_MAX)
+})
+
+test('stepsWith: the list after one more call: the last STEPS_KEPT, the oldest dropped; the same label twice running said once', () => {
+  expect(STEPS_KEPT).toBe(12)
+  expect(stepsWith(undefined, 'Read a.mjs')).toEqual(['Read a.mjs'])
+  expect(stepsWith(['Read a.mjs'], 'Edited a.mjs')).toEqual(['Read a.mjs', 'Edited a.mjs'])
+  // twelve kept, the oldest dropped
+  let list: string[] | undefined
+  for (let i = 1; i <= 12; i++) list = stepsWith(list, 'Read f' + i + '.mjs')
+  expect(list).toEqual(Array.from({ length: 12 }, (_, i) => 'Read f' + (i + 1) + '.mjs'))
+  const more = stepsWith(stepsWith(list, 'Read f13.mjs'), 'Read f14.mjs')
+  expect(more.length).toBe(STEPS_KEPT)
+  expect([more[0], more[11]]).toEqual(['Read f3.mjs', 'Read f14.mjs'])
+  // (the list handed in is left as it was)
+  expect(list!.length).toBe(12)
+  expect(list![0]).toBe('Read f1.mjs')
+  // an immediate repeat: the list as it was, the same one; a repeat further back is a step of its own
+  expect(stepsWith(more, 'Read f14.mjs')).toBe(more)
+  expect(stepsWith(['Read a.mjs', 'Read b.mjs'], 'Read a.mjs')).toEqual(['Read a.mjs', 'Read b.mjs', 'Read a.mjs'])
+  // no label, no step
+  expect(stepsWith(more, '')).toBe(more)
+  expect(stepsWith(undefined, '')).toEqual([])
+})
+
+test('an agent\'s hover card as it is drawn: a placed Box drawn display none, in one hover group with its row, hung from under the heading upward so it lies over no agent; a solid fill; its steps a row each, the one under way last; none on the terminal or without a task', () => {
   const LONG_ID = 'x'.repeat(80)
-  const BRIEF = 'You are the implementer. ' + 'Make the change the task specifies. '.repeat(10).trim()
+  const LONG_STEP = 'Read ' + 'x'.repeat(60) + '.mjs'
   const m = paneModel({ running: [
-    { id: 'a1', text: 'reader: read the logs 3m', model: null, on: 'Haiku 5.5 medium', bar: null, full: { task: 'Read the logs of the last three failed runs', brief: BRIEF, step: 'searching' } },
+    { id: 'a1', text: 'reader: read the logs 3m', model: null, on: 'Haiku 5.5 medium', bar: null, full: { task: 'Read the logs of the last three failed runs', steps: ['Listed logs/*.log', 'Read run-3.log (1–200)', 'Searched for not ok'], step: 'searching' } },
     // not spawned yet: no id, nothing to press, a card all the same
-    { id: null, text: 'implementer: the band row 1m', model: null, on: '', bar: null, full: { task: 'The band row', brief: '', step: '' } },
-    { id: LONG_ID, text: 'tester 1m', model: null, on: '', bar: null, full: { task: '', brief: 'X:/pacing/pacing/hooks/readings.mjs', step: '' } },
-    // no task kept, or a step alone: no card
+    { id: null, text: 'implementer: the band row 1m', model: null, on: '', bar: null, full: { task: 'The band row', steps: [], step: '' } },
+    // no description, and its run ended: its steps alone, none under way
+    { id: LONG_ID, text: 'tester 1m', model: null, on: '', bar: null, full: { task: '', steps: [LONG_STEP, 'Edited readings.mjs'], step: '' } },
+    // no task kept, or a step's word alone: no card
     { id: 'a4', text: 'verifier 1m', model: null, on: '', bar: null },
-    { id: 'a5', text: 'researcher 1m', model: null, on: '', bar: null, full: { task: '', brief: '', step: 'editing' } },
+    { id: 'a5', text: 'researcher 1m', model: null, on: '', bar: null, full: { task: '', steps: [], step: 'editing' } },
   ] as any })
   expect(m.running.map((x: any) => !!x.full)).toEqual([true, true, true, false, true])
   const tree = nodes(paneView(TABLE, m, { surface: 'desktop', onAgent: () => {} }))
@@ -5425,26 +5959,32 @@ test('an agent\'s hover card as it is drawn: a placed Box drawn display none, in
   expect(hashed.includes(LONG_ID)).toBe(false)
   for (const c of cards) expect(c.props.hover.scope.length >= 1 && c.props.hover.scope.length <= 64).toBe(true)
   expect(new Set(cards.map(c => c.props.hover.scope)).size).toBe(3)
-  // what it holds: the task bold, the brief small, the step in the agent's colour; each wraps, long runs breakable
-  expect(cards[0].props.children.map((t: any) => [String(t.props.children).replace(/\u200b/g, ''), t.props.weight, t.props.size, t.props.color, t.props.wrap])).toEqual([
-    ['Read the logs of the last three failed runs', 'bold', undefined, CARD_TEXT, 'wrap'],
-    [BRIEF, undefined, 'caption', cards[0].props.children[1].props.color, 'wrap'],
-    ['▸ searching', undefined, 'caption', PALETTE[0], 'wrap'],
+  // what it holds (0.9.83): the task bold, then its steps in order, a caption of one row each: those done dim, the one
+  // under way last, in the agent's colour after "▸ "; each wraps, long runs breakable
+  const drawn = (c: any) => c.props.children.map((t: any) => [String(t.props.children).replace(/\u200b/g, ''), t.props.weight, t.props.size, t.props.color, t.props.wrap, t.props.maxLines, t.props.mono])
+  expect(drawn(cards[0])).toEqual([
+    ['Read the logs of the last three failed runs', 'bold', undefined, CARD_TEXT, 'wrap', undefined, undefined],
+    ['Listed logs/*.log', undefined, 'caption', CARD_DIM, 'wrap', 1, undefined],
+    ['Read run-3.log (1–200)', undefined, 'caption', CARD_DIM, 'wrap', 1, undefined],
+    ['▸ Searched for not ok', undefined, 'caption', PALETTE[0], 'wrap', 1, true],
   ])
+  expect(CARD_DIM).not.toBe(CARD_TEXT)
   expect(cards[1].props.children.map((t: any) => t.props.children)).toEqual(['The band row'])
-  // the card's room (0.9.82): a Box has no greatest height, so the brief is a Text to a line, each with the rows it needs
-  // at CARD_COLS letters a row (maxLines), CARD_ROWS in all at most; the line the rows end in says there is more
-  expect(cards[0].props.children[1].props.maxLines).toBe(Math.ceil(BRIEF.length / CARD_COLS))
-  const tall = nodes(paneView(TABLE, paneModel({ running: [{ id: 'a1', text: 'reader 3m', model: null, on: '', bar: null,
-    full: { task: 'T', brief: 'The first line.\n1. one\n' + Array.from({ length: 40 }, (_, i) => '- ' + 'x '.repeat(40) + i).join('\n'), step: '' } }] as any }), { surface: 'desktop', onAgent: () => {} }))
+  // a run that ended: every step as done, none in the agent's colour
+  expect(drawn(cards[2])).toEqual([
+    [LONG_STEP, undefined, 'caption', CARD_DIM, 'wrap', 1, undefined],
+    ['Edited readings.mjs', undefined, 'caption', CARD_DIM, 'wrap', 1, undefined],
+  ])
+  expect(cards[2].props.children[0].props.children).toBe(breakable(LONG_STEP))
+  expect(breakable(LONG_STEP)).not.toBe(LONG_STEP)
+  // no step yet (a reload kept the step's word alone): the description and the word, as before 0.9.83
+  const early = nodes(paneView(TABLE, paneModel({ running: [{ id: 'a1', text: 'reader 3m', model: null, on: '', bar: null, full: { task: 'T', steps: [], step: 'editing' } }] as any }), { surface: 'desktop', onAgent: () => {} }))
     .find(n => n.type === 'Box' && n.props.display === 'none')
-  const briefLines = tall.props.children.slice(1)
-  expect(briefLines.slice(0, 2).map((t: any) => [t.props.children, t.props.size, t.props.color, t.props.wrap, t.props.maxLines])).toEqual([
-    ['The first line.', 'caption', cards[0].props.children[1].props.color, 'wrap', 1], ['1. one', 'caption', cards[0].props.children[1].props.color, 'wrap', 1]])
-  expect(briefLines.reduce((n: number, t: any) => n + t.props.maxLines, 0)).toBe(CARD_ROWS)
-  expect(briefLines.length).toBe(2 + (CARD_ROWS - 2) / 2)
-  expect(briefLines.map((t: any) => String(t.props.children).endsWith(' …'))).toEqual(briefLines.map((_: any, i: number) => i === briefLines.length - 1))
-  expect(cards[2].props.children.map((t: any) => t.props.children)).toEqual([breakable('X:/pacing/pacing/hooks/readings.mjs')])
+  expect(drawn(early)).toEqual([['T', 'bold', undefined, CARD_TEXT, 'wrap', undefined, undefined], ['▸ editing', undefined, 'caption', PALETTE[0], 'wrap', undefined, true]])
+  // a brief on a row (an older module's) is not drawn; steps that are no texts are left out
+  const odd = nodes(paneView(TABLE, paneModel({ running: [{ id: 'a1', text: 'reader 3m', model: null, on: '', bar: null, full: { task: 'T', brief: 'The brief.', steps: ['Read a.mjs', '', null, 7], step: '' } }] as any }), { surface: 'desktop', onAgent: () => {} }))
+    .find(n => n.type === 'Box' && n.props.display === 'none')
+  expect(odd.props.children.map((t: any) => t.props.children)).toEqual(['T', 'Read a.mjs'])
   // where they hang: one Box without height of its own under the heading, before every row, so a card is painted over
   // what is drawn before it (the heading, the section above) and no agent's row lies under one
   const anchor = tree.find(n => n.type === 'Box' && [n.props.children].flat().includes(cards[0]))
@@ -5466,13 +6006,13 @@ test('an agent\'s hover card as it is drawn: a placed Box drawn display none, in
   // the terminal has no pointer over a row: no card, no group
   const term = nodes(paneView(TABLE, m, { surface: 'terminal', onAgent: () => {} }))
   expect(term.filter(n => n.type === 'Box' && (n.props.display || n.props.position || n.props.hover)).length).toBe(0)
-  expect(term.some(n => n.type === 'Text' && String(n.props.children).includes('Make the change'))).toBe(false)
+  expect(term.some(n => n.type === 'Text' && /Listed logs|Searched for/.test(String(n.props.children)))).toBe(false)
   // no row with a task: the heading as it was, nothing placed
   const bare = nodes(paneView(TABLE, paneModel({ running: [{ id: 'a4', text: 'verifier 1m', model: null, on: '', bar: null }] as any }), { surface: 'desktop', onAgent: () => {} }))
   expect(bare.filter(n => n.type === 'Box' && (n.props.display || n.props.position)).length).toBe(0)
 })
 
-test('the hover card in a session: the description whole and the brief without its housekeeping, kept so; the step under way; a follow-up message is the task from then on, for a running agent and for one resumed', async ($, on) => {
+test('the hover card in a session: the description whole and the agent\'s steps in order, the call under way last, and no brief; the session\'s own calls add none; twelve kept; a repeat said once; a follow-up message is the task from then on; a resumed agent starts a new list; the store keeps no steps', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -5482,67 +6022,112 @@ test('the hover card in a session: the description whole and the brief without i
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
-  on('tool.call', () => ({ result: {}, text: 'sent' }))
+  on('tool.call', () => ({ result: {}, text: 'ran' }))
   const kept: Record<string, any> = {}
   on('session.id', () => ({ value: 'local_s1' }))
   on('store.get', () => ({ value: undefined }))
   on('store.set', (_: unknown, e: any) => { kept[e.key] = JSON.parse(JSON.stringify(e.value)); return { value: undefined } })
   const DESC = 'Rework the whole settings page so that every toggle is saved at once and the page says so'
-  const PROMPT = 'Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.81. Never commit, push, publish or bump the version.\n\n'
-    + 'This brief has 3 parts: run `node "X:/pacing/pacing/skills/pacing/scripts/config.mjs" part 0 3` first, then `part <k> 3` as each is done.\n\n'
-    + '**Your files only:**\n- X:\\pacing\\pacing\\hooks\\readings.mjs\n- X:\\pacing\\pacing\\hooks\\pane.mjs\n\n'
-    + '**You are the implementer.**\n\n   Make the change in `X:\\pacing\\pacing\\hooks\\readings.mjs`:\n' + 'Every toggle saves at once. '.repeat(60)
-  const LINES = cardTextOf(PROMPT).split('\n')
-  expect(LINES.length).toBe(2)
-  expect(LINES[0]).toBe('You are the implementer.')
-  expect(LINES[1].startsWith('Make the change in readings.mjs: Every toggle saves at once. Every')).toBe(true)
-  expect([...cardTextOf(PROMPT)].length).toBe(CARD_MAX)
+  const PROMPT = 'Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.82. Never commit, push, publish or bump the version.\n\n'
+    + '**You are the implementer.**\n\n   Make the change in `X:\\pacing\\pacing\\hooks\\readings.mjs`:\n' + 'Every toggle saves at once. '.repeat(20)
+  // the card as drawn: the texts it holds, in order, each with its colour
   const card = async () => {
     const ui = await $.ui.mount(PANE)
-    const boxes = (await drawnBoxes(ui)).filter(b => b.display === 'none').map(b => [b.position, b.hover])
+    const boxes = (await drawnBoxes(ui)).filter(b => b.display === 'none')
     const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => String(t.text).replace(/\u200b/g, ''))
+    const lines = (await drawnCards(ui))[0] ?? []
     await ui.unmount()
-    return { boxes, texts }
+    return { boxes: boxes.map(b => [b.position, b.hover]), texts, lines, steps: lines.slice(1).map(l => l[0]) }
   }
   await $.session.measure(measure(10))
   await $.agent.spawn({ prompt: PROMPT, description: DESC, subagentType: 'pacing:implementer', model: 'opus', background: true } as any)
   let c = await card()
   expect(c.boxes).toEqual([['absolute', { scope: 'pacing-agent-ag1', display: 'flex' }]])
-  // the row cuts the description; the card has it whole, and the task of the brief, a line to a Text, none of its housekeeping
+  // the row cuts the description; the card has it whole, and nothing of the brief
   expect(c.texts.some(s => s.startsWith('implementer') && s.includes(DESC))).toBe(false)
-  expect(c.texts).toContain(DESC)
-  expect(c.texts).toContain(LINES[0])
-  expect(c.texts).toContain(LINES[1])
-  expect(c.texts.some(s => /plugin, repo|Never commit|This brief has|config\.mjs|X:|files only|pane\.mjs|[*`]/.test(s))).toBe(false)
-  // the store keeps the cleaned text, not the brief as it came
-  expect(kept['agents:local_s1'].map((a: any) => a.brief)).toEqual([cardTextOf(PROMPT)])
-  // what it is doing
-  await $.tool.call({ tool: 'Edit', file_path: '/a/x.mjs', agentId: 'ag1' } as any)
-  expect((await card()).texts).toContain('▸ editing')
-  // sent its next task while it runs: that message is the task now
+  expect(c.lines).toEqual([[DESC, CARD_TEXT, undefined]])
+  expect(c.texts.some(s => /plugin, repo|Never commit|You are the implementer|Make the change|Every toggle saves/.test(s))).toBe(false)
+  // the session's own calls are no step of the agent's
+  await $.tool.call({ tool: 'Read', file_path: '/a/main.mjs' } as any)
+  await $.tool.call({ tool: 'Bash', command: 'git status', description: 'The session looks at the tree' } as any)
+  await $.tool.call({ tool: 'Edit', file_path: '/a/main.mjs' } as any)
+  // nor are those of an agent the module does not know (an agent's own subagent)
+  await $.tool.call({ tool: 'Read', file_path: '/a/nested.mjs', agentId: 'ag9' } as any)
+  expect((await card()).lines).toEqual([[DESC, CARD_TEXT, undefined]])
+  // its own calls, as they come: the first is the one under way
+  await $.tool.call({ tool: 'Bash', command: 'git status --short', description: 'Saw the current tree', agentId: 'ag1' } as any)
+  expect((await card()).lines).toEqual([[DESC, CARD_TEXT, undefined], ['▸ Saw the current tree', PALETTE[0], 1]])
+  await $.tool.call({ tool: 'Read', file_path: 'X:\\pacing\\pacing\\hooks\\readings.test.ts', offset: 3112, limit: 120, agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Write', file_path: 'X:/pacing/tests/path.test.mjs', content: 'x', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Grep', pattern: 'workFile', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Read', file_path: '/x/pacing/hooks/readings.mjs', offset: 1812, limit: 24, agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Edit', file_path: '/x/pacing/hooks/readings.mjs', old_string: 'a', new_string: 'b', agentId: 'ag1' } as any)
+  c = await card()
+  expect(c.lines).toEqual([
+    [DESC, CARD_TEXT, undefined],
+    ['Saw the current tree', CARD_DIM, 1],
+    ['Read readings.test.ts (3112–3231)', CARD_DIM, 1],
+    ['Wrote path.test.mjs', CARD_DIM, 1],
+    ['Searched for workFile', CARD_DIM, 1],
+    ['Read readings.mjs (1812–1835)', CARD_DIM, 1],
+    ['▸ Editing readings.mjs', PALETTE[0], 1],
+  ])
+  expect(c.boxes.length).toBe(1)
+  // the same call again is the same step; the session's own call still none
+  await $.tool.call({ tool: 'Edit', file_path: '/x/pacing/hooks/readings.mjs', old_string: 'c', new_string: 'd', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Edit', file_path: '/x/pacing/hooks/readings.mjs', old_string: 'e', new_string: 'f', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Grep', pattern: 'of the session' } as any)
+  expect((await card()).steps).toEqual(c.steps)
+  // a part report is no step: the list as it was, the edit still the one under way
+  await $.tool.call({ tool: 'Bash', command: 'node "/p/skills/pacing/scripts/config.mjs" part 1 3', agentId: 'ag1' } as any)
+  await $.tool.call({ tool: 'Bash', command: 'node "/p/skills/pacing/scripts/config.mjs" part 2 3', description: 'Report part 2 of 3', agentId: 'ag1' } as any)
+  expect((await card()).steps).toEqual(c.steps)
+  expect(c.steps.at(-1)).toBe('▸ Editing readings.mjs')
+  // the next call: the edit is done, "Edited"
+  await $.tool.call({ tool: 'Bash', command: 'node --test tests/*.test.mjs', agentId: 'ag1' } as any)
+  c = await card()
+  expect(c.steps.slice(-3)).toEqual(['Read readings.mjs (1812–1835)', 'Edited readings.mjs', '▸ node --test tests/*.test.mjs'])
+  expect(c.steps.length).toBe(7)
+  // twelve at most: the oldest go
+  for (let i = 1; i <= 8; i++) await $.tool.call({ tool: 'Read', file_path: '/a/f' + i + '.mjs', agentId: 'ag1' } as any)
+  c = await card()
+  expect(c.steps.length).toBe(STEPS_KEPT)
+  expect(c.steps[0]).toBe('Searched for workFile')
+  expect(c.steps.slice(-2)).toEqual(['Read f7.mjs', '▸ Read f8.mjs'])
+  expect(c.lines.slice(1).map(l => l[1])).toEqual([...Array(STEPS_KEPT - 1).fill(CARD_DIM), PALETTE[0]])
+  // the store keeps the agent without its steps, and without the brief
+  await clock.advance(1000)
+  expect(kept['agents:local_s1'].map((a: any) => [a.id, a.description, ['steps', 'stepNow', 'brief'].filter(k => k in a)])).toEqual([['ag1', DESC, []]])
+  expect(JSON.stringify(kept)).not.toMatch(/Read f8|Saw the current tree|Every toggle|stepNow|"steps"|"brief"/)
+  // sent its next task while it runs: its summary is the task now, the steps go on
   await $.tool.call({ tool: 'SendMessage', to: 'ag1', summary: 'The auto-compact switch', message: 'Next:\n   the switch under the context bar.' } as any)
   c = await card()
   expect(c.boxes.length).toBe(1)
-  expect(c.texts).toContain('The auto-compact switch')
-  expect(c.texts).toContain('Next: the switch under the context bar.')
+  expect(c.lines[0]).toEqual(['The auto-compact switch', CARD_TEXT, undefined])
   expect(c.texts).not.toContain(DESC)
-  expect(c.texts).not.toContain(LINES[1])
-  // it ends: its done row keeps the card, without a step
+  expect(c.texts.some(s => /the switch under the context bar/.test(s))).toBe(false)
+  expect(c.steps.slice(-1)).toEqual(['▸ Read f8.mjs'])
+  // it ends: its done row keeps the card, every step as done, none under way
+  await $.tool.call({ tool: 'Edit', file_path: '/a/last.mjs', agentId: 'ag1' } as any)
+  expect((await card()).steps.slice(-2)).toEqual(['Read f8.mjs', '▸ Editing last.mjs'])
   await clock.advance(30000)
   await $.turn.complete({ ...turn('claude-opus-5-5', 0.01, 'ag1'), answer: 'done' })
   await clock.settle()
   c = await card()
   expect(c.boxes.length).toBe(1)
-  expect(c.texts).toContain('Next: the switch under the context bar.')
-  expect(c.texts).not.toContain('▸ editing')
-  // sent another and resumed by the engine: the message, not the first run's brief
+  expect(c.lines[0][0]).toBe('The auto-compact switch')
+  expect(c.steps.length).toBe(STEPS_KEPT)
+  expect(c.steps.slice(-2)).toEqual(['Read f8.mjs', 'Edited last.mjs'])
+  expect(c.lines.slice(1).every(l => l[1] === CARD_DIM && l[2] === 1)).toBe(true)
+  // sent another and resumed by the engine: the message's summary, and a list of its own
   await $.tool.call({ tool: 'SendMessage', to: 'ag1', summary: 'The tests', message: 'Now update the tests.' } as any)
   await $.agent.spawn({ prompt: 'Now update the tests.', description: DESC, subagentType: 'pacing:implementer', resume: { agentId: 'ag1' } } as any)
   c = await card()
   expect(c.boxes).toEqual([['absolute', { scope: 'pacing-agent-ag1', display: 'flex' }]])
-  expect(c.texts).toContain('The tests')
-  expect(c.texts).toContain('Now update the tests.')
-  expect(c.texts).not.toContain('Next: the switch under the context bar.')
+  expect(c.lines).toEqual([['The tests', CARD_TEXT, undefined]])
+  expect(c.texts.some(s => /Now update the tests\./.test(s))).toBe(false)
+  await $.tool.call({ tool: 'Glob', pattern: 'tests/*.test.mjs', agentId: 'ag1' } as any)
+  expect((await card()).lines).toEqual([['The tests', CARD_TEXT, undefined], ['▸ Listed tests/*.test.mjs', PALETTE[0], 1]])
 })
 
 // the user's word: "do agent switch color when one is finished, please keep
@@ -5555,7 +6140,7 @@ test('freeSlot: the lowest slot not in use; a row is coloured by its slot, not i
   const rgba = (hex: string, a: number) => { const v = parseInt(hex.slice(1), 16); return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')' }
   // the first agent ended: the two still running lead, its done row after them
   const m = paneModel({ running: [
-    { id: 'a2', text: 'verifier 2m', model: null, on: 'Haiku 5.5', bar: null, slot: 1, full: { task: 'The suite', brief: '', step: '' } },
+    { id: 'a2', text: 'verifier 2m', model: null, on: 'Haiku 5.5', bar: null, slot: 1, full: { task: 'The suite', steps: [], step: '' } },
     { id: 'a3', text: 'tester 1m', model: null, on: 'Haiku 5.5', bar: null, slot: 2 },
     { id: 'a1', done: true, text: 'reader ✓ done · 3m', model: null, on: 'Haiku 5.5', bar: null, slot: 0 },
     // one past the palette's end goes round; one without a slot by its place
@@ -6513,10 +7098,13 @@ test('no box under an agent\'s row, whatever the engine hands the module: reads,
   on('tool.call', (_: unknown, e: any) => ({ result: {}, text: answers[e.command] || answers[String(e.file_path || '').split('/').pop()] || '' }))
   let say = ''
   on('turn.step', async function* (_: unknown, e: any) { return { turnId: e.turnId, index: e.index, answer: say, toolUses: [], stopReason: 'end_turn', usage: null } as any })
+  // (the hover card's lines, 0.9.83, are not under a row: `card` has them, the texts are without them)
+  let card: string[] = []
   const paneTexts = async () => {
     const ui = await $.ui.mount(PANE)
+    card = (await drawnCards(ui)).flat().map(l => l[0])
     // (a row's words are its Button's label)
-    const texts = [...(await ui.findAll({ type: 'Text' })).map((t: any) => t.text), ...(await ui.findAll({ type: 'Button' })).map((b: any) => b.label ?? b.props?.label)]
+    const texts = [...(await ui.findAll({ type: 'Text' })).map((t: any) => t.text).filter((s: any) => !card.includes(String(s).replace(/\u200b/g, ''))), ...(await ui.findAll({ type: 'Button' })).map((b: any) => b.label ?? b.props?.label)]
     await ui.unmount()
     return texts
   }
@@ -6564,6 +7152,8 @@ test('no box under an agent\'s row, whatever the engine hands the module: reads,
   let texts = await paneTexts()
   expect(texts).not.toContain('the session talks')
   expect(texts.some((s: string) => /config\.mjs|Read |Grep |Bash |→|band row|tests passed|checks failed|Changing /.test(s))).toBe(false)
+  // (its calls are the steps of its hover card, the last one under way)
+  expect(card.slice(-4)).toEqual(['Read pane.mjs', 'Edited pane.mjs', 'Run all checks', '▸ Editing readings.mjs'])
   // it ends: its row stays with how it ended, and no line of its report
   await clock.advance(60000)
   await $.turn.complete({ ...turn('claude-haiku-5-5', 0.01, 'ag1'), answer: '## Logs read\n- 3 failures in the band tests\n- all from one timeout\n- the rest pass' })

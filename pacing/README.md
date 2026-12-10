@@ -72,7 +72,7 @@ very hard task only. The reader takes logs and searches on Haiku and unfamiliar 
 on the lowest tier, never above it. A role agent the session starts on
 another model or effort than the routing gives it is moved to the
 routing's before it starts (`/pacing enforce off` turns
-that off; a toast says so while the pane is hidden). The budget line is drawn against the
+that off; a toast says so while the pane is hidden). A session that in one turn edits 3 files or makes 5 edits itself, reads over 20 000 characters of output in one result (50 000 in all) or runs a command for over a minute gets one note to hand that work to the implementer, the reader or the verifier (also off with `enforce off`). The budget line is drawn against the
 weekly meter ("Weekly · all models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
 rules; `skills/pacing/SKILL.md` (reports and settings) and
 `skills/route/SKILL.md` (delegating work) are what Claude follows.

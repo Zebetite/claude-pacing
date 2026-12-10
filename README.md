@@ -153,7 +153,11 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   verifier for tests and checks, an implementer for specified edits, and
   a researcher for documentation. The plugin holds each to the routing's
   model and effort: a call that asks another is moved to it before the
-  agent starts (`/pacing enforce off` turns that off). Each
+  agent starts, and a session that in one turn edits 3 files or makes 5
+  edits itself, reads over 20 000 characters of output in one result
+  (50 000 in all) or runs a command for over a minute is told once to hand
+  that work to the implementer, the reader or the verifier
+  (`/pacing enforce off` turns both off). Each
   leaves notes per project for the next agent of its role. An agent is kept while the next task builds on
   its last, and replaced after five tasks or 150 000 tokens; the
   verifier and the researcher start fresh by default, and so does any

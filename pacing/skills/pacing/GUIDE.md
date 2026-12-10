@@ -357,10 +357,10 @@ too, until you type `/pacing-pane`. From the top:
   the desktop app in a pane of its own, "Agent transcript", with the task it
   was given, what it said and each tool it called, which follows the agent
   while it runs. In the desktop app the whole agent lights under the
-  pointer, and a card above the agents shows its whole task: what it
-  was asked in full, its brief without the housekeeping (the rules and
-  file lists a brief opens with; a path is its file's name), each part
-  on a line of its own, and what it is doing now.
+  pointer, and a card above the agents shows what it was asked in full
+  and its latest steps, a line each, the oldest first ("Read
+  readings.mjs (1812–1835)", "Searched for stepOf"), the one under way
+  last in the agent's colour ("▸ Editing readings.mjs"); twelve at most.
   An agent keeps its colour and its robot until it is gone from the
   pane, whatever ends above it. Right under the words a bold bar in
   the agent's colour: a segment per step it reports, or the time it has
@@ -535,6 +535,30 @@ What each may run on:
 Nothing is moved without a reading from the last hour, when the week is nearly used, for
 agents that are not role agents, or for an agent another agent starts.
 `/pacing enforce off` leaves every call as the session made it.
+
+**When the session does the work by itself.** That check acts only once
+the session starts an agent. So the plugin also counts three things the
+session does itself in one turn:
+
+- its edits, in whatever folder the files are, a temp folder too; only
+  Claude's own files are left out (anything in a `.claude` folder, and
+  the app's data): the third file, or the fifth edit;
+- the output it reads, whatever the tool (a file, a log, a search, a web
+  page, a connector's answer): one result over 20 000 characters, or
+  over 50 000 in the turn. An agent's report, a skill's text and a tool
+  search are not counted;
+- a long run: a shell command not started in the background that took
+  over a minute, the wait for your permission included where it asked.
+
+At the first of these it tells the session, in a line you do not see,
+what it did itself and where that work goes: bulky reading to the
+reader, runs over a minute to the verifier, a specified change of
+several files to the implementer, each on the model and effort the
+routing gives it; and to hand that work over unless it needs your input
+on the way. Only what applies is named. The call itself is never stopped
+or changed. The line comes once a turn at most and not again within 30
+minutes, never for an agent's own calls, and not with `/pacing enforce
+off`.
 
 **Seeing them work.** While agents run, the status line leads with how
 many, and still shows the budget and the usage: `⏳ 2 Subagents running ·
@@ -773,7 +797,7 @@ Every other command works as before; the whole list:
 | `/pacing week` | the last two weeks in sum: where the meter ended, the share of the time at each level, and whether it crossed the budget line |
 | `/pacing next on`, `/pacing next off` | lets the skill set, or stop setting, the default model of new sessions |
 | `/pacing switch on`, `/pacing switch off` | turns the Switch row on (the default) or off |
-| `/pacing enforce on`, `/pacing enforce off` | holds a role agent to the routing's model and effort (the default), or leaves each call as the session made it |
+| `/pacing enforce on`, `/pacing enforce off` | holds a role agent to the routing's model and effort (the default), or leaves each call as the session made it; off also stops the line that tells a session that edits several files, reads bulky output or runs a long command itself to hand that work to the implementer, the reader or the verifier |
 | `/pacing models on`, `/pacing models off` | shows or hides the pane's Models this session (hidden by default) |
 | `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default) or off: when one starts and when one ends; the status line and the row above the prompt still show them |
 | `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |

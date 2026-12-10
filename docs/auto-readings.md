@@ -2766,3 +2766,170 @@ two days of every week, unused.
   the same share at each line under 40, every case from 40 on and with no
   line figure against the answers without one, and `pace` two hours into
   the week.
+
+## A nudge when the session does an agent's work itself (0.9.83)
+
+A long-lived session on Opus 5.5 high (a large context, compacted often)
+wrote and edited scripts itself all day: 4 Writes, 6 Edits and 39 shell
+commands, with no subagent since the morning, although the routing sends
+a specified change of several files or more than a few minutes to
+`pacing:implementer`, bulky reading to `pacing:reader` and runs to
+`pacing:verifier`. The hold of 0.9.79 acts only once the session starts
+an agent; a session that starts none was told nothing. First the edits
+were counted; then, before the release, the output the session reads and
+its long runs as well.
+
+- **What is counted.** Three things the main thread does itself, in the
+  `tool.call` hook that watches every call, once the call is answered
+  (`workNote`). A subagent's call carries `agentId` and is not counted,
+  nor is a call that was refused.
+- **Edits.** The `Write`, `Edit` and `NotebookEdit` calls
+  (`EDIT_TOOLS`) that ran (not failed), on every file but Claude's own,
+  told by the path alone (`workFile`: slashes either way, any case): not
+  one with a `.claude` folder in it (memory, pacing's notes, a project's
+  settings), nor the app's data (a `Claude-Data` folder,
+  AppData/Roaming/Claude). Everything else counts, wherever it lies. The
+  first rule was "inside the session's directory" (`$.session.root()`);
+  replayed on two real sessions it never fired, since both were started
+  in one folder and edit a sibling of it, likely an added directory, and
+  the hooks API lists no added directories. A temp folder counts too:
+  one of those sessions wrote its probe scripts in its scratchpad (24
+  edits), work an implementer could do. `NUDGE_FILES` (3) files or
+  `NUDGE_EDITS` (5) edits in the turn.
+- **Bulky output.** The length of each result's text as the model reads
+  it: `text` on what `next(e)` resolves to, which the engine sets
+  whatever the tool, so a string's length and nothing stringified. Read,
+  Bash, PowerShell, Grep, Glob, WebFetch, an MCP tool, a failed call's
+  error text. One result over `NUDGE_OUT` (20 000) characters, or the
+  turn's results over `NUDGE_TURN_OUT` (50 000) in all. Not counted
+  (`NOT_READING`): what is no reading to hand over, an agent's or a
+  workflow's report, a skill's text, a tool search; and the module's own
+  reads of the usage and the sessions, which pass the same hook.
+- **A long run.** A `Bash` or `PowerShell` call (`SHELL_TOOLS`) without
+  `run_in_background` that took over `NUDGE_RUN` (60 seconds), timed
+  around `next(e)` with `$.clock.now()`; the longest of the turn is
+  named, in whole minutes. `next(e)` at `tool.call` holds the permission
+  prompt as well as the tool, so a call the person was asked about counts
+  the wait for the answer too. The run alone could be timed at
+  `tool.run`, but engines before 2.1.330 do not have that event and a
+  module that hooks it does not load there (tried on 2.1.325: "tool.run"
+  is not an event), so it is not used.
+- **A turn.** The count starts over at every prompt that starts a turn
+  (`prompt.submit`; a notification's prompt too, a slash command not).
+- **The line.** The call that reaches a count gets one line after its
+  result (the result's `context`, which the user never sees), built by
+  `workNudge` from what the count has reached (`nudgeBy`): what the
+  session did, a clause each in the order reading, runs, edits, then
+  where each of those goes, on the model and effort of the routing's row
+  for it (`reader`, `verifier`, `specified`); only what applies is
+  named. For edits alone: "Pacing (automatic note, not from the user):
+  this turn the session itself made 4 edits. A specified change of
+  several files or more than a few minutes goes to pacing:implementer on
+  Fable 5.2 high, so it runs beside the session at less cost. Unless it
+  needs the user's input on the way, hand that work over." For all
+  three: "… this turn the session itself read 74k characters of output,
+  ran a 3-minute command and made 4 edits. Bulky reading (files, logs,
+  searches) goes to pacing:reader on Haiku 5.5 medium, a run over a
+  minute (tests, probes, builds) to pacing:verifier on Haiku 5.5 medium
+  and a specified change of several files or more than a few minutes to
+  pacing:implementer on Fable 5.2 high, so they run beside the session
+  at less cost. …" The call itself is never refused or changed, and
+  there is no toast.
+- **How often.** Once a turn, and not again within `NUDGE_GAP` (30
+  minutes) in the session: the time it was last said is kept in the
+  copy's memory and in the store under the session's id
+  (`nudge:<id>`, dropped with the session's other keys when it ends), so
+  a reload does not say it again.
+- **Not said.** Where the hold moves nothing: with no routing
+  `ROUTING_FRESH` young, at "stop" (wrap up, nothing is handed over),
+  and with `/pacing enforce off`. The count goes on meanwhile, and the
+  session's next call gets the line once those hold, naming all the turn
+  has reached by then. A failure in the check leaves the call's result
+  as it was.
+- **What it costs.** A call below the counts is an addition, a look at
+  its path or at its text's length, and for a foreground shell call the
+  clock before and after; the engine is asked nothing else. From the
+  call that reaches a count: the clock and the setting (config.json as
+  kept for `CONFIG_FRESH`), and the store only when the line is due. No
+  file is read for it.
+- **Tests.** The kit's tests. Edits: the third file and once a turn,
+  five edits of one file, a sibling folder's file and a scratchpad
+  script counted, what is not counted, a prompt starting the count over,
+  the 30 minutes in memory and in the store, and no line with the
+  setting off, no reading, an old routing or "stop". Output: one result
+  of 20 001 characters and not of 20 000, each kind of tool, a failed
+  call, 50 001 in the turn and not 50 000, and what is not counted (a
+  subagent's results, a refused call, an agent's report, a skill, a tool
+  search, the module's own reads). Runs: 60 001 ms and not 60 000, a
+  background run, a subagent's run, another tool that took as long.
+  Several: one call that reaches two counts, and all three once the 30
+  minutes have passed; the wording of each (`workNudge`, `nudgeBy`).
+
+## The hover card lists the agent's steps (0.9.83)
+
+The user's word: "agent tooltip should not have current text but should
+for example show this", with a picture of the desktop app's own list of
+an agent's steps: one row per step, the oldest at the top, the one under
+way last ("Read readings.test.ts (3112–3231)", "Editing readings.mjs").
+The card showed the agent's brief, cleaned (0.9.82). Now it shows what
+the agent has done.
+
+- **A step.** `stepLabel(e, under)` in readings.mjs, pure: a short label
+  from a tool call's input alone, nothing read or asked for it. A shell
+  call (Bash, PowerShell): its `description`, else the start of its
+  command. Read: "Read <file name> (<first>–<last line>)" where the call
+  has an offset and a limit ("(1–50)" with a limit alone, "(from 1812)"
+  with an offset alone), else "Read <file name>". Edit and NotebookEdit:
+  "Edited <file name>"; Write: "Wrote <file name>"; while it is the
+  latest call (`under`) "Editing" and "Writing". Grep: "Searched for
+  <pattern>". Glob: "Listed <pattern>". WebFetch: the link's host;
+  WebSearch: the query. Agent: its description; SendMessage: its summary.
+  Anything else, and a call without that input, says `stepOf`'s word
+  ("planning", "a tool"). A file is named without its folders, a label is
+  one line, `STEP_MAX` (80) characters at most.
+- **No part report.** A shell call that runs pacing's
+  `config.mjs part <done> <total>` (see the parts an agent says) is no
+  step: with no description, or one that says the part and no more
+  ("Report part 1 of 3"), its label is the rest of the command it is
+  joined to ("npm test"), and none where it stands alone, so the list
+  stays as it was and the card never shows it. A description that says
+  more is the step as written.
+- **The list.** `stepsWith(steps, label)`: the list after one more call,
+  the last `STEPS_KEPT` (12), the oldest dropped; the same label twice
+  running is one step (three edits of one file are "Edited readings.mjs"
+  once). Built in the general `tool.call` hook where a known agent's
+  call already sets its step and its parts: `steps` on the agent's
+  record, and `stepNow`, the latest call's label under way. The main
+  session's own calls, and those of an agent the module does not know (an
+  agent's own subagent), add nothing. A draw is asked for when the list
+  or the label under way changed.
+- **Memory only.** The list is not among what the store keeps (`KEPT`),
+  so nothing of it is written anywhere, and a reload starts it again (the
+  card then says the description and the kept step's word until the next
+  call). A kept agent sent its next task by SendMessage has a new record
+  at its spawn, so a new list; one sent a task while it runs keeps its
+  list and takes the new description.
+- **What the pane gets.** `fullOf` gives a row's `full` as `task`,
+  `steps` (oldest first, the last one as `stepNow`) and `step`. A run
+  that ended has every step as done ("Edited", not "Editing") and no
+  `step`.
+- **The card** (pane.mjs): the description bold as before, then a
+  caption Text to a step, `maxLines` 1 each, those done in `CARD_DIM`,
+  the last one in the agent's colour after "▸ " where the row has a step
+  under way; a done row's are all dim. With no step yet: the description
+  and "▸ <the step's word>" as before. Twelve rows of one line and the
+  description: the card needs no row budget any more.
+- **Gone.** The brief is shown nowhere else, so what kept and cleaned it
+  went: `cardTextOf`, `HOUSEKEEPING`, `CARD_MAX` and their helpers in
+  readings.mjs, `brief` on an agent's record and in the store,
+  `nextBrief`; `cardLines`, `CARD_ROWS` and `CARD_COLS` in pane.mjs;
+  tests/card.test.mjs. A SendMessage's summary is still the row's and the
+  card's description.
+- **Tests.** The kit's tests: a label for each kind of tool, a part
+  report left out, twelve
+  kept with the oldest dropped, a repeat said once, the card as drawn
+  (the steps in order, the last in the agent's colour, a done row all
+  dim, no brief), and in a session: the session's own calls add nothing,
+  the store keeps no step, a resumed agent starts a new list.
+  scripts/pane-images.mjs draws its sample card with a list of steps
+  (`STEPS_SAMPLE`).

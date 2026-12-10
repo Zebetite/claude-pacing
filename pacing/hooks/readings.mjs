@@ -1096,6 +1096,71 @@ export const keepRuns = (runs, ms) => [...(Array.isArray(runs) ? runs : []), ms]
 const STEPS = { Read: 'reading', Grep: 'searching', Glob: 'searching', Bash: 'running', Edit: 'editing', Write: 'editing',
   NotebookEdit: 'editing', WebFetch: 'on the web', WebSearch: 'on the web', Agent: 'delegating', TodoWrite: 'planning' };
 export const stepOf = tool => STEPS[tool] || (String(tool || '').startsWith('mcp__') ? 'a tool' : String(tool || '').toLowerCase().slice(0, 12));
+// ---- an agent's recent steps, a line to a call ----
+// For the hover card of its row (the user's word, 0.9.83: "agent tooltip
+// should not have current text but should for example show this", with the
+// app's own list of an agent's steps: "Read readings.mjs (1812–1835)",
+// "Editing readings.mjs"). `stepLabel`: a short label from the call's
+// input alone, nothing read or asked for it:
+//   Bash, PowerShell       its description, else the start of its command
+//   Read                   Read <file name> (<first>–<last line>), with an
+//                          offset alone "(from <first>)", else the name
+//   Edit, NotebookEdit     Edited <file name>   under way: Editing <file name>
+//   Write                  Wrote <file name>    under way: Writing <file name>
+//   Grep, Glob             Searched for <pattern>, Listed <pattern>
+//   WebFetch, WebSearch    the host, the query
+//   Agent, SendMessage     its description, its summary
+// and anything else, or a call without that input, `stepOf`'s word; cut at
+// STEP_MAX. `under`: the label of the call while it is the latest one.
+// A part report is no step (see "real progress": a shell call running
+// `config.mjs part <done> <total>`): with no description, or one that says
+// the part and no more ("Report part 1 of 3"), the label is the rest of
+// the command it is joined to, and none ('') where it stands alone, so
+// the card never shows it.
+// `stepsWith`: the list after one more call, the last STEPS_KEPT of them,
+// the oldest dropped, the same label twice running said once. The list is
+// in the agent's record in memory alone (`steps`, with `stepNow`, the
+// latest call's label under way): not among what the store keeps (KEPT), so
+// a reload starts it again, and a kept agent sent its next task has a new
+// record and a new list.
+export const STEPS_KEPT = 12;
+export const STEP_MAX = 80;
+const oneLine = s => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '');
+const fileOf = p => (typeof p === 'string' ? p.split(/[\\/]/).filter(Boolean).pop() || '' : '');
+const lineNo = v => { const n = typeof v === 'string' ? parseInt(v, 10) : v; return typeof n === 'number' && n >= 1 ? Math.floor(n) : 0; };
+// whether a shell call's description says a part and no more
+const PART_SAID = /\b(?:parts?|steps?)\s+\d{1,3}(?:\s*(?:of|\/)?\s*\d{1,3})?\b/gi;
+const PART_FILL = /\b(?:report(?:s|ing|ed)?|mark(?:s|ing|ed)?|say(?:s|ing)?|said|tell(?:s|ing)?|not(?:e|es|ing|ed)|record(?:s|ing|ed)?|pacing(?:'s)?|progress|done|finished|complete(?:d)?|as|is|are|the|an?|of|to|for|that|this|its?|task|brief|first|start(?:s|ed)?|now)\b/gi;
+const onlyPart = said => { const rest = said.replace(PART_SAID, ' '); return rest !== said && !rest.replace(PART_FILL, ' ').replace(/[^\p{L}\p{N}]+/gu, ''); };
+const hostOfUrl = url => (/^[a-z][\w+.-]*:\/\/(?:[^/@\s]*@)?([^/:?#\s]+)/i.exec(oneLine(url)) || [])[1] || oneLine(url);
+export const stepLabel = (e, under = false) => {
+  const tool = e && e.tool, file = e ? fileOf(e.file_path || e.notebook_path) : '';
+  let s = '';
+  if (tool === 'Bash' || tool === 'PowerShell') {
+    const said = oneLine(e.description), command = typeof e.command === 'string' ? e.command : '';
+    if (!PART_CALL.test(command)) s = said || oneLine(command);
+    else if (said && !onlyPart(said)) s = said;
+    else {
+      s = oneLine(command.split(/\s*(?:;|&&|\|\||\n)\s*/).filter(c => c.trim() && !PART_CALL.test(c)).join('; '));
+      if (!s) return '';
+    }
+  } else if (tool === 'Read' && file) {
+    const first = lineNo(e.offset), rows = lineNo(e.limit);
+    s = 'Read ' + file + (rows ? ' (' + (first || 1) + '–' + ((first || 1) + rows - 1) + ')' : first > 1 ? ' (from ' + first + ')' : '');
+  } else if ((tool === 'Edit' || tool === 'NotebookEdit') && file) s = (under ? 'Editing ' : 'Edited ') + file;
+  else if (tool === 'Write' && file) s = (under ? 'Writing ' : 'Wrote ') + file;
+  else if (tool === 'Grep' && oneLine(e.pattern)) s = 'Searched for ' + oneLine(e.pattern);
+  else if (tool === 'Glob' && oneLine(e.pattern)) s = 'Listed ' + oneLine(e.pattern);
+  else if (tool === 'WebFetch') s = hostOfUrl(e.url);
+  else if (tool === 'WebSearch') s = oneLine(e.query);
+  else if (tool === 'Agent') s = oneLine(e.description);
+  else if (tool === 'SendMessage') s = oneLine(e.summary);
+  return cut(s || stepOf(tool), STEP_MAX);
+};
+export const stepsWith = (steps, label) => {
+  const was = Array.isArray(steps) ? steps : [];
+  return !label || was[was.length - 1] === label ? was : [...was, label].slice(-STEPS_KEPT);
+};
 const est = (a, now) => estimateOf(a.runs, now - a.startedAt);
 const estText = (a, now) => (est(a, now) == null ? '' : '~' + est(a, now) + '%');
 // ---- real progress: the parts an agent says it has finished ----
@@ -1196,90 +1261,23 @@ const cut = (s, n) => (chars(s) > n ? [...s].slice(0, Math.max(1, n - 1)).join('
 export const taskOf = a => (!a || a.kind === 'session' ? '' : cut(String(a.description || '').replace(/\s+/g, ' ').trim(), TASK_MAX));
 // An agent's whole task, for the hover card of its row in the pane (the
 // user's word, 0.9.81: "add hover tooltip to agents to see their full text
-// of current task"): the row cuts its description at TASK_MAX and never
-// had the brief. `briefOf`: a text with its whitespace folded, cut at
-// FULL_MAX (the description). `fullOf`: what the card holds, the
-// description whole, the brief as `cardTextOf` left it and the step under
-// way (none for a run that ended); null for a side session, whose row says
-// its whole title already, and where there is neither.
+// of current task"): the row cuts its description at TASK_MAX. `briefOf`:
+// a text with its whitespace folded, cut at FULL_MAX (the description).
+// `fullOf`: what the card holds, the description whole, the agent's steps
+// (0.9.83, see `stepLabel`: oldest first, the last one the call under way
+// in its own words, "Editing"; a run that ended has them all as done) and
+// the word of the step under way (none for a run that ended); null for a
+// side session, whose row says its whole title already, and where there
+// is neither a description nor a step. The brief an agent was given is
+// not shown or kept any more (0.9.82 showed it, cleaned): the steps took
+// its place.
 export const FULL_MAX = 800;
 export const briefOf = text => (typeof text === 'string' ? cut(text.replace(/\s+/g, ' ').trim(), FULL_MAX) : '');
-// What the card shows of a brief (the user's word, 0.9.82: "agent tooltip
-// dont need all the info about files added and other non important stuff
-// in the beginning. show everything after that."): the task, without the
-// housekeeping a session's brief opens and ends with. `cardTextOf`, done
-// once as the brief comes (an Agent call, a SendMessage follow-up), so an
-// agent's record and the store keep the cleaned text, CARD_MAX at most:
-// - its lines: a numbered part, a bullet or a heading opens one, a blank
-//   line ends one, and any other line goes on with the one before it, so a
-//   brief wrapped by hand reads as written and each part has its own line;
-// - a sentence that is only a rule or plumbing is left out wherever it
-//   stands (HOUSEKEEPING, read against the sentence without the emphasis
-//   or quote it opens with: add a pattern there), and a line with nothing
-//   left goes with it; a brief of nothing else is shown whole;
-// - a "Your files only:" or "Files:" line takes the bullets and indented
-//   lines right under it along (CARD_FILES), up to the next numbered part,
-//   heading or blank line;
-// - no marks of emphasis or code: **x** and *x* are x, a backtick goes
-//   (cardPlain; a glob's * stays);
-// - a file's path is cut to its name, a ":line" after it kept: one from a
-//   drive, ~ or a dot whatever it ends in, any other only when it ends in
-//   a file's extension ("and/or", a link and "/pacing-status" stay);
-// - then all of it, cut at CARD_MAX with "…".
-export const CARD_MAX = 1600;
-export const HOUSEKEEPING = [
-  /^[^.!?:]{1,40}\bplugin, repo \S/i,                              // "Pacing plugin, repo X:\pacing (plugin X:\pacing\pacing), released 0.9.81."
-  /\bconfig\.mjs["'`]? part\b/i,                                   // "run `node ".../config.mjs" part 0 3` first, then ..."
-  /\bthis brief has \d+ parts\b/i,                                 // "This brief has 3 parts: ..."
-  /^(?:never|do not|don't) (?:commit|push|tag|publish|bump)\b/i,   // "Never commit, push, publish or bump the version."
-  /^commit nothing\b/i,                                            // "Commit nothing."
-  /^no (?:commits?|push|version bump)\b/i,                         // "No version bump."
-  /^read[- ]only\b/i,                                              // "Read-only: change no file."
-  /^plain run\b/i,                                                 // "Plain run: no judging."
-  /^read \S*BRIEF\.md\b/i,                                         // "Read X:\...\BRIEF.md first and follow its standing rules."
-  /^your files only\b/i,                                           // "**Your files only:** readings.mjs, pane.mjs."
-  /^files\s*:/i,                                                   // "Files: readings.mjs, pane.mjs."
-  /^another \w+ (?:works|is working|runs) at the same time\b/i,    // "Another implementer works at the same time on ..."
-  /^report\b.*\bunder \d+ words\b/i,                               // "Report under 350 words: ..."
-];
-const CARD_ITEM = /^(?:[-*+•]\s+|\d{1,3}[.)]\s+|#{1,6}\s+)/;
-const CARD_FILES = /^(?:[-+•]\s+)?(?:your files only|files)\s*:/i;
-const cardPlain = s => s.replace(/`/g, '').replace(/(?<![\w*\\/])\*\*(?=[\w"'(\[<])(.+?)(?<=[^\s*])\*\*(?!\*)/g, '$1').replace(/(?<![\w*\\/])\*(?=[\w"'(\[<])([^*]*?[^\s*])\*(?![\w*])/g, '$1');
-const CARD_SENTENCE = /(?<=[.!?][)"'`*]*)\s+(?=[A-Z*`"'(\[])/;
-const CARD_SEG = '[^\\s\\\\/:"\'`<>|()\\[\\]{},;]+';
-const CARD_PATH = new RegExp('(?<![\\w\\\\/.:~])(?:(?:[A-Za-z]:|~|\\.{1,2})[\\\\/](?:' + CARD_SEG + '[\\\\/])*|[\\\\/]?(?:' + CARD_SEG + '[\\\\/])+)' + CARD_SEG, 'g');
-const nameOfPath = p => {
-  const name = p.split(/[\\/]/).pop();
-  return /^(?:[A-Za-z]:|~|\.{1,2})[\\/]/.test(p) || /\.[A-Za-z]\w{0,7}\.*$/.test(name) ? name : p;
-};
-export const cardTextOf = prompt => {
-  if (typeof prompt !== 'string') return '';
-  const lines = [];
-  let open = false, files = false;
-  for (const raw of prompt.split(/\r?\n/)) {
-    const s = raw.replace(/\s+/g, ' ').trim();
-    if (!s) { open = files = false; continue; }
-    if (files) {
-      if (!/^(?:\d{1,3}[.)]|#{1,6})\s/.test(s) && (/^\s/.test(raw) || CARD_ITEM.test(s))) continue;
-      open = false;
-    }
-    files = CARD_FILES.test(s.replace(/[*_`]/g, '').trim());
-    if (open && !files && !CARD_ITEM.test(s)) lines[lines.length - 1] += ' ' + s;
-    else lines.push(s);
-    open = !/^#{1,6}\s/.test(s);
-  }
-  const left = all => lines.map(line => {
-    const mark = (line.match(CARD_ITEM) || [''])[0];
-    const kept = cardPlain(line.slice(mark.length)).split(CARD_SENTENCE).filter(s => s && (all || !HOUSEKEEPING.some(re => re.test(s.replace(/^[\s*_`"'(>]+/, '')))));
-    return kept.length ? mark + kept.join(' ') : '';
-  }).filter(Boolean);
-  const task = left(false);
-  return cut((task.length ? task : left(true)).join('\n').replace(CARD_PATH, nameOfPath), CARD_MAX);
-};
 export const fullOf = (a, done = false) => {
   if (!a || a.kind === 'session') return null;
-  const task = briefOf(a.description), brief = typeof a.brief === 'string' ? a.brief.trim() : '';
-  return task || brief ? { task, brief: brief === task ? '' : brief, step: !done && a.step ? String(a.step) : '' } : null;
+  const task = briefOf(a.description), steps = Array.isArray(a.steps) ? a.steps.map(String) : [];
+  if (!done && steps.length && a.stepNow) steps[steps.length - 1] = String(a.stepNow);
+  return task || steps.length ? { task, steps, step: !done && a.step ? String(a.step) : '' } : null;
 };
 const detail = (a, now, parts) => {
   const task = parts.task ? cut(taskOf(a), parts.task) : '';
@@ -1429,7 +1427,7 @@ async function settleAgents($, st, now) {
 // after it ended): `freeSlot` of the slots in use. Its record keeps it, the
 // finished row and the store with it, and the pane draws by it.
 export const freeSlot = used => { const taken = new Set(used); let n = 0; while (taken.has(n)) n++; return n; };
-const KEPT = ['id', 'type', 'description', 'brief', 'model', 'effort', 'background', 'workflow', 'startedAt', 'step', 'part', 'tokens', 'slot'];
+const KEPT = ['id', 'type', 'description', 'model', 'effort', 'background', 'workflow', 'startedAt', 'step', 'part', 'tokens', 'slot'];
 async function agentsKey($) { try { const id = await $.session.id(); return id ? 'agents:' + id : null; } catch { return null; } }
 function keepUnder($, kp) {
   kp.due = true;
@@ -1802,6 +1800,148 @@ export const enforcedNote = (role, x, asked, routing) => 'Pacing (automatic note
 // the toast for the user
 export const enforcedToast = (role, x, asked, routing) => ICON.switched + ' ' + role + ' moved to ' + routedText(x.model, x.effort, routing)
   + ', as the routing says (' + (asked.model || asked.effort ? 'asked: ' : 'the call named ') + routedText(asked.model, asked.effort, routing) + ')';
+
+// ---- a nudge when the session does an agent's work itself (0.9.83) ----
+// The routing sends a specified change of several files or more than a few
+// minutes to pacing:implementer, bulky reading to pacing:reader and runs
+// to pacing:verifier, and the hold above acts only once the session starts
+// an agent: a session that starts none was told nothing (live: a long
+// session on Opus 5.5 high wrote and edited scripts itself all day, 4
+// Writes, 6 Edits and 39 shell commands, with no subagent since the
+// morning). So three things the main thread does itself are counted per
+// turn (from one prompt to the next), in the hook that watches every call:
+// - its edits: the Write, Edit and NotebookEdit calls that ran, on files
+//   that are work (workFile). Which folder that work lies in is not asked:
+//   a session started in one folder edits a sibling it was given as an
+//   added directory, the engine lists no added directories, and held to
+//   its own root such a session was never told (two real sessions
+//   replayed: every edit "outside"). Left out instead is what is no work
+//   by its path: a `.claude` folder anywhere in it (memory, pacing's notes,
+//   a project's settings) and the Claude app's own data (a `Claude-Data`
+//   folder, AppData/Roaming/Claude). Everything else counts, a temp folder
+//   too: one of those sessions wrote its probe scripts in its scratchpad
+//   (24 edits), work an implementer could do. NUDGE_FILES files or
+//   NUDGE_EDITS edits in the turn;
+// - the output it reads: the length of each result's text as the model
+//   reads it (`text` on what `next(e)` gives, a string's length and no
+//   more), whatever the tool, a failed call's too. One result over
+//   NUDGE_OUT characters, or the turn's results over NUDGE_TURN_OUT in
+//   all. Not counted is what is no reading to hand over (NOT_READING): an
+//   agent's or a workflow's report, a skill's text, a tool search, and the
+//   module's own reads of the usage and the sessions;
+// - a long run: a foreground Bash or PowerShell call (no
+//   `run_in_background`) that took over NUDGE_RUN, timed around `next(e)`
+//   with the hooks' clock. (That holds the wait for the person's answer
+//   where the call was asked about; the run alone is `tool.run`'s to time,
+//   an event engines before 2.1.330 do not have: a module that hooks it
+//   does not load there.)
+// The call that reaches one of them gets one hidden line after its result,
+// naming what the session did and, for each, the role agent that work goes
+// to with the model and effort the routing gives it (workNudge). The call
+// itself is never refused or changed. Once a turn, and not again within
+// NUDGE_GAP in the session (the time it was last said is kept under the
+// session's id, 'nudge:<id>', as the room toast's day is, and in the
+// copy's memory `ed`). Not said: for a subagent's calls (`e.agentId`), nor
+// where the hold above moves nothing (no routing ROUTING_FRESH young, none
+// at "stop", `/pacing enforce off`); the count goes on meanwhile, and the
+// session's next call gets the line once those hold, naming all that
+// applies by then. A call costs a count, a look at its path or its text's
+// length, and for a foreground shell call the clock: the setting is asked
+// only from the call that reaches a count, the store only when the line
+// is due.
+export const EDIT_TOOLS = ['Write', 'Edit', 'NotebookEdit'];
+export const SHELL_TOOLS = ['Bash', 'PowerShell'];
+export const NUDGE_FILES = 3;
+export const NUDGE_EDITS = 5;
+export const NUDGE_OUT = 20000;
+export const NUDGE_TURN_OUT = 50000;
+export const NUDGE_RUN = 60 * 1000;
+export const NUDGE_GAP = 30 * 60 * 1000;
+const NOT_READING = ['Agent', 'Workflow', 'Skill', 'ToolSearch', USAGE_TOOL, SESSIONS_TOOL];
+// a path as it is compared: forward slashes, none at the end; a Windows
+// path (a drive or a share) in lower case
+const pathKey = p => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return /^([a-z]:|\/\/)/i.test(s) ? s.toLowerCase() : s; };
+// Whether an edited file is work, by its path alone (slashes either way,
+// any case): not one with a `.claude` or a `Claude-Data` folder in it, nor
+// one under AppData/Roaming/Claude.
+const NOT_WORK = /(^|\/)(\.claude|claude-data|appdata\/roaming\/claude)(\/|$)/;
+export const workFile = file => typeof file === 'string' && !!file && !NOT_WORK.test(file.replace(/\\/g, '/').toLowerCase());
+// the turn's count as it starts: the files and the edits, the characters
+// read (`out`) and the largest result (`most`), the longest run in ms,
+// whether the line was said
+const turnCount = () => ({ files: new Set(), edits: 0, out: 0, most: 0, run: 0, said: false });
+// What the turn's count has reached: { out, run, edits }, the characters
+// read, the longest run in ms and the edits, each 0 where it is under its
+// count; null where all are.
+export const nudgeBy = ed => {
+  const by = { out: ed.most > NUDGE_OUT || ed.out > NUDGE_TURN_OUT ? ed.out : 0, run: ed.run > NUDGE_RUN ? ed.run : 0,
+    edits: ed.files.size >= NUDGE_FILES || ed.edits >= NUDGE_EDITS ? ed.edits : 0 };
+  return by.out || by.run || by.edits ? by : null;
+};
+// The hidden line for the session, after the call's result: what it did
+// itself this turn (`by`, see nudgeBy), a clause each, then where each of
+// those goes, on the model and effort of the routing's row for it.
+const listed = xs => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0] || '');
+const onRow = (row, routing) => (row && row.model && row.effort ? ' on ' + routedText(row.model, row.effort, routing) : '');
+export const workNudge = (by, routing) => {
+  const did = [], goes = [];
+  if (by.out) {
+    did.push('read ' + Math.round(by.out / 1000) + 'k characters of output');
+    goes.push(['bulky reading (files, logs, searches)', 'pacing:reader' + onRow(routing.reader, routing)]);
+  }
+  if (by.run) {
+    did.push('ran a ' + Math.max(1, Math.round(by.run / 60000)) + '-minute command');
+    goes.push(['a run over a minute (tests, probes, builds)', 'pacing:verifier' + onRow(routing.verifier, routing)]);
+  }
+  if (by.edits) {
+    did.push('made ' + by.edits + ' edits');
+    goes.push(['a specified change of several files or more than a few minutes', 'pacing:implementer' + onRow(routing.specified, routing)]);
+  }
+  const where = listed(goes.map(([what, to], i) => what + (i ? ' to ' : ' goes to ') + to));
+  return 'Pacing (automatic note, not from the user): this turn the session itself ' + listed(did) + '. '
+    + where.charAt(0).toUpperCase() + where.slice(1) + ', so ' + (goes.length > 1 ? 'they run' : 'it runs') + ' beside the session at less cost. '
+    + 'Unless it needs the user\'s input on the way, hand that work over.';
+};
+// whether the line may be said now: not within NUDGE_GAP of the last one in this session
+async function nudgeDue($, ed, now) {
+  if (ed.saidAt !== null && now >= ed.saidAt && now - ed.saidAt < NUDGE_GAP) return false;
+  try {
+    const id = await $.session.id();
+    if (id) {
+      const at = await $.store.get('nudge:' + id);
+      if (typeof at === 'number' && now >= at && now - at < NUDGE_GAP) { ed.saidAt = at; return false; }
+      await $.store.set('nudge:' + id, now);
+    }
+  } catch { /* no store or no id: this copy's own memory */ }
+  ed.saidAt = now;
+  return true;
+}
+// One call of the main thread, answered (`r`): counted, and the line for
+// the session where this one reaches a count, else null. `ed`: the turn's
+// count (turnCount) and when the line was last said. `began`: when a
+// foreground shell call was handed on, null for any other call.
+async function workNote($, ed, e, r, began, reading) {
+  if (!r || r.deny || NOT_READING.includes(e.tool)) return null;
+  let now = null;
+  if (EDIT_TOOLS.includes(e.tool) && !r.isError) {
+    const file = e.tool === 'NotebookEdit' ? e.notebook_path : e.file_path;
+    if (workFile(file)) { ed.edits++; ed.files.add(pathKey(file)); }
+  }
+  if (typeof r.text === 'string') { ed.out += r.text.length; if (r.text.length > ed.most) ed.most = r.text.length; }
+  if (began !== null) {
+    now = await $.clock.now();
+    if (now - began > ed.run) ed.run = now - began;
+  }
+  const by = ed.said ? null : nudgeBy(ed);
+  if (!by) return null;
+  const routing = reading && reading.level !== 'stop' ? reading.routing : null;
+  if (!routing) return null;
+  if (now === null) now = await $.clock.now();
+  const age = now - Date.parse(routing.at);
+  if (!(age >= 0 && age < ROUTING_FRESH) || !(await enforceOn($)) || !(await nudgeDue($, ed, now))) return null;
+  ed.said = true;
+  return workNudge(by, routing);
+}
 // what a run's usage spent, { in, out, read, write }, or null without usage
 export const spentOf = u => (u ? { in: u.input_tokens || 0, out: u.output_tokens || 0, read: u.cache_read_input_tokens || 0, write: u.cache_creation_input_tokens || 0 } : null);
 export const recordArgv = (root, role, id, model, effort, tokens, spent = null) => ['node', root + '/skills/pacing/scripts/config.mjs', 'agent', role, id, model, effort, String(Math.round(tokens)),
@@ -2229,7 +2369,7 @@ async function noteLoaded($, version) {
 // sessions keep their row for that one time).
 export const PRUNED = 'prunedAt';
 export const PRUNE_EVERY = 24 * 3600000;
-const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:'];
+const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:', 'nudge:'];
 async function dropKeys($, id) {
   if (!id) return;
   for (const k of SESSION_KEYS) { try { await $.store.delete(k + id); } catch { /* no store */ } }
@@ -2699,6 +2839,11 @@ export const register = on => {
   let sw = null;
   const switchSeen = new Set();
   const rm = { day: null };
+  // what the session did itself this turn (see "a nudge when the session
+  // does an agent's work itself"): its edits, the output it read, its
+  // longest run, whether the line was said in it; and when the line was
+  // last said
+  const ed = { ...turnCount(), saidAt: null };
   // the session's own subagents and side sessions now running, by id; the
   // effort each Agent call asked for, by its tool call. `st` holds what the
   // refresh (top-level tick) reads and writes: the timer, when the agents were
@@ -2714,11 +2859,9 @@ export const register = on => {
   // description. `to` names the agent by its id or by the name its Agent
   // call gave (names: by id and by name, the id); a recipient the module does not
   // know is left alone. nextTask: the summary by id, until the resumed run's
-  // spawn takes it. nextBrief: that message's text likewise, the brief of the
-  // task it is on now (the row's hover card).
+  // spawn takes it.
   const names = new Map();
   const nextTask = new Map();
-  const nextBrief = new Map();
   // a role whose next task goes to a fresh agent: the line for the session,
   // by role, until the next prompt carries it
   const fresh = new Map();
@@ -2786,7 +2929,7 @@ export const register = on => {
       if (e.effort && e.tool_use_id) efforts.set(e.tool_use_id, e.effort);
       if (!e.agentId && e.tool_use_id) {
         const now = await $.clock.now();
-        agents.set(key, { id: key, provisional: true, type: e.subagent_type || 'general-purpose', description: e.description, brief: cardTextOf(e.prompt) || undefined,
+        agents.set(key, { id: key, provisional: true, type: e.subagent_type || 'general-purpose', description: e.description,
           model: e.model, effort: e.effort, background: !!e.run_in_background, startedAt: now, runs: [], step: null, slot: slotNow(now) });
         startTick($, st);
         $.ui.status(lineNow(now));
@@ -2804,18 +2947,24 @@ export const register = on => {
     }
   });
 
-  // what a running agent is doing: its latest tool call, and the parts it
-  // says it has finished (see "real progress"). A side session started or
+  // what a running agent is doing: its latest tool call, its recent steps
+  // (see "an agent's recent steps"), and the parts it says it has finished
+  // (see "real progress"). The main thread's own calls, and those of an
+  // agent's own subagents, add no step. A side session started or
   // messaged from the main thread: watch the side sessions for a minute,
   // from the next refresh on.
   on('tool.call', async ($, e, next) => {
     try {
       if (e.agentId && agents.has(e.agentId)) {
         const a = agents.get(e.agentId), step = stepOf(e.tool), part = partOf(e, a.part || null);
-        const stepped = step !== a.step, parted = part !== (a.part || null);
+        // (a call with no label, a part report, is no step: the list stays as it was)
+        const label = stepLabel(e), steps = label ? stepsWith(a.steps, label) : a.steps, under = label ? stepLabel(e, true) : a.stepNow;
+        const stepped = step !== a.step, parted = part !== (a.part || null), listed = steps !== a.steps || under !== a.stepNow;
         a.step = step;
         a.part = part;
-        if (stepped || parted) redraw($);
+        a.steps = steps;
+        a.stepNow = under;
+        if (stepped || parted || listed) redraw($);
         // a part said is kept at once; a step alone at the next refresh (keepAgents)
         if (parted) keepAgents($, st); else if (stepped) st.stepMoved = true;
       }
@@ -2843,13 +2992,23 @@ export const register = on => {
         const to = String(e.to || ''), id = agents.has(to) ? to : names.get(to);
         if (id) {
           nextTask.set(id, e.summary.trim());
-          nextBrief.set(id, cardTextOf(e.message));
           const a = agents.get(id);
-          if (a) { a.description = e.summary.trim(); a.brief = cardTextOf(e.message) || undefined; keepAgents($, st); redraw($); }
+          if (a) { a.description = e.summary.trim(); keepAgents($, st); redraw($); }
         }
       } catch { /* the first task's words stay */ }
     }
+    // the session's own call: a foreground shell call is timed, and what it
+    // did is counted once it is answered: its edits, the output it reads,
+    // its long runs. The call that reaches a count gets a hidden line after
+    // its result (see "a nudge when the session does an agent's work
+    // itself"); the call is never refused or changed
+    let began = null;
+    if (SHELL_TOOLS.includes(e.tool) && !e.run_in_background) {
+      try { began = await $.clock.now(); } catch { /* not timed */ }
+    }
     const r = await next(e);
+    let nudge = null;
+    try { nudge = await workNote($, ed, e, r, began, reading); } catch { /* no line */ }
     // a background task this call started, or one a TaskStop ended
     try {
       const task = taskStarted(e, r);
@@ -2869,7 +3028,7 @@ export const register = on => {
         startTick($, st);
       } catch { /* no watch */ }
     }
-    return r;
+    return nudge ? { ...r, context: [...(r.context ?? []), nudge] } : r;
   });
 
   // a subagent of the main thread starts (or a kept one is sent its next task)
@@ -2882,9 +3041,7 @@ export const register = on => {
         // the provisional entry of its Agent call, if any: the time it was first shown
         const early = agents.get('call:' + (e.tool_use_id || ''));
         if (early) agents.delete(early.id);
-        const a = { id: r.agentId, type, description: nextTask.get(r.agentId) || e.description,
-          // (a kept agent's next task: the message that sent it, else what this run was given)
-          brief: (nextBrief.has(r.agentId) ? nextBrief.get(r.agentId) : cardTextOf(e.prompt) || (early && early.brief)) || undefined, model: r.model || e.model || e.parentModel,
+        const a = { id: r.agentId, type, description: nextTask.get(r.agentId) || e.description, model: r.model || e.model || e.parentModel,
           effort: efforts.get(e.tool_use_id) || keptEffort.get(r.agentId), background: !!e.background || !!e.workflow, startedAt: early ? early.startedAt : now, runs: [], step: null };
         // its colour and robot: those of its row so far (its done row, where it
         // is given its next task; the row of its Agent call), else the next free
@@ -2895,7 +3052,6 @@ export const register = on => {
         if (e.workflow) a.workflow = true;
         efforts.delete(e.tool_use_id);
         nextTask.delete(r.agentId);
-        nextBrief.delete(r.agentId);
         names.set(r.agentId, r.agentId);
         if (e.name) names.set(e.name, r.agentId);
         if (a.effort) keptEffort.set(a.id, a.effort);
@@ -3405,7 +3561,11 @@ export const register = on => {
   });
   on('prompt.submit', async ($, e, next) => {
     // a prompt starts a turn (a slash command may run none): see pr.working
-    if (!e.command && !String(e.text || '').trimStart().startsWith('/')) pr.working = true;
+    // and the count of what the session does itself starts over (workNote)
+    if (!e.command && !String(e.text || '').trimStart().startsWith('/')) {
+      pr.working = true;
+      Object.assign(ed, turnCount());
+    }
     // the pane that waited for a surface (openPane): asked again at a
     // prompt, should a surface have attached without a session.attach; and
     // the one left undrawn as too narrow, which the person's own prompt

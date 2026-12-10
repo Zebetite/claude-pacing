@@ -30,7 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { paneView, agentTranscriptView } from '../pacing/hooks/pane.mjs';
-import { paneModel, cardTextOf } from '../pacing/hooks/readings.mjs';
+import { paneModel } from '../pacing/hooks/readings.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'docs', 'images');
@@ -123,21 +123,17 @@ const base = {
   mix: [],
   context: { used: '183k', of: '1M', pct: 18 }, contextNote: '', empty: '',
 };
-// a brief as a session writes one, housekeeping first and last: the card
-// shows what cardTextOf leaves of it (0.9.82)
-const BRIEF_SAMPLE = [
-  'Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.81. Never commit, push, publish or bump the version.',
-  '',
-  'This brief has 3 parts: run `node "X:/pacing/pacing/skills/pacing/scripts/config.mjs" part 0 3` first, then `part <k> 3` as each is done. Read X:\\pacing\\pacing\\skills\\pacing\\BRIEF.md first and follow its standing rules. **Your files only:** X:\\pacing\\pacing\\hooks\\readings.mjs, X:\\pacing\\pacing\\hooks\\readings.test.ts. Another implementer works at the same time on X:\\pacing\\pacing\\hooks\\pane.mjs.',
-  '',
-  'The user\'s word: "the row above the prompt says what the pane says already".',
-  '',
-  '1. **The row.** In X:\\pacing\\pacing\\hooks\\readings.mjs:3180, the AbovePrompt ui.render hook: the background agents\' row shows only while pacing\'s pane is not in view (paneShown).',
-  '2. **Tests.** Update the kit tests in pacing/hooks/readings.test.ts: a ui.panes stub with a paneUp switch, and a check at its end.',
-  '3. **Checks.** Run `claude plugin test X:/pacing/pacing` and `node --test tests/*.test.mjs`; both must pass.',
-  '',
-  'Report under 300 words: files and lines, test counts.',
-].join('\n');
+// an agent's steps as its hover card lists them (0.9.83): oldest first,
+// the last one the call under way
+const STEPS_SAMPLE = [
+  'Saw the current tree, the README and the tests',
+  'Replaced the directory check with a path rule',
+  'Read readings.test.ts (3112–3231)',
+  'Rewrote the tests for the path rule',
+  'Repair the six spots and run the suite',
+  'Read readings.mjs (1812–1835)',
+  'Editing readings.mjs',
+];
 const SHOTS = [
   {
     // the default ladder (0.9.66): the session on Opus 5.5 high, Fable 5.2
@@ -153,12 +149,12 @@ const SHOTS = [
       ...made({ all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2' },
       { model: 'claude-opus-5-5', effort: 'high' }, [
         { id: 'a1', text: 'reviewer: the release notes, step 1 of 3 · 6m', words: 'reviewer: the release notes, reading', prog: '1/3', time: '6m', model: 'claude-fable-5-2', effort: 'high', on: 'Fable 5.2 high', bar: { done: 1, total: 3 },
-          full: { task: 'Review the release notes of 0.9.81', brief: 'Read docs/auto-readings.md and the notes file against the diff. Say what the notes leave out and what they say that the code does not do.', step: 'reading' } },
+          full: { task: 'Review the release notes of 0.9.81', steps: ['Read auto-readings.md', 'Show the diff since the last release', 'Read release-notes.md'], step: 'reading' } },
         { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 2, total: 4 },
           full: { task: 'The band row above the prompt: show it only while the pane is not in view',
-            brief: cardTextOf(BRIEF_SAMPLE), step: 'editing' } },
+            steps: STEPS_SAMPLE, step: 'editing' } },
         { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 },
-          full: { task: 'Read the test logs', brief: 'Read the last three runs of the suite in the logs folder and list each failing test with its first error line.', step: 'reading' } },
+          full: { task: 'Read the test logs', steps: ['Listed logs/*.log', 'Searched for not ok', 'Read run-3.log (1–200)'], step: 'reading' } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },
         { id: 'a4', done: true, text: 'researcher: the hooks API ✓ done · 3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
       ]),

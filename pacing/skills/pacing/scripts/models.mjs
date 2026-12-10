@@ -45,7 +45,9 @@ export const meterLabel = m => (m && MODELS[m] ? MODELS[m].label : 'Fable');
 // is on the ladder (set 1 fable high). reader, verifier: the models those
 // two agents run at; 'ladder' there follows the lowest tier. autoCompact:
 // enforceRouting: whether the hooks module holds a role agent's Agent call
-// to the routing's model and effort (readings.mjs enforcedOf). autoCompact:
+// to the routing's model and effort (readings.mjs enforcedOf), and tells a
+// session that edits several files itself to hand the change to the
+// implementer (readings.mjs editNote). autoCompact:
 // the window Claude Code's /autocompact is set to (the hooks module runs
 // it), a token count, 'auto' (Claude Code's own) or 'off' (left alone).
 export const tier = (model, effort) => ({ model, label: MODELS[model].label, effort });
