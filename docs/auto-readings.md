@@ -1171,6 +1171,9 @@ seconds after a turn), drops the row for that version, or does not raise
 it. A new session notes its version and tells nothing. The other sessions
 still run the older code until their own reload or a new session.
 
+Reversed in 0.9.84: see "The reload row stays in every session until it
+reloads".
+
 ## The pane after a reload: the reading, not "No reading yet" (0.9.32)
 
 The user's word: after a reload the pane said "No reading yet" and they do
@@ -2933,3 +2936,109 @@ the agent has done.
   the store keeps no step, a resumed agent starts a new list.
   scripts/pane-images.mjs draws its sample card with a list of steps
   (`STEPS_SAMPLE`).
+
+## The reload row stays in every session until it reloads (0.9.84)
+
+The user's word: "if you need to run reload plugin in every session when
+new version is installed it should keep the toast about reload in other
+sessions when running reload in one session and not close others." This
+undoes 0.9.31.
+
+- **Why the earlier rule went.** `/reload-plugins` loads the new version
+  only in the session it is typed in. Dropping the row in the others
+  left them on the old code with nothing to say so.
+- **Now.** Each session keeps its row until it runs the new version
+  itself (its own `/reload-plugins`, or a new session), or until
+  **Not now** is pressed there (for that version only). The look every
+  5 minutes raises the row in an idle session too, so a session left in
+  the background shows it when the person comes back.
+- **Gone.** `noteLoaded`, `reloadedElsewhere` and `RELOADED`: no copy
+  writes `version:<id>` or `reloadedTo` any more. `pruneKeys`, once a
+  day at a load, deletes every `version:` key and `reloadedTo` that
+  earlier versions left (a session still on one may write them again
+  until it reloads); `session.end` still deletes the session's own
+  `version:` key.
+- **Tests.** The kit's: a reload in another session leaves the row at
+  every look, and Not now still hides it; the session's own reload (a
+  copy loaded as the new version) has no row and writes nothing; the
+  daily pass deletes the old keys and leaves the others.
+
+## New sessions on Fable only while it takes specified changes (0.9.84)
+
+The user's word: "it contradicts itself". With Fable's meter on pace the
+routing sent a specified change to Opus 5.5 high, yet said "next session:
+Fable 5.2 high (room in Fable 5.2's meter)": new sessions, once on Fable,
+left only by the meter's figures (over its line, or the week far over),
+and moved onto it at 'free' room even while the week lacked the room for
+specified changes to go there.
+
+- **On and off with premMedium.** A whole session on Fable costs more
+  than a Fable implementer, so `premNextOf` takes `premMedium` (Fable
+  takes specified changes: 'free' room in its meter and the week 10
+  points under its line or set to leave allowance unused) in place of
+  `premRoom === 'free'` on both sides: moving on needs it (with the week
+  "ahead", the 5-hour window under 85 % and not the day of another
+  move), and a default already on Fable leaves at once without it, on
+  the day of the move too. 'free' keeps its band (`wasFree`, down to 15
+  points under) and its early-week scaling, so the default does not come
+  and go around one figure; a move back on waits for the next day.
+- **A trend too.** The room is null while the meter's own level is
+  "throttle" or "over", a level its trend can raise; the routing then
+  sends Fable nothing, so new sessions now leave it there as well, which
+  0.9.77 did not do ("never by a trend").
+- **Tests.** tests/line.test.mjs: without premMedium no move on, and a
+  default on Fable is off at once, on the day of the move too; with it,
+  kept. tests/budget.test.mjs: Fable 40 points under with the week 9
+  under says "next session: Opus 5.5 high", 20 under says Fable; the
+  automatic reading's sequence keeps Fable through its band and leaves
+  at 8 points under; a trend-raised "throttle" leaves at once.
+
+## The hover card reads like the app's agent view (0.9.84)
+
+The user's word, with a picture of the app's own view of an agent:
+"agent tooltip should show this". The card listed a label for each call
+(0.9.83); it now tells the agent's work as that view does, oldest first:
+
+    Ran a command, read readings.mjs
+    Now the tests.
+    Ran 6 commands, 1 failed  +56 −67
+    Now docs edits.
+    Ran 2 commands
+    Now run both checks.
+    Running node tests and kit tests
+
+- **What the agent said.** Each of its steps' visible text, the
+  `turn.step` response's `answer` for its `agentId` (the hook already
+  forwarded the stream; it now reads the answer it returns): the first
+  line with words, markdown marks left out (`saidOf`), in `CARD_TEXT`.
+  Nothing is read for the card: no `$.session.messages`, so no refresh
+  to throttle and nothing on a terminal, which draws no card.
+- **Runs of calls.** The calls between two messages are one row
+  (`feedCall`, `callsWith`, `callsText`), each kind in the order it
+  first came: "ran a command" / "ran N commands", "read <file>" / "read
+  N files", "edited <file>" / "edited N files", "searched for <pattern>"
+  / "searched for N patterns", "fetched <host>" / "fetched N pages",
+  "used <tool>" / "used N tools"; the first word capitalised, then ", N
+  failed" (a result with `isError` or `deny`). Beside it, in
+  `CARD_ADD` and `CARD_DEL`, the lines its edits added and took out:
+  an Edit's new_string and old_string, a Write's content as added; a
+  failed edit counts none. In `CARD_DIM`; the words give way to the
+  figures at a narrow width (a row Box, the words' Box `flexShrink` 1).
+- **The call under way.** From the tool.call hook until its result
+  comes back, in the agent's colour, last (`underText`): a shell call's
+  description itself, a common leading verb in its -ing form (`ingOf`:
+  "Run the tests" is "Running the tests"; any other word as it is), else
+  "Running <command>"; "Reading <file>", "Editing <file>",
+  "Writing <file>", "Searching for <pattern>", "Fetching <host>",
+  "Using <tool>". A run that ended has none.
+- **Kept.** `CARD_ROWS` (10) rows, newest last, in the agent's record in
+  memory (`feed`, `under`), not in the store; a resumed agent starts a
+  new list. A part report alone is no call. `stepLabel`, `stepsWith` and
+  `STEPS_KEPT` went; `fullOf` gives `{ task, rows }`.
+- **Tests.** The kit's: the words of a call under way and of a run
+  (grouping, counts, failures, lines), the first line of a message, the
+  rows kept, the card as drawn (colours, the figures' row, one line each,
+  no card on the terminal), and in a session: the session's own calls
+  and steps add nothing, a held call shows under way and then joins its
+  run, no messages are read, the store keeps none of it.
+  scripts/pane-images.mjs draws the picture's card (`CARD_SAMPLE`).

@@ -98,9 +98,11 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   and set to go unused at the reset), judgment work with a clear
   deliverable goes to a Fable subagent by default.
 - **Fable or Opus for the session.** While Fable's meter has that free
-  room and the week is ahead, Fable 5.2 high is the default for new
-  sessions; otherwise it is Opus 5.5 high. The default moves once a day
-  at most, by the meters' own figures, never by a trend. A session on
+  room and the week has room too (10 points under its line, or set to
+  leave allowance unused), so that specified changes go to Fable, Fable
+  5.2 high is the default for new sessions; otherwise it is Opus 5.5
+  high. The default moves onto Fable once a day at most and leaves it as
+  soon as that ends. A session on
   Fable is told to move to Opus 5.5 high when Fable's room ends, with a
   toast from 20 points over its line.
 - **Work handed out.** The session keeps judgment and quick work. A

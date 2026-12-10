@@ -112,6 +112,6 @@ version when a turn ends and every 5 minutes. In a session you have typed
 in, the new-version row then shows at once. The plugin runs nothing and
 puts nothing in the prompt box: over a remote connection Claude Code does
 not run `/reload-plugins` at all, and a new session loads the new version
-either way. Reload in one session and the row goes from your other
-sessions within five minutes; they keep the older version until you
-reload there too.
+either way. Reload in one session and the row stays in your other
+sessions: they keep the older version until you reload there too, or
+press **Not now** there.

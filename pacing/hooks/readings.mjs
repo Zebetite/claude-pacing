@@ -1096,70 +1096,138 @@ export const keepRuns = (runs, ms) => [...(Array.isArray(runs) ? runs : []), ms]
 const STEPS = { Read: 'reading', Grep: 'searching', Glob: 'searching', Bash: 'running', Edit: 'editing', Write: 'editing',
   NotebookEdit: 'editing', WebFetch: 'on the web', WebSearch: 'on the web', Agent: 'delegating', TodoWrite: 'planning' };
 export const stepOf = tool => STEPS[tool] || (String(tool || '').startsWith('mcp__') ? 'a tool' : String(tool || '').toLowerCase().slice(0, 12));
-// ---- an agent's recent steps, a line to a call ----
-// For the hover card of its row (the user's word, 0.9.83: "agent tooltip
-// should not have current text but should for example show this", with the
-// app's own list of an agent's steps: "Read readings.mjs (1812–1835)",
-// "Editing readings.mjs"). `stepLabel`: a short label from the call's
-// input alone, nothing read or asked for it:
-//   Bash, PowerShell       its description, else the start of its command
-//   Read                   Read <file name> (<first>–<last line>), with an
-//                          offset alone "(from <first>)", else the name
-//   Edit, NotebookEdit     Edited <file name>   under way: Editing <file name>
-//   Write                  Wrote <file name>    under way: Writing <file name>
-//   Grep, Glob             Searched for <pattern>, Listed <pattern>
-//   WebFetch, WebSearch    the host, the query
-//   Agent, SendMessage     its description, its summary
-// and anything else, or a call without that input, `stepOf`'s word; cut at
-// STEP_MAX. `under`: the label of the call while it is the latest one.
-// A part report is no step (see "real progress": a shell call running
-// `config.mjs part <done> <total>`): with no description, or one that says
-// the part and no more ("Report part 1 of 3"), the label is the rest of
-// the command it is joined to, and none ('') where it stands alone, so
-// the card never shows it.
-// `stepsWith`: the list after one more call, the last STEPS_KEPT of them,
-// the oldest dropped, the same label twice running said once. The list is
-// in the agent's record in memory alone (`steps`, with `stepNow`, the
-// latest call's label under way): not among what the store keeps (KEPT), so
-// a reload starts it again, and a kept agent sent its next task has a new
-// record and a new list.
-export const STEPS_KEPT = 12;
+// ---- an agent's work, as its hover card tells it ----
+// The card reads like the app's own view of an agent (the user's word,
+// 0.9.84, with a picture of it: "agent tooltip should show this"), oldest
+// first: what the agent said, a line to a message (its first line), and
+// between them one row for each run of tool calls, in a few words:
+//   Ran a command, read readings.mjs
+//   Now the tests.
+//   Ran 6 commands, 1 failed  +56 −67
+//   Running node tests and kit tests
+// A run's words name each kind of call in the order it first came: "ran a
+// command" or "ran N commands" (Bash, PowerShell), "read <file>" or "read N
+// files", "edited <file>" or "edited N files" (Edit, Write, NotebookEdit),
+// "searched for <pattern>" or "searched for N patterns" (Grep, Glob,
+// WebSearch), "fetched <host>" or "fetched N pages", "used <tool>" or "used
+// N tools" (anything else); the first word capitalised, then ", N failed"
+// where calls failed (a refusal too), and beside it the lines its edits
+// added and took out (`add`, `del`: an Edit's new_string and old_string, a
+// Write's content as added). The call under way last, in its own words
+// (`underText`): a shell call's description itself, a common verb it
+// leads with in its -ing form ("Run the tests" -> "Running the tests"),
+// else "Running <command>"; "Reading <file>",
+// "Editing <file>", "Writing <file>", "Searching for <pattern>", "Fetching
+// <host>", "Using <tool>".
+// Nothing is read for it: an agent's text is the `answer` of each of its
+// steps (turn.step, by `agentId`), and its calls are tool.call, the result
+// telling a failure; the last CARD_ROWS rows are kept (`feed`, with `under`,
+// the calls under way) in the agent's record in memory alone, not among
+// what the store keeps (KEPT): a reload starts them again, and a kept agent
+// sent its next task has a new record and a new list. A part report (a
+// shell call running `config.mjs part <done> <total>` and nothing else, see
+// "real progress") is no call here: the card never shows it.
+// (0.9.83 listed a label for each call instead, `stepLabel`, `stepsWith`.)
+export const CARD_ROWS = 10;
 export const STEP_MAX = 80;
+// an agent's message as the card shows it: at most this long (the card cuts it at its width)
+export const SAID_MAX = 200;
 const oneLine = s => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '');
 const fileOf = p => (typeof p === 'string' ? p.split(/[\\/]/).filter(Boolean).pop() || '' : '');
-const lineNo = v => { const n = typeof v === 'string' ? parseInt(v, 10) : v; return typeof n === 'number' && n >= 1 ? Math.floor(n) : 0; };
 // whether a shell call's description says a part and no more
 const PART_SAID = /\b(?:parts?|steps?)\s+\d{1,3}(?:\s*(?:of|\/)?\s*\d{1,3})?\b/gi;
 const PART_FILL = /\b(?:report(?:s|ing|ed)?|mark(?:s|ing|ed)?|say(?:s|ing)?|said|tell(?:s|ing)?|not(?:e|es|ing|ed)|record(?:s|ing|ed)?|pacing(?:'s)?|progress|done|finished|complete(?:d)?|as|is|are|the|an?|of|to|for|that|this|its?|task|brief|first|start(?:s|ed)?|now)\b/gi;
 const onlyPart = said => { const rest = said.replace(PART_SAID, ' '); return rest !== said && !rest.replace(PART_FILL, ' ').replace(/[^\p{L}\p{N}]+/gu, ''); };
 const hostOfUrl = url => (/^[a-z][\w+.-]*:\/\/(?:[^/@\s]*@)?([^/:?#\s]+)/i.exec(oneLine(url)) || [])[1] || oneLine(url);
-export const stepLabel = (e, under = false) => {
-  const tool = e && e.tool, file = e ? fileOf(e.file_path || e.notebook_path) : '';
-  let s = '';
-  if (tool === 'Bash' || tool === 'PowerShell') {
-    const said = oneLine(e.description), command = typeof e.command === 'string' ? e.command : '';
-    if (!PART_CALL.test(command)) s = said || oneLine(command);
-    else if (said && !onlyPart(said)) s = said;
-    else {
-      s = oneLine(command.split(/\s*(?:;|&&|\|\||\n)\s*/).filter(c => c.trim() && !PART_CALL.test(c)).join('; '));
-      if (!s) return '';
-    }
-  } else if (tool === 'Read' && file) {
-    const first = lineNo(e.offset), rows = lineNo(e.limit);
-    s = 'Read ' + file + (rows ? ' (' + (first || 1) + '–' + ((first || 1) + rows - 1) + ')' : first > 1 ? ' (from ' + first + ')' : '');
-  } else if ((tool === 'Edit' || tool === 'NotebookEdit') && file) s = (under ? 'Editing ' : 'Edited ') + file;
-  else if (tool === 'Write' && file) s = (under ? 'Writing ' : 'Wrote ') + file;
-  else if (tool === 'Grep' && oneLine(e.pattern)) s = 'Searched for ' + oneLine(e.pattern);
-  else if (tool === 'Glob' && oneLine(e.pattern)) s = 'Listed ' + oneLine(e.pattern);
-  else if (tool === 'WebFetch') s = hostOfUrl(e.url);
-  else if (tool === 'WebSearch') s = oneLine(e.query);
-  else if (tool === 'Agent') s = oneLine(e.description);
-  else if (tool === 'SendMessage') s = oneLine(e.summary);
-  return cut(s || stepOf(tool), STEP_MAX);
+const SHELLS = ['Bash', 'PowerShell'];
+// what a shell call says it does: its description, else its command; with a
+// part report in it, the rest of the command, or '' where that is all
+const shellSaid = e => {
+  const said = oneLine(e.description), command = typeof e.command === 'string' ? e.command : '';
+  if (!PART_CALL.test(command)) return said || oneLine(command);
+  if (said && !onlyPart(said)) return said;
+  return oneLine(command.split(/\s*(?:;|&&|\|\||\n)\s*/).filter(c => c.trim() && !PART_CALL.test(c)).join('; '));
 };
-export const stepsWith = (steps, label) => {
-  const was = Array.isArray(steps) ? steps : [];
-  return !label || was[was.length - 1] === label ? was : [...was, label].slice(-STEPS_KEPT);
+const partOnly = e => SHELLS.includes(e.tool) && PART_CALL.test(String(e.command || '')) && !shellSaid(e);
+// a description's leading verb, where it is a common one, in its -ing form;
+// any other first word (one in -ing already) as it is
+const INGS = { run: 'Running', read: 'Reading', check: 'Checking', build: 'Building', test: 'Testing', install: 'Installing', list: 'Listing',
+  find: 'Finding', search: 'Searching', fetch: 'Fetching', write: 'Writing', edit: 'Editing', start: 'Starting', stop: 'Stopping',
+  commit: 'Committing', show: 'Showing', get: 'Getting', copy: 'Copying', move: 'Moving', delete: 'Deleting' };
+export const ingOf = said => {
+  const m = /^(\p{L}+)(\s.*)?$/su.exec(said);
+  const ing = m && Object.prototype.hasOwnProperty.call(INGS, m[1].toLowerCase()) ? INGS[m[1].toLowerCase()] : null;
+  return ing ? (m[1][0] === m[1][0].toLowerCase() ? ing.toLowerCase() : ing) + (m[2] || '') : said;
+};
+const toolName = t => (String(t).startsWith('mcp__') ? String(t).split('__').pop() || 'a tool' : String(t));
+// the call under way in its own words; '' for a part report
+export const underText = e => {
+  if (!e || typeof e.tool !== 'string' || !e.tool || partOnly(e)) return '';
+  const tool = e.tool, file = fileOf(e.file_path || e.notebook_path), pattern = oneLine(e.pattern || e.query);
+  const said = SHELLS.includes(tool) ? oneLine(e.description) : '';
+  const own = said && !(PART_CALL.test(String(e.command || '')) && onlyPart(said));
+  const s = SHELLS.includes(tool) ? (own ? ingOf(said) : 'Running ' + (shellSaid(e) || 'a command'))
+    : tool === 'Read' ? 'Reading ' + (file || 'a file')
+    : tool === 'Edit' || tool === 'NotebookEdit' ? 'Editing ' + (file || 'a file')
+    : tool === 'Write' ? 'Writing ' + (file || 'a file')
+    : tool === 'Grep' || tool === 'Glob' || tool === 'WebSearch' ? 'Searching' + (pattern ? ' for ' + pattern : '')
+    : tool === 'WebFetch' ? 'Fetching ' + (hostOfUrl(e.url) || 'a page')
+    : 'Using ' + toolName(tool);
+  return cut(s, STEP_MAX);
+};
+// a run of calls: the kinds in the order they came, what each touched, and
+// the failures and lines of the whole run
+const KIND = tool => (SHELLS.includes(tool) ? 'ran' : tool === 'Read' ? 'read' : ['Edit', 'Write', 'NotebookEdit'].includes(tool) ? 'edited'
+  : ['Grep', 'Glob', 'WebSearch'].includes(tool) ? 'searched' : tool === 'WebFetch' ? 'fetched' : 'used');
+const linesIn = s => (typeof s === 'string' && s ? s.split('\n').length - (s.endsWith('\n') ? 1 : 0) : 0);
+const plus = (list, v) => (list.includes(v) ? list : [...list, v]);
+const RUN_NONE = { order: [], ran: 0, read: [], edited: [], searched: [], fetched: [], used: [], failed: 0, add: 0, del: 0 };
+// the run after one more call `e`, its result `r`
+export const callsWith = (run, e, r) => {
+  const was = run || RUN_NONE;
+  if (!e || typeof e.tool !== 'string' || !e.tool || partOnly(e)) return was;
+  const kind = KIND(e.tool), failed = !!(r && (r.isError || r.deny));
+  const n = { ...was, order: plus(was.order, kind), failed: was.failed + (failed ? 1 : 0) };
+  if (kind === 'ran') n.ran = was.ran + 1;
+  else if (kind === 'read' || kind === 'edited') n[kind] = plus(was[kind], fileOf(e.file_path || e.notebook_path));
+  else if (kind === 'searched') n.searched = plus(was.searched, oneLine(e.pattern || e.query));
+  else if (kind === 'fetched') n.fetched = plus(was.fetched, hostOfUrl(e.url));
+  else n.used = plus(was.used, toolName(e.tool));
+  if (!failed && (e.tool === 'Edit' || e.tool === 'Write')) {
+    n.add = was.add + linesIn(e.tool === 'Write' ? e.content : e.new_string);
+    n.del = was.del + (e.tool === 'Edit' ? linesIn(e.old_string) : 0);
+  }
+  return n;
+};
+// one thing by its name, several by their count: "read a.mjs", "read 3 files"
+const few = (list, verb, one, many) => verb + ' ' + (list.length > 1 ? list.length + ' ' + many : list[0] || 'a ' + one);
+export const callsText = run => {
+  if (!run || !Array.isArray(run.order) || !run.order.length) return '';
+  const s = run.order.map(k => (k === 'ran' ? (run.ran === 1 ? 'ran a command' : 'ran ' + run.ran + ' commands')
+    : k === 'read' ? few(run.read, 'read', 'file', 'files')
+    : k === 'edited' ? few(run.edited, 'edited', 'file', 'files')
+    : k === 'searched' ? few(run.searched, 'searched for', 'pattern', 'patterns')
+    : k === 'fetched' ? few(run.fetched, 'fetched', 'page', 'pages')
+    : few(run.used, 'used', 'tool', 'tools'))).join(', ') + (run.failed ? ', ' + run.failed + ' failed' : '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+// an agent's message as one line: its first line with words, markdown marks left out
+export const saidOf = text => {
+  if (typeof text !== 'string') return '';
+  const line = text.split('\n').map(l => oneLine(l.replace(/^\s*(?:#+|[-*>]|\d+[.)])\s+/, '').replace(/\*\*|__|`/g, ''))).find(Boolean) || '';
+  return cut(line, SAID_MAX);
+};
+// the card's rows after a call ended (it joins the run it follows) and after
+// a message; the last CARD_ROWS, the list handed in left as it was
+export const feedCall = (feed, e, r) => {
+  const was = Array.isArray(feed) ? feed : [], last = was[was.length - 1];
+  if (!e || typeof e.tool !== 'string' || !e.tool || partOnly(e)) return was;
+  if (last && last.calls) return [...was.slice(0, -1), { calls: callsWith(last.calls, e, r) }];
+  return [...was, { calls: callsWith(null, e, r) }].slice(-CARD_ROWS);
+};
+export const feedSaid = (feed, text) => {
+  const was = Array.isArray(feed) ? feed : [], said = saidOf(text);
+  return said ? [...was, { said }].slice(-CARD_ROWS) : was;
 };
 const est = (a, now) => estimateOf(a.runs, now - a.startedAt);
 const estText = (a, now) => (est(a, now) == null ? '' : '~' + est(a, now) + '%');
@@ -1263,21 +1331,24 @@ export const taskOf = a => (!a || a.kind === 'session' ? '' : cut(String(a.descr
 // user's word, 0.9.81: "add hover tooltip to agents to see their full text
 // of current task"): the row cuts its description at TASK_MAX. `briefOf`:
 // a text with its whitespace folded, cut at FULL_MAX (the description).
-// `fullOf`: what the card holds, the description whole, the agent's steps
-// (0.9.83, see `stepLabel`: oldest first, the last one the call under way
-// in its own words, "Editing"; a run that ended has them all as done) and
-// the word of the step under way (none for a run that ended); null for a
-// side session, whose row says its whole title already, and where there
-// is neither a description nor a step. The brief an agent was given is
-// not shown or kept any more (0.9.82 showed it, cleaned): the steps took
-// its place.
+// `fullOf`: what the card holds, the description whole and its rows
+// (0.9.84, see "an agent's work"): { kind: 'said', text } for a message,
+// { kind: 'calls', text, add, del } for a run of calls, and last
+// { kind: 'now', text } for the call under way (the latest one started;
+// none for a run that ended), CARD_ROWS at most; null for a side session,
+// whose row says its whole title already, and where there is neither a
+// description nor a row. The brief an agent was given is not shown or kept
+// any more (0.9.82 showed it, cleaned).
 export const FULL_MAX = 800;
 export const briefOf = text => (typeof text === 'string' ? cut(text.replace(/\s+/g, ' ').trim(), FULL_MAX) : '');
 export const fullOf = (a, done = false) => {
   if (!a || a.kind === 'session') return null;
-  const task = briefOf(a.description), steps = Array.isArray(a.steps) ? a.steps.map(String) : [];
-  if (!done && steps.length && a.stepNow) steps[steps.length - 1] = String(a.stepNow);
-  return task || steps.length ? { task, steps, step: !done && a.step ? String(a.step) : '' } : null;
+  const task = briefOf(a.description);
+  const rows = (Array.isArray(a.feed) ? a.feed : []).map(r => (r && r.said ? { kind: 'said', text: String(r.said) }
+    : r && r.calls ? { kind: 'calls', text: callsText(r.calls), add: r.calls.add || 0, del: r.calls.del || 0 } : null)).filter(r => r && r.text);
+  const under = !done && Array.isArray(a.under) ? a.under : [];
+  if (under.length) rows.push({ kind: 'now', text: String(under[under.length - 1].text) });
+  return task || rows.length ? { task, rows: rows.slice(-CARD_ROWS) } : null;
 };
 const detail = (a, now, parts) => {
   const task = parts.task ? cut(taskOf(a), parts.task) : '';
@@ -2340,56 +2411,43 @@ async function takeShared($, sh) {
 }
 // the version plugin.json names now; null when unreadable
 async function versionOnDisk($) { try { return versionOf(await $.fs.read($.plugin.root + '/.claude-plugin/plugin.json')); } catch { return null; } }
-// Reloaded in one session, the row stayed in the others (the user's word:
-// it leaves the message open there). /reload-plugins loads the new version
-// in the session it is typed in alone, and a reload tells a module nothing
-// of itself, so each copy notes the version it loaded as under its session
-// (`version:<id>`, in the store, which outlives the copy); a copy that finds
-// an older one there is a reload into a new version, and says so to every
-// session (RELOADED). Then the others drop the row at their next look: the
-// person has seen it and acted once. They run the older code until their
-// own reload or a new session, as before.
-export const RELOADED = 'reloadedTo';
-async function noteLoaded($, version) {
-  try {
-    const id = await $.session.id();
-    if (!id) return;
-    const key = 'version:' + id;
-    const was = await $.store.get(key);
-    if (typeof was === 'string' && was !== version) await $.store.set(RELOADED, version);
-    if (was !== version) await $.store.set(key, version);
-  } catch { /* the row stays in the others, as before */ }
-}
-// The store's keys under a session's id (the version it loaded as, the model
-// and effort last set, its running agents, its background tasks, the day of its room toast): nothing deleted them, so the
+// The row stays in every session until that session itself runs on the new
+// version (its own /reload-plugins, or a new session), or Not now is pressed
+// there (0.9.84, the user's word: "if you need to run reload plugin in every
+// session when new version is installed it should keep the toast about
+// reload in other sessions when running reload in one session and not close
+// others"). From 0.9.31 to 0.9.83 a reload in one session dropped the row in
+// all the others (each copy noted the version it loaded as under
+// `version:<id>` and a reload wrote `reloadedTo`): but /reload-plugins loads
+// the new version only in the session it is typed in, so the others went on
+// running the old code with nothing left to say so.
+// The store's keys under a session's id (the model and effort last set, its
+// running agents, its background tasks, the day of its room toast, its
+// nudge; `version:` from 0.9.31 to 0.9.83): nothing deleted them, so the
 // store gained one or more per session for good. An ending session's go
-// (session.end). Those left by sessions before that, once a day at a load:
-// a `version:` key naming another version than this copy's is a session
-// that ended or runs older code (should it reload after all, the other
-// sessions keep their row for that one time).
+// (session.end). Once a day at a load: every `version:` key and the
+// `reloadedTo` key earlier versions left (a session still on one may write
+// them again until it reloads).
 export const PRUNED = 'prunedAt';
 export const PRUNE_EVERY = 24 * 3600000;
 const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:', 'nudge:'];
+const RELOADED_OLD = 'reloadedTo';
 async function dropKeys($, id) {
   if (!id) return;
   for (const k of SESSION_KEYS) { try { await $.store.delete(k + id); } catch { /* no store */ } }
 }
-async function pruneKeys($, version) {
+async function pruneKeys($) {
   try {
     const now = await $.clock.now();
     const at = await $.store.get(PRUNED);
     if (typeof at === 'number' && now - at < PRUNE_EVERY) return;
     const keys = await $.store.keys();
-    const own = 'version:' + (await $.session.id());
     for (const key of keys) {
-      if (!key.startsWith('version:') || key === own) continue;
-      const v = await $.store.get(key);
-      if (typeof v === 'string' && v !== version) await $.store.delete(key);
+      if (key.startsWith('version:') || key === RELOADED_OLD) await $.store.delete(key);
     }
     await $.store.set(PRUNED, now);
   } catch { /* an engine without keys(): they stay */ }
 }
-async function reloadedElsewhere($, version) { try { return (await $.store.get(RELOADED)) === version; } catch { return false; } }
 // one look at the version on disk; `rl` is the copy's memory (see register).
 // Never throws: a look is a convenience, and the next one tries again.
 async function look($, rl) {
@@ -2399,14 +2457,11 @@ async function look($, rl) {
     const disk = await versionOnDisk($);
     if (!disk) return;
     // this copy's first look: what it was loaded as
-    if (rl.loaded === null) { rl.loaded = disk; await noteLoaded($, disk); await pruneKeys($, disk); return; }
-    // the row up, and the person reloaded into that version in another session
-    if (rl.row && rl.row === disk && await reloadedElsewhere($, disk)) { rl.row = null; redraw($); return; }
+    if (rl.loaded === null) { rl.loaded = disk; await pruneKeys($); return; }
     if (disk === rl.loaded || disk === rl.acted || !rl.typed()) return;
     rl.acted = disk;
-    // reloaded in another session already: no row here
-    if (await reloadedElsewhere($, disk)) return;
-    // the row for this version, unless Not now was pressed for it
+    // the row for this version, unless Not now was pressed for it; a reload
+    // in another session leaves it (0.9.84)
     if (rl.dismissed.has(disk)) return;
     rl.row = disk;
     redraw($);
@@ -2947,32 +3002,41 @@ export const register = on => {
     }
   });
 
-  // what a running agent is doing: its latest tool call, its recent steps
-  // (see "an agent's recent steps"), and the parts it says it has finished
-  // (see "real progress"). The main thread's own calls, and those of an
-  // agent's own subagents, add no step. A side session started or
-  // messaged from the main thread: watch the side sessions for a minute,
-  // from the next refresh on.
+  // what a running agent is doing: its latest tool call, the card's rows
+  // (see "an agent's work": the call under way while it runs, then its run
+  // of calls), and the parts it says it has finished (see "real progress").
+  // The main thread's own calls, and those of an agent's own subagents, add
+  // no step. A side session started or messaged from the main thread: watch
+  // the side sessions for a minute, from the next refresh on.
   on('tool.call', async ($, e, next) => {
+    // this call among the agent's calls under way (a part report is none)
+    let under = null;
     try {
       if (e.agentId && agents.has(e.agentId)) {
-        const a = agents.get(e.agentId), step = stepOf(e.tool), part = partOf(e, a.part || null);
-        // (a call with no label, a part report, is no step: the list stays as it was)
-        const label = stepLabel(e), steps = label ? stepsWith(a.steps, label) : a.steps, under = label ? stepLabel(e, true) : a.stepNow;
-        const stepped = step !== a.step, parted = part !== (a.part || null), listed = steps !== a.steps || under !== a.stepNow;
+        const a = agents.get(e.agentId), step = stepOf(e.tool), part = partOf(e, a.part || null), text = underText(e);
+        const stepped = step !== a.step, parted = part !== (a.part || null);
         a.step = step;
         a.part = part;
-        a.steps = steps;
-        a.stepNow = under;
-        if (stepped || parted || listed) redraw($);
+        if (text) { under = { text }; a.under = [...(Array.isArray(a.under) ? a.under : []), under]; }
+        if (stepped || parted || under) redraw($);
         // a part said is kept at once; a step alone at the next refresh (keepAgents)
         if (parted) keepAgents($, st); else if (stepped) st.stepMoved = true;
       }
     } catch { /* no step known */ }
     if (e.agentId) {
-      // a subagent's call: its task list (todoOf), and its parts from it
-      // where it said none
-      const r = await next(e);
+      // a subagent's call: once it has run, the card's run of calls; its
+      // task list (todoOf), and its parts from it where it said none
+      let r, threw = false;
+      try { r = await next(e); } catch (err) { threw = true; throw err; } finally {
+        try {
+          const a = agents.get(e.agentId);
+          if (a) {
+            const feed = feedCall(a.feed, e, threw ? { isError: true } : r);
+            const left = under && Array.isArray(a.under) ? a.under.filter(u => u !== under) : a.under;
+            if (feed !== a.feed || left !== a.under) { a.feed = feed; a.under = left; redraw($); }
+          }
+        } catch { /* the card as it was */ }
+      }
       try {
         const a = agents.get(e.agentId);
         const todo = a ? todoOf(a.todo, e, r) : null;
@@ -3587,7 +3651,6 @@ export const register = on => {
       if (!e.turnId && !e.isMeta && !unattended(e.origin)) attended = true;
       if (rekey) {
         rekey = false;
-        if (rl.loaded) noteLoaded($, rl.loaded);
         keepSwitch($, ss);
         keepAgents($, st);
         keepUnder($, tk.kept);
@@ -3809,8 +3872,16 @@ export const register = on => {
         if (typeof e.effort === 'string' && EFFORT_ORDER.includes(e.effort)) here.effort = e.effort;
       }
     } catch { /* not noted */ }
-    // (a subagent's step text is not shown)
-    return yield* next(e);
+    const r = yield* next(e);
+    // a subagent's step: what it said, a row of its card (see "an agent's work")
+    try {
+      const a = e.agentId ? agents.get(e.agentId) : null;
+      if (a && r) {
+        const feed = feedSaid(a.feed, r.answer);
+        if (feed !== a.feed) { a.feed = feed; redraw($); }
+      }
+    } catch { /* not shown */ }
+    return r;
   });
 
   on('session.measure', async ($, e, next) => {

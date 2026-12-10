@@ -222,31 +222,41 @@ export const WEEK_FREE = 10;
 export const premMediumOf = ({ premRoom, delta, unused, line = null }) => premRoom === 'free' && (unused !== null || delta <= -WEEK_FREE * early(line) + 1e-9);
 
 // Whether new sessions start on the per-model meter's model, off the ladder
-// (0.9.77). They move onto it at 'free' room in its meter while the week is
-// "ahead" and the 5-hour window is under FIVE_HOLD (the model costs twice
-// tier 1's on both). Once on it (the last logged reading's premiumNext) they
+// (0.9.77). They move onto it while it takes specified changes too
+// (`premMedium`: 'free' room in its meter and room in the week, 0.9.84) and
+// the week is "ahead" and the 5-hour window is under FIVE_HOLD (the model
+// costs twice tier 1's on both). Once on it (the last logged reading's premiumNext) they
 // leave by figures alone, never by a level a trend raised (a trend swings
 // from one reading to the next, and a default that followed it went on and
 // off four times in a day with the meter 30 points under its line):
 //   at once        the meter out or over its line, the week more than 5
-//                  points over its line, or nearly used ("stop")
+//                  points over its line, or nearly used ("stop"), or it
+//                  no longer takes specified changes (premMedium false:
+//                  its room no longer 'free', premRoomOf with its band and
+//                  early-week scaling, or the week without the room)
 //   the next day   the meter less than NEXT_KEEP points under its line, or
 //                  the week over its line at all
 // And one move a calendar day, as the hold (HOLD_RELEASE): the day is told by
 // its budget line, which the log carries from the reading that moved
 // (premiumNextLine). Only a move off "at once" comes on the day of another.
+// premMedium joined both sides in 0.9.84 (the user's word: "it contradicts
+// itself"): with Fable's meter on pace a specified change went to Opus 5.5
+// high while the routing still said "next session: Fable 5.2 high (room in
+// Fable 5.2's meter)". A whole session on the model costs more than an
+// implementer on it, so new sessions go there only while it takes
+// specified changes.
 // Returns { premNext, premNextLine }: the line of the day of the last move,
 // while that day lasts, else null.
 export const NEXT_KEEP = 5;
 export const FIVE_HOLD = 85;
-export const premNextOf = ({ premUp, premRoom, level, delta, premDelta, five = null, before, premium, budget, todayAllowance }) => {
+export const premNextOf = ({ premUp, premMedium, level, delta, premDelta, five = null, before, premium, budget, todayAllowance }) => {
   const mine = !!before && before.premiumModel === premium;
   const was = mine && before.premiumNext === true;
   const since = mine && typeof before.premiumNextLine === 'number' ? before.premiumNextLine : null;
   const sameDay = since !== null && Math.abs(since - budget) < 0.06 && todayAllowance >= 0.11;
-  const atOnce = !premUp || level === 'stop' || premDelta === null || premDelta > 0 || delta > 5;
+  const atOnce = !premUp || level === 'stop' || premDelta === null || premDelta > 0 || delta > 5 || !premMedium;
   const premNext = was ? !atOnce && ((premDelta <= -NEXT_KEEP && delta <= 0) || sameDay)
-    : !atOnce && !sameDay && premRoom === 'free' && level === 'ahead' && !(five !== null && five >= FIVE_HOLD);
+    : !atOnce && !sameDay && level === 'ahead' && !(five !== null && five >= FIVE_HOLD);
   return { premNext, premNextLine: premNext !== was ? Math.round(budget * 10) / 10 : sameDay ? since : null };
 };
 
@@ -405,9 +415,9 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   // seems like a missed opportunity"; the week at 11 %, Fable's meter at 6 %,
   // 84 % of the week going unused). On at 'free' room with the week ahead,
   // off by figures, one move a day (premNextOf).
-  const { premNext, premNextLine } = premNextOf({ premUp, premRoom, level, delta, premDelta, five, before: weekLog.at(-1), premium, budget, todayAllowance: line.todayAllowance });
-  const nextTier = premNext ? premUp : sessionTier;
   const premMedium = premMediumOf({ premRoom, delta, unused, line: budget });
+  const { premNext, premNextLine } = premNextOf({ premUp, premMedium, level, delta, premDelta, five, before: weekLog.at(-1), premium, budget, todayAllowance: line.todayAllowance });
+  const nextTier = premNext ? premUp : sessionTier;
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,
     premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway, premOff, premUp, premRoom, premMedium,

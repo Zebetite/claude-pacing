@@ -123,16 +123,16 @@ const base = {
   mix: [],
   context: { used: '183k', of: '1M', pct: 18 }, contextNote: '', empty: '',
 };
-// an agent's steps as its hover card lists them (0.9.83): oldest first,
-// the last one the call under way
-const STEPS_SAMPLE = [
-  'Saw the current tree, the README and the tests',
-  'Replaced the directory check with a path rule',
-  'Read readings.test.ts (3112–3231)',
-  'Rewrote the tests for the path rule',
-  'Repair the six spots and run the suite',
-  'Read readings.mjs (1812–1835)',
-  'Editing readings.mjs',
+// an agent's work as its hover card tells it (0.9.84, the app's own view of
+// an agent): what it said, its runs of calls between, the call under way last
+const CARD_SAMPLE = [
+  { kind: 'calls', text: 'Ran a command, read readings.mjs', add: 0, del: 0 },
+  { kind: 'said', text: 'Now the tests.' },
+  { kind: 'calls', text: 'Ran 6 commands, 1 failed', add: 56, del: 67 },
+  { kind: 'said', text: 'Now docs edits.' },
+  { kind: 'calls', text: 'Ran 2 commands', add: 0, del: 0 },
+  { kind: 'said', text: 'Now run both checks.' },
+  { kind: 'now', text: 'Running node tests and kit tests' },
 ];
 const SHOTS = [
   {
@@ -149,12 +149,12 @@ const SHOTS = [
       ...made({ all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2' },
       { model: 'claude-opus-5-5', effort: 'high' }, [
         { id: 'a1', text: 'reviewer: the release notes, step 1 of 3 · 6m', words: 'reviewer: the release notes, reading', prog: '1/3', time: '6m', model: 'claude-fable-5-2', effort: 'high', on: 'Fable 5.2 high', bar: { done: 1, total: 3 },
-          full: { task: 'Review the release notes of 0.9.81', steps: ['Read auto-readings.md', 'Show the diff since the last release', 'Read release-notes.md'], step: 'reading' } },
+          full: { task: 'Review the release notes of 0.9.81', rows: [{ kind: 'calls', text: 'Read 2 files, ran a command', add: 0, del: 0 }, { kind: 'said', text: 'The notes miss the reload row.' }, { kind: 'now', text: 'Reading release-notes.md' }] } },
         { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 2, total: 4 },
           full: { task: 'The band row above the prompt: show it only while the pane is not in view',
-            steps: STEPS_SAMPLE, step: 'editing' } },
+            rows: CARD_SAMPLE } },
         { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 },
-          full: { task: 'Read the test logs', steps: ['Listed logs/*.log', 'Searched for not ok', 'Read run-3.log (1–200)'], step: 'reading' } },
+          full: { task: 'Read the test logs', rows: [{ kind: 'calls', text: 'Searched for 2 patterns', add: 0, del: 0 }, { kind: 'now', text: 'Reading run-3.log' }] } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },
         { id: 'a4', done: true, text: 'researcher: the hooks API ✓ done · 3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
       ]),

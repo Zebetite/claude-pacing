@@ -27,7 +27,7 @@ its own meter, and while that room is large it is also the default model for new
 
 | Fable's meter | goes to Fable |
 |---|---|
-| 20 points or more under the budget line (once there, down to 15), or 10 under and set to go unused at the reset | judgment work with a clear deliverable, by default (the routing lines say so too), from a session on Fable as well; medium work too while the week itself is 10 points under its line or set to leave allowance unused; and, while the week is more than 5 points under its line, it is the default model for new sessions |
+| 20 points or more under the budget line (once there, down to 15), or 10 under and set to go unused at the reset | judgment work with a clear deliverable, by default (the routing lines say so too), from a session on Fable as well; medium work too while the week itself is 10 points under its line or set to leave allowance unused; and while medium work goes to it, it is the default model for new sessions |
 | more than 5 points under | judgment work with a clear deliverable (design, a hard bug with a clear case, a review, the final check of a large change) |
 | within 5 points under, or not read yet | the hardest contained task, one at a time |
 | over the line, or out | nothing; Opus 5.5 high takes what needs it, and xhigh only a very hard task |
@@ -51,8 +51,9 @@ week's trend would leave 20 points or more unused at the reset, it runs
 at high effort instead, on the same model. Nothing goes to xhigh as a
 routine step up: xhigh is for a very hard task only.
 
-The default for new sessions leaves Fable by the figures alone, never by a trend: at once
-when its meter is over the line or out, or the week is more than 5 points
+The default for new sessions leaves Fable at once when specified changes
+no longer go to it (its room below the first row of the table, or the
+week without the room for medium work), its meter is over the line or out, or the week is more than 5 points
 over its line or nearly used; from the next day when its meter is less
 than 5 points under the line or the week is over its line at all. The
 default moves once a day at most. A session that runs on Fable keeps
@@ -357,10 +358,13 @@ too, until you type `/pacing-pane`. From the top:
   the desktop app in a pane of its own, "Agent transcript", with the task it
   was given, what it said and each tool it called, which follows the agent
   while it runs. In the desktop app the whole agent lights under the
-  pointer, and a card above the agents shows what it was asked in full
-  and its latest steps, a line each, the oldest first ("Read
-  readings.mjs (1812–1835)", "Searched for stepOf"), the one under way
-  last in the agent's colour ("▸ Editing readings.mjs"); twelve at most.
+  pointer, and a card above the agents shows what it was asked in full,
+  then its work as the app's own view of an agent tells it, a line each,
+  the oldest first, ten at most: what it said ("Now the tests."), and
+  between, each run of tool calls dimmed ("Ran 6 commands, 1 failed"), the
+  lines its edits added and took out beside it in green and red
+  ("+56 −67"); the call under way last in the agent's colour ("Running
+  node tests").
   An agent keeps its colour and its robot until it is gone from the
   pane, whatever ends above it. Right under the words a bold bar in
   the agent's colour: a segment per step it reports, or the time it has
@@ -828,7 +832,9 @@ up by hand.
 in the background, and an open session keeps the old one until you type
 `/reload-plugins` or open a new session. A row above the prompt then says
 `📦 Pacing 0.9.16 is installed: type /reload-plugins to load it, or open a new session.`
-with **Not now** (for that version only). The plugin runs nothing and
+with **Not now** (for that version only). Each session keeps the row
+until it runs the new version itself: a reload in one session leaves it
+in the others. The plugin runs nothing and
 puts nothing in the prompt box. How the plugin looks for a new version is
 in INTERNALS.md.
 

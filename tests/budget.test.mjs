@@ -764,8 +764,10 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
     assert.equal(upward(out), 'room in Fable 5.2\'s meter (40 points under its line, and it does not carry over): by default, judgment work with a clear deliverable ' + JUDGED
       + ' goes to a Fable 5.2 high subagent; a specified change stays with pacing:implementer on Opus 5.5 high; an open debugging hunt stays here');
     assert.match(out.replace(/\s+/g, ' '), /Judgment work with a clear deliverable goes to a Fable 5\.2 high subagent by default\./);
-    // new sessions start on Fable while its meter has that much room (0.9.77)
-    assert.match(out, /^next session: Fable 5\.2 high \(room in Fable 5\.2's meter\)$/m);
+    // new sessions start on Fable only while it takes specified changes too (0.9.84, "it contradicts itself"):
+    // here a specified change stays on Opus 5.5 high, and so do new sessions
+    assert.match(out, /^next session: Opus 5\.5 high$/m);
+    assert.match(dry(now, 40, '--premium', '20', '--session', 'claude-opus-5-5').out, /^next session: Fable 5\.2 high \(room in Fable 5\.2's meter\)$/m);
     // a session on it is no session off the ladder to note
     assert.doesNotMatch(dry(now, 50, '--premium', '20', '--session', 'claude-fable-5-2').out, /not on the ladder/);
     assert.equal(doLine(out), 'the session keeps quick work and what has no clear deliverable' + HAND('Opus 5.5 high'));
@@ -1015,21 +1017,21 @@ describe('new sessions on Fable while its meter has room (0.9.77)', () => {
       at(s, 5, 25);
       assert.equal(last(s).premium, 25);
       assert.equal(cli(s), 'sonnet low');
-      // judgment room: kept on Fable, nothing rewritten
-      r = at(s, 10, 52);
+      // free room by its band (down to 15 points under): kept on Fable, nothing rewritten
+      r = at(s, 10, 44);
       assert.equal(JSON.parse(r.out).recommend.label, 'Fable 5.2');
       assert.equal(last(s).premiumNext, true);
       assert.equal(cli(s), 'sonnet low');
-      // less than 5 points under its line: not on the day it moved on
-      r = at(s, 15, 58);
+      r = at(s, 15, 45);
       assert.equal(JSON.parse(r.out).recommend.label, 'Fable 5.2');
       assert.deepEqual([last(s).premiumNext, last(s).premiumNextLine], [true, 60]);
       assert.equal(cli(s), 'sonnet low');
       // while new sessions start on it, its figure counts as old after an hour, as on tier 1
       const carried = JSON.parse(s.budget(['--all', '50', '--reset', RESET, '--now', '2026-11-16T13:20:00Z', '--source', 'hook', '--dry']).out);
       assert.equal(carried.needFull, 'the Fable 5.2 figure is 65 min old');
-      // over its line: back to tier 1 at once, written once
-      r = at(s, 25, 64);
+      // the room no longer free (judgment, 8 points under): back to tier 1 at
+      // once, on the day of the move too (0.9.84), written once
+      r = at(s, 25, 52);
       assert.equal(JSON.parse(r.out).recommend.label, 'Opus 5.5');
       assert.deepEqual([last(s).premiumNext, last(s).premiumNextLine], [undefined, 60]);
       assert.equal(cli(s), 'opus high');
@@ -1039,21 +1041,21 @@ describe('new sessions on Fable while its meter has room (0.9.77)', () => {
       assert.equal(cli(s), 'opus high');
     } finally { s.cleanup(); }
   });
-  test('a level its trend raised moves nothing; the next day the figures do', () => {
+  test('a level its trend raised on the meter takes its room, and the default leaves at once (0.9.84)', () => {
     const s = sandbox();
     const day = (d, hh, all, prem) => s.budget(['--all', String(all), '--reset', RESET, '--now', '2026-11-' + d + 'T' + hh + ':00:00Z', '--premium', String(prem), '--source', 'hook']);
     try {
       // Sunday: on (the line 46.7 %)
       assert.equal(JSON.parse(day(15, '12', 20, 5).out).recommend.label, 'Fable 5.2');
-      // Monday noon, the line 60 %: 35 points in a day, its trend projects past 115 % ("throttle"), 20 points under by the figure
+      // Monday noon, the line 60 %: 35 points in a day, its trend projects past 115 % ("throttle"), 20 points under by the figure;
+      // the routing sends Fable nothing at "throttle", so new sessions leave it too (they stayed until 0.9.83)
       let j = JSON.parse(day(16, '12', 40, 40).out);
-      assert.deepEqual([j.premiumLevel, j.recommend.label], ['throttle', 'Fable 5.2']);
-      assert.equal(cli(s), 'fable high');
-      // the week within 5 points over its line: kept that day only if it moved that day; it did not
-      j = JSON.parse(day(16, '18', 62, 41).out);
-      assert.deepEqual([j.level === 'ahead', j.recommend.label], [false, 'Opus 5.5']);
+      assert.deepEqual([j.premiumLevel, j.recommend.label], ['throttle', 'Opus 5.5']);
       assert.equal(cli(s), 'opus high');
       assert.equal(last(s).premiumNextLine, 60);
+      // and no way back that day
+      j = JSON.parse(day(16, '18', 45, 20).out);
+      assert.equal(j.recommend.label, 'Opus 5.5');
     } finally { s.cleanup(); }
   });
   test('next off: an automatic reading writes nothing either', () => {

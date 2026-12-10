@@ -486,20 +486,23 @@ describe('the per-model meter\'s model above the ladder (the default since 0.9.6
     // a carried figure is no reading of its meter: no trend
     assert.equal(run(L - 10, { prem: L - 10, entries: [entry(-24, { all: L - 11, premium: L - 11, premiumAt: at(-30) })] }).premRoom, 'judgment');
   });
-  test('premNextOf: on at free room with the week ahead, off by figures, one move a day (0.9.77)', () => {
+  test('premNextOf: on while it takes specified changes (premMedium, 0.9.84) with the week ahead, off by figures, one move a day (0.9.77)', () => {
     const up = { model: 'fable', label: 'Fable 5.2', effort: 'high' };
     // the line at 60 %, a day's allowance 13.3; `was`: on since a day before
     const was = { premiumNext: true, premiumModel: 'fable' };
-    const n = (more = {}) => premNextOf({ premUp: up, premRoom: 'free', level: 'ahead', delta: -20, premDelta: -30, before: null, premium: 'fable', budget: 60, todayAllowance: 13.3, ...more });
+    const n = (more = {}) => premNextOf({ premUp: up, premMedium: true, level: 'ahead', delta: -20, premDelta: -30, before: null, premium: 'fable', budget: 60, todayAllowance: 13.3, ...more });
     const on = more => n(more).premNext;
-    // moving on: free room, the week ahead, the 5-hour window under 85 %
+    // moving on: specified changes go to it, the week ahead, the 5-hour window under 85 %
     assert.deepEqual(n(), { premNext: true, premNextLine: 60 });
-    assert.deepEqual([on({ premRoom: 'judgment' }), on({ premRoom: 'hard' }), on({ premRoom: null }), on({ level: 'on pace' }), on({ level: 'over' }), on({ five: 85 }), on({ five: 84 }), on({ premUp: null })],
-      [false, false, false, false, false, false, true, false]);
-    assert.deepEqual(n({ premRoom: 'judgment' }), { premNext: false, premNextLine: null });
-    // once on: kept by the figures, whatever the room and the level a trend raised
-    assert.deepEqual(n({ before: was, premRoom: null, level: 'throttle', delta: -1, premDelta: -5 }), { premNext: true, premNextLine: null });
-    assert.deepEqual([on({ before: was, premRoom: 'judgment', level: 'on pace' }), on({ before: was, five: 95 })], [true, true]);
+    assert.deepEqual([on({ premMedium: false }), on({ level: 'on pace' }), on({ level: 'over' }), on({ five: 85 }), on({ five: 84 }), on({ premUp: null })],
+      [false, false, false, false, true, false]);
+    assert.deepEqual(n({ premMedium: false }), { premNext: false, premNextLine: null });
+    // once on: kept by the figures while it takes specified changes, whatever the level a trend raised
+    assert.deepEqual(n({ before: was, level: 'throttle', delta: -1, premDelta: -5 }), { premNext: true, premNextLine: null });
+    assert.deepEqual([on({ before: was, level: 'on pace' }), on({ before: was, five: 95 })], [true, true]);
+    // no longer taking specified changes (its room no longer free, or the week without room): off at once (0.9.84), on the day of the move too
+    assert.deepEqual(n({ before: was, premMedium: false }), { premNext: false, premNextLine: 60 });
+    assert.equal(on({ before: { ...was, premiumNextLine: 60 }, premMedium: false }), false);
     // off the next day: the meter less than 5 points under, or the week over its line
     assert.deepEqual(n({ before: was, premDelta: -4 }), { premNext: false, premNextLine: 60 });
     assert.equal(on({ before: was, delta: 1 }), false);
@@ -516,7 +519,7 @@ describe('the per-model meter\'s model above the ladder (the default since 0.9.6
     assert.deepEqual(n({ before: offToday }), { premNext: false, premNextLine: 60 });
     assert.deepEqual(n({ before: offToday, budget: 73.3 }), { premNext: true, premNextLine: 73.3 });
     // another model's flag is none
-    assert.equal(on({ before: { premiumNext: true, premiumModel: 'opus' }, premRoom: 'judgment' }), false);
+    assert.equal(on({ before: { premiumNext: true, premiumModel: 'opus' }, premMedium: false }), false);
   });
   test('premRoomOf: each grade from its inputs', () => {
     const up = { model: 'fable', label: 'Fable 5.2', effort: 'high' };

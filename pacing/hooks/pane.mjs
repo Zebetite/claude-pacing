@@ -41,6 +41,9 @@ export const CARD_FILL = '#0b1220';
 export const CARD_EDGE = 0.6;
 export const CARD_TEXT = '#e5e7eb';
 export const CARD_DIM = '#cbd5e1';
+// the lines a run of edits added and took out, on the card's dark fill
+export const CARD_ADD = '#4ade80';
+export const CARD_DEL = '#fb7185';
 // The card's room: it grows upward from just above the list and is cut
 // where the pane ends, and a Box has no greatest height. What it holds is
 // short by itself: the description, and the agent's steps (0.9.83), a
@@ -898,13 +901,12 @@ export const paneView = (t, m, o = {}) => {
     // An agent's whole task in a card while the pointer is over its row (the
     // user's word, 0.9.81: "add hover tooltip to agents to see their full
     // text of current task"): x.full, its description whole (bold) and its
-    // recent steps, a row each, oldest first (the user's word, 0.9.83:
-    // "agent tooltip should not have current text but should for example
-    // show this", the app's own list of an agent's steps): those done in
-    // CARD_DIM, the one under way last, in the agent's colour after "▸ "
-    // (a run that ended has none under way). Before its first step: the
-    // word of the step under way, where there is one. A desktop alone: a
-    // terminal has no pointer over a row.
+    // rows, oldest first, as the app's own view of an agent (the user's
+    // word, 0.9.84: "agent tooltip should show this"): what the agent said
+    // in CARD_TEXT, each run of calls in CARD_DIM with the lines its edits
+    // added (CARD_ADD) and took out (CARD_DEL) beside it, the call under way
+    // last in the agent's colour; one line each, cut at the card's width. A
+    // desktop alone: a terminal has no pointer over a row.
     // The card is drawn `display: 'none'` and the row and its card share a
     // hover group (`scope`), so the pointer anywhere over the row reveals
     // it. It is placed (`position: 'absolute'`: no row moves) and all the
@@ -925,8 +927,17 @@ export const paneView = (t, m, o = {}) => {
       const name = 'pacing-agent-' + (x.id ? String(x.id) : 'row-' + i);
       return name.length <= 64 && !/[\u0000-\u001f\u007f]/.test(name) ? name : 'pacing-agent-' + hash(name);
     };
-    const stepsOf = x => (Array.isArray(x.full.steps) ? x.full.steps.filter(t => typeof t === 'string' && t) : []);
-    const carded = x => !!(hasSvg && x && typeof x === 'object' && x.full && (x.full.task || stepsOf(x).length));
+    const rowsOf = x => (Array.isArray(x.full.rows) ? x.full.rows.filter(r => r && typeof r === 'object' && typeof r.text === 'string' && r.text) : []);
+    const carded = x => !!(hasSvg && x && typeof x === 'object' && x.full && (x.full.task || rowsOf(x).length));
+    const cardLine = (color, s) => Text({ size: 'caption', color, wrap: 'wrap', maxLines: 1, children: breakable(s) });
+    const cardRow = (r, c) => {
+      if (r.kind === 'said') return cardLine(CARD_TEXT, r.text);
+      if (r.kind === 'now') return cardLine(c, r.text);
+      const add = r.add > 0 ? Text({ size: 'caption', color: CARD_ADD, children: '\u00a0\u00a0+' + r.add }) : null;
+      const del = r.del > 0 ? Text({ size: 'caption', color: CARD_DEL, children: (add ? '\u00a0' : '\u00a0\u00a0') + '−' + r.del }) : null;
+      return add || del ? Box({ flexDirection: 'row', minWidth: 0, children: [Box({ flexShrink: 1, minWidth: 0, children: [cardLine(CARD_DIM, r.text)] }), add, del].filter(Boolean) })
+        : cardLine(CARD_DIM, r.text);
+    };
     // An agent's colour and robot: by its slot (x.slot, its own from its
     // first row to its last, so no row changes colour as another ends: the
     // user's word, 0.9.81), else by its place as before (a row without one).
@@ -935,10 +946,7 @@ export const paneView = (t, m, o = {}) => {
     const cards = m.running.map((x, i) => (!carded(x) ? null : Box({ position: 'absolute', display: 'none', bottom: 0, left: 0, right: 0, flexDirection: 'column', minWidth: 0, padding: 1,
       borderStyle: 'round', borderColor: tint(colorOf(x, i), CARD_EDGE), backgroundColor: CARD_FILL, hover: { scope: scopeOf(x, i), display: 'flex' }, children: [
         x.full.task ? Text({ weight: 'bold', color: CARD_TEXT, wrap: 'wrap', children: breakable(x.full.task) }) : null,
-        ...(stepsOf(x).length ? stepsOf(x).map((t, k, all) => (x.full.step && k === all.length - 1
-          ? Text({ size: 'caption', mono: true, color: colorOf(x, i), wrap: 'wrap', maxLines: 1, children: breakable('▸ ' + t) })
-          : Text({ size: 'caption', color: CARD_DIM, wrap: 'wrap', maxLines: 1, children: breakable(t) })))
-          : [x.full.step ? Text({ size: 'caption', mono: true, color: colorOf(x, i), wrap: 'wrap', children: breakable('▸ ' + x.full.step) }) : null]),
+        ...rowsOf(x).map(r => cardRow(r, colorOf(x, i))),
       ].filter(Boolean) }))).filter(Boolean);
     const agentsHead = head('Agents at work', ACCENTS.agents);
     // under the words its step bar and its model as a tag (↑ or ↓ against
