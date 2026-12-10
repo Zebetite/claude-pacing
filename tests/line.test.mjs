@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { sandbox, scripts, RESET, FABLE_TOP, levelOf as printedLevel, lineOf as printedLine } from './helpers.mjs';
 import { MODELS, modelOf, meterLabel, defaults, setting } from '../pacing/skills/pacing/scripts/models.mjs';
 import { DAY, HOUR, r1, inForce, lineOf, paced, levelOf, below, trendOf, floorOf, sameWeek, pace, carriedPremium, premiumSince, fiveTrendOf,
-  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, premNextOf, premMediumOf, roleRouting, wordsOf, LEVEL_WORDS, PREM_FREE, PREM_FREE_KEEP, PREM_FREE_TREND, WEEK_FREE, UNUSED_MIN, ROUTINE_ROOM } from '../pacing/skills/pacing/scripts/line.mjs';
+  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, premNextOf, premMediumOf, roleRouting, wordsOf, LEVEL_WORDS, PREM_FREE, PREM_FREE_KEEP, PREM_FREE_TREND, FULL_LINE, WEEK_FREE, UNUSED_MIN, ROUTINE_ROOM } from '../pacing/skills/pacing/scripts/line.mjs';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, (what || '') + ' ' + a + ' is not ' + b);
 // a week's allowance is 7.5 units by default: six days at 1 and the last 24 h
@@ -552,13 +552,52 @@ describe('the per-model meter\'s model above the ladder (the default since 0.9.6
     assert.equal(run(L + 1, { prem: L - 30 }).premRoom, null);
   });
   test('medium work goes to it only while the week itself has room: unused allowance, or WEEK_FREE points under (0.9.77)', () => {
-    // 10 since 0.9.81 (the user's word; 20 before, when a Fable implementer was taken to cost four times an Opus one, not 1.8)
+    // 10 since 0.9.81 (the user's word; 20 before, when a Fable implementer was taken to cost four times an Opus one, not 2 to 2.7)
     assert.equal(WEEK_FREE, 10);
     const m = more => premMediumOf({ premRoom: 'free', delta: -9, unused: null, ...more });
     assert.deepEqual([m({}), m({ unused: 12 }), m({ delta: -10 }), m({ delta: -9.9 }), m({ premRoom: 'judgment', delta: -40, unused: 30 }), m({ premRoom: null, delta: -40 })],
       [false, true, true, false, false, false]);
     // pace: the week 9 points under with no trend is not enough, 10 under is
     assert.deepEqual([run(L - 9, { prem: L - 30 }).premMedium, run(L - 10, { prem: L - 30 }).premMedium, run(L - 25, { prem: L - 10 }).premMedium], [false, true, false]);
+  });
+  test('in the week\'s first days the thresholds scale with the line, up to FULL_LINE: the same share under it is free (0.9.82)', () => {
+    assert.equal(FULL_LINE, 40);
+    const up = { model: 'fable', label: 'Fable 5.2', effort: 'high' };
+    const g = more => premRoomOf({ premUp: up, premLevel: 'ahead', premDelta: -10, premTrend: null, level: 'ahead', ...more });
+    // day 1, the line at 13.3 %, Fable at 1 %: 20 points under cannot be; a third of 20 is asked
+    const day1 = after(1);
+    assert.deepEqual([g({ premDelta: 1 - day1 }), g({ premDelta: 1 - day1, line: day1 })], ['judgment', 'free']);
+    assert.deepEqual([g({ premDelta: -6.7, line: day1 }), g({ premDelta: -6.6, line: day1 }), g({ premDelta: -4, premLevel: 'on pace', line: day1 })], ['free', 'judgment', 'hard']);
+    // the band and the trend's threshold with it: 5 and 3.3 points under on day 1
+    const slow = { short: false, projected: 50 };
+    assert.deepEqual([g({ premDelta: -5.1, wasFree: true, line: day1 }), g({ premDelta: -4.9, wasFree: true, premLevel: 'on pace', line: day1 }),
+      g({ premDelta: -3.4, premTrend: slow, premLevel: 'on pace', line: day1 }), g({ premDelta: -3.3, premTrend: slow, premLevel: 'on pace', line: day1 }), g({ premDelta: -3.4, premTrend: { short: true, projected: 50 }, premLevel: 'on pace', line: day1 })],
+    ['free', 'hard', 'free', 'hard', 'hard']);
+    // the same share at every line under FULL_LINE: half the line under it, by the figure alone
+    for (const line of [2, after(1), 20, after(2), 39]) {
+      assert.deepEqual([g({ premDelta: -line / 2 - 0.01, line }), g({ premDelta: -line / 2 + 0.01, line, premLevel: 'on pace' })], ['free', 'hard'], 'line ' + line);
+    }
+    // from FULL_LINE on nothing changes, and no line figure (or 0) keeps the points as they are
+    const cases = [];
+    for (const premDelta of [-25, -20, -19.9, -17, -15, -14.9, -12, -10, -9.9, -5.1]) {
+      for (const wasFree of [false, true]) for (const premTrend of [null, slow]) cases.push({ premDelta, wasFree, premTrend });
+    }
+    const plain = cases.map(c => g(c));
+    assert.deepEqual([...new Set(plain)].sort(), ['free', 'judgment']);
+    for (const line of [40, after(4), 73.3, 100, null, undefined, 0, -5, NaN, '13']) assert.deepEqual(cases.map(c => g({ ...c, line })), plain, 'line ' + line);
+    // the week's own room for medium work scales the same way: a quarter of the line under it
+    const m = more => premMediumOf({ premRoom: 'free', delta: -4, unused: null, ...more });
+    assert.deepEqual([m({}), m({ line: day1 }), m({ delta: -3.4, line: day1 }), m({ delta: -3.3, line: day1 }), m({ delta: -5, line: 20 }), m({ delta: -4.9, line: 20 })], [false, true, true, false, true, false]);
+    for (const line of [40, 73.3, 100, null, undefined, 0, -5, NaN]) assert.deepEqual([m({ delta: -10, line }), m({ delta: -9.9, line }), m({ delta: -4, line })], [true, false, false], 'line ' + line);
+    // pace hands both the line: two hours into the week (the line is 26 h of allowance at most, whatever the zone)
+    const early = new Date(reset.getTime() - 7 * DAY + 2 * HOUR);
+    const L1 = lineOf({ reset, now: early, lastDayWeight: 1.5 }).budget;
+    assert.ok(L1 > 0 && L1 < 15);
+    const first = (used, prem) => { const p = pace({ settings: inForce(null), entries: [], used, prem, premAt: early.getTime(), reset, now: early }); return [p.premRoom, p.premMedium]; };
+    assert.deepEqual([first(L1 / 2, L1 / 4), first(L1 * 0.9, L1 / 4), first(L1 / 2, 0)], [['free', true], ['free', false], ['free', true]]);
+    assert.notEqual(first(L1 / 2, L1 * 0.6)[0], 'free');
+    // later in the week the same shares answer as they did: half the line under is 20 points or more
+    assert.deepEqual([run(L / 2, { prem: L / 4 }).premRoom, run(L / 2, { prem: L / 4 }).premMedium, run(L - 9, { prem: L - 19.9 }).premRoom, run(L - 9, { prem: L - 30 }).premMedium], ['free', true, 'judgment', false]);
   });
 });
 

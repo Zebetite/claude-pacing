@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { sandbox, scripts, RESET } from './helpers.mjs';
 import { MODELS } from '../pacing/skills/pacing/scripts/models.mjs';
-import { installOf, readJsonl, isReading } from '../pacing/skills/pacing/scripts/paths.mjs';
+import { installOf, readJsonl, isReading, agentRuns, SAME_RUN } from '../pacing/skills/pacing/scripts/paths.mjs';
 
 const NOW = '2026-11-13T12:00:00.000Z';
 // 30 % against a line of 20 %: throttle, so new sessions belong on Opus 5.5 medium
@@ -20,6 +20,24 @@ const doctorLine = (s, name, opts, now = NOW) => {
   const l = s.run('doctor.mjs', ['--now', now], opts).lines.find(x => x.slice(6, 16).trim() === name);
   return l ? l.slice(0, 4).trim() + ': ' + l.slice(18) : null;
 };
+
+describe('agent records: one run, one count', () => {
+  test('agentRuns: a copy without spent beside the hooks module\'s row is left out, the row in another project\'s file too (0.9.82)', () => {
+    const t = ms => new Date(Date.parse('2026-11-15T09:00:00.000Z') + ms).toISOString();
+    const spent = { in: 1, out: 2, read: 3, write: 4 };
+    const mine = [{ t: t(0), id: 'a', spent }, { t: t(20000), id: 'a' }, { t: t(30000), id: 'b' }, { t: t(SAME_RUN + 1), id: 'c' }, { t: t(0), id: 'd' }];
+    const other = [{ t: t(0), id: 'b', spent }, { t: t(0), id: 'c', spent }, { t: t(5000), id: 'd' }];
+    // one file by itself: its own copy alone
+    assert.deepEqual(agentRuns(mine).map(r => r.id), ['a', 'b', 'c', 'd']);
+    // with every file\'s rows: b is the copy of the other file\'s row; c is past SAME_RUN; d has no row with spent anywhere
+    assert.deepEqual(agentRuns(mine, [...mine, ...other]).map(r => r.id), ['a', 'c', 'd']);
+    assert.deepEqual(agentRuns(mine, other).map(r => r.id), ['a', 'c', 'd']);
+    // the other file: its rows with spent stay, and so does its record by hand of d
+    assert.deepEqual(agentRuns(other, [...mine, ...other]).map(r => r.id), ['b', 'c', 'd']);
+    // nothing is taken from the rows handed in
+    assert.deepEqual([mine.length, other.length], [5, 3]);
+  });
+});
 
 describe('CLAUDE_CONFIG_DIR: Claude Code\'s folder somewhere else', () => {
   test('settings.json, the data folder and the transcripts are taken from it, by every script', withHome(s => {

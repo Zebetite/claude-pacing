@@ -56,7 +56,8 @@ The default tiers are Opus 5.5 high, Opus 5.5 medium and Sonnet 5.5
 medium, with Fable 5.2 high above them. More hard tasks go to Fable
 subagents the more room its own meter has, none once that meter is over
 its line or used up. While it has free room (20 points or more under its
-line, or 10 under and set to go unused at the reset), judgment work with
+line, less in the week's first days while the line is under 40 %,
+or 10 under and set to go unused at the reset), judgment work with
 a clear deliverable goes to a Fable subagent by default, and while the
 week is ahead too, Fable 5.2 high is the default for new sessions;
 otherwise that is Opus 5.5 high. The default moves once a day at most,

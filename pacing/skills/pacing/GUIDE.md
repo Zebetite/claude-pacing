@@ -32,11 +32,18 @@ its own meter, and while that room is large it is also the default model for new
 | within 5 points under, or not read yet | the hardest contained task, one at a time |
 | over the line, or out | nothing; Opus 5.5 high takes what needs it, and xhigh only a very hard task |
 
+In the week's first days the budget line is itself only a few points, so
+the first row's distances shrink with it until the line reaches 40 %:
+Fable's meter has free room while it is at half its line or less (7
+points under on a first day's line of 13 %), and the week's 10 points are
+a quarter of its line. From a line of 40 % on, the figures are the ones
+in the table.
+
 A specified change of several files or more than a few minutes goes to
 an implementer subagent on tier 1 (Opus 5.5 high) until the week is far
 over its budget line, beside the session, so you can go on talking to the
 session; a smaller one stays in the session. A Fable implementer costs the
-week about 1.8 times what an Opus 5.5 high one does for the same change, so
+week about 2 to 2.7 times what an Opus 5.5 high one does for the same change, so
 it takes such changes only while the week itself has room (the first row).
 
 Effort follows the room. Routine work goes to Opus 5.5 medium; while the
@@ -351,7 +358,9 @@ too, until you type `/pacing-pane`. From the top:
   was given, what it said and each tool it called, which follows the agent
   while it runs. In the desktop app the whole agent lights under the
   pointer, and a card above the agents shows its whole task: what it
-  was asked in full, the opening of its brief and what it is doing now.
+  was asked in full, its brief without the housekeeping (the rules and
+  file lists a brief opens with; a path is its file's name), each part
+  on a line of its own, and what it is doing now.
   An agent keeps its colour and its robot until it is gone from the
   pane, whatever ends above it. Right under the words a bold bar in
   the agent's colour: a segment per step it reports, or the time it has

@@ -30,7 +30,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { paneView, agentTranscriptView } from '../pacing/hooks/pane.mjs';
-import { paneModel } from '../pacing/hooks/readings.mjs';
+import { paneModel, cardTextOf } from '../pacing/hooks/readings.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'docs', 'images');
@@ -96,6 +96,7 @@ const t = {
     if (p.dimColor) st.push('color:#9ca3af');
     if (p.backgroundColor) st.push('background:' + p.backgroundColor, 'border-radius:3px', 'align-self:center', 'white-space:pre');
     if (p.wrap === 'truncate-end') st.push('white-space:nowrap;overflow:hidden;text-overflow:ellipsis');
+    if (p.maxLines) st.push('display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:' + p.maxLines + ';overflow:hidden;flex-shrink:0');
     return el('<div style="' + st.join(';') + '">' + kids(p.children) + '</div>');
   },
   // a plain Button with children: the children alone. Any other is drawn
@@ -122,6 +123,21 @@ const base = {
   mix: [],
   context: { used: '183k', of: '1M', pct: 18 }, contextNote: '', empty: '',
 };
+// a brief as a session writes one, housekeeping first and last: the card
+// shows what cardTextOf leaves of it (0.9.82)
+const BRIEF_SAMPLE = [
+  'Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.81. Never commit, push, publish or bump the version.',
+  '',
+  'This brief has 3 parts: run `node "X:/pacing/pacing/skills/pacing/scripts/config.mjs" part 0 3` first, then `part <k> 3` as each is done. Read X:\\pacing\\pacing\\skills\\pacing\\BRIEF.md first and follow its standing rules. **Your files only:** X:\\pacing\\pacing\\hooks\\readings.mjs, X:\\pacing\\pacing\\hooks\\readings.test.ts. Another implementer works at the same time on X:\\pacing\\pacing\\hooks\\pane.mjs.',
+  '',
+  'The user\'s word: "the row above the prompt says what the pane says already".',
+  '',
+  '1. **The row.** In X:\\pacing\\pacing\\hooks\\readings.mjs:3180, the AbovePrompt ui.render hook: the background agents\' row shows only while pacing\'s pane is not in view (paneShown).',
+  '2. **Tests.** Update the kit tests in pacing/hooks/readings.test.ts: a ui.panes stub with a paneUp switch, and a check at its end.',
+  '3. **Checks.** Run `claude plugin test X:/pacing/pacing` and `node --test tests/*.test.mjs`; both must pass.',
+  '',
+  'Report under 300 words: files and lines, test counts.',
+].join('\n');
 const SHOTS = [
   {
     // the default ladder (0.9.66): the session on Opus 5.5 high, Fable 5.2
@@ -140,7 +156,7 @@ const SHOTS = [
           full: { task: 'Review the release notes of 0.9.81', brief: 'Read docs/auto-readings.md and the notes file against the diff. Say what the notes leave out and what they say that the code does not do.', step: 'reading' } },
         { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 2, total: 4 },
           full: { task: 'The band row above the prompt: show it only while the pane is not in view',
-            brief: 'In pacing/hooks/readings.mjs, the AbovePrompt ui.render hook: the background agents\' row shows only while pacing\'s pane is not in view (paneShown). Read the surrounding code first and write as it is written. Update the kit tests in pacing/hooks/readings.test.ts: a ui.panes stub with a paneUp switch, and a check at its end. Run claude plugin test X:/pacing/pacing and node --test tests/*.test.mjs; both must pass. Never commit, push or publish.', step: 'editing' } },
+            brief: cardTextOf(BRIEF_SAMPLE), step: 'editing' } },
         { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 },
           full: { task: 'Read the test logs', brief: 'Read the last three runs of the suite in the logs folder and list each failing test with its first error line.', step: 'reading' } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },

@@ -22,7 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { MODELS, checkConfig, modelOf, defaults, setting } from './models.mjs';
-import { dataDir, projectRoot, agentsLog, loadConfig, readJsonl, readLog, agentRuns } from './paths.mjs';
+import { dataDir, projectRoot, agentsLog, agentLogs, agentRows, loadConfig, readJsonl, readLog, agentRuns } from './paths.mjs';
 import { DAY, rateOf, dateOf, badDateText } from './line.mjs';
 
 const argv = process.argv.slice(2);
@@ -43,8 +43,7 @@ const fin = v => typeof v === 'number' && Number.isFinite(v);
 const now = opt('--now') !== undefined ? dateOf(opt('--now')) : new Date();
 if (!now) fail(badDateText('--now', opt('--now')));
 // the record files read: every project's, or the one --project names
-const logs = opt('--project') !== undefined ? [agentsLog(projectRoot(opt('--project')))]
-  : (() => { const d = path.dirname(agentsLog('x')); try { return fs.readdirSync(d).filter(n => n.endsWith('.jsonl')).sort().map(n => path.join(d, n)); } catch { return []; } })();
+const logs = opt('--project') !== undefined ? [agentsLog(projectRoot(opt('--project')))] : agentLogs();
 
 // ---- the session model ----
 let session = null, sessionFrom = null;
@@ -105,8 +104,10 @@ const tokensOf = r => { const s = splitOf(r); return s ? s.in + s.out + s.read +
 
 // ---- the week's tasks ----
 // a record of a model the price table does not know cannot be priced: left out
-// (a task recorded twice counts once: paths.mjs agentRuns)
-const tasks = logs.flatMap(f => agentRuns(readLines(f))).filter(r => r && MODELS[r.model] && fin(r.tokens) && r.tokens >= 0
+// (a task recorded twice counts once, the copy in another project's file
+// than the module's row too, with --project as well: paths.mjs agentRuns)
+const every = agentRows();
+const tasks = logs.flatMap(f => agentRuns(readLines(f), every)).filter(r => r && MODELS[r.model] && fin(r.tokens) && r.tokens >= 0
   && Date.parse(r.t) >= weekStart && Date.parse(r.t) < weekEnd).map(r => {
   const usd = costAt(r, r.model), sessionUsd = costAt(r, session);
   return { role: String(r.role || '?'), model: r.model, tokens: tokensOf(r), usd, sessionUsd, savedUsd: Math.max(0, sessionUsd - usd), above: usd > sessionUsd, split: !!splitOf(r) };

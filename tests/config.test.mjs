@@ -457,6 +457,33 @@ describe('kept agents', () => {
     assert.match(s.config(['agent', 'verifier', 'v1', 'haiku', 'medium', '31k']).out, /^recorded: verifier v1, task 3, 31k tokens/m);
     assert.equal(rowsOf(s).length, 8);
   }));
+  test('a copy here of a row the hooks module wrote to another project\'s file is not counted (0.9.82)', withHome(s => {
+    const at = ms => new Date(Date.now() - ms).toISOString(), H = 3600000, spent = { in: 1, out: 2, read: 3, write: 4 };
+    const row = more => JSON.stringify({ role: 'implementer', id: 'x1', model: 'opus', effort: 'high', tokens: 100000, resumed: false, ...more }) + '\n';
+    // the module\'s row of x1 in another project\'s file; here its copy by hand 20 s later, and a later task of the same agent
+    s.write('agents/another-project.jsonl', row({ t: at(3 * H), spent }));
+    fs.mkdirSync(path.dirname(logOf(s)), { recursive: true });
+    fs.writeFileSync(logOf(s), row({ t: at(3 * H - 20000), resumed: true }) + row({ t: at(2 * H), tokens: 120000, resumed: true, spent }));
+    const list = s.config(['agents']).out;
+    assert.match(list, /^ {2}implementer x1 {2}Opus 5\.5 high, 1 task, 120k tokens last, 2 h ago/m);
+    assert.match(list, /^ {2}implementer +Opus 5\.5 high +1 +0 +1 +120k +- +120k$/m);
+    // the next record counts the runs here: the second task
+    assert.match(s.config(['agent', 'implementer', 'x1', 'opus', 'high', '125k', ...SPENT]).out, /^recorded: implementer x1, task 2, 125k tokens$/m);
+    // a record by hand right after the module\'s row in the other file is the same task again: not written here
+    fs.appendFileSync(s.file('agents', 'another-project.jsonl'), row({ t: at(5000), role: 'reader', id: 'y1', model: 'haiku', effort: 'medium', tokens: 40000, spent }));
+    const copy = s.config(['agent', 'reader', 'y1', 'haiku', 'medium', '40k']);
+    assert.deepEqual([copy.code, copy.out.trim()], [0, 'already recorded: reader y1 (a record of it is under 10 min old); nothing written']);
+    assert.equal(rowsOf(s).length, 3);
+    assert.match(s.config(['agents']).out, /^ {2}reader {6}none$/m);
+    // a row by hand there counts as a row here does; with --spent it is a run of its own, the first here
+    fs.appendFileSync(s.file('agents', 'another-project.jsonl'), row({ t: at(5000), role: 'verifier', id: 'z1', model: 'haiku', effort: 'medium', tokens: 20000 }));
+    assert.match(s.config(['agent', 'verifier', 'z1', 'haiku', 'medium', '20k']).out, /^already recorded: verifier z1 /);
+    assert.match(s.config(['agent', 'reader', 'y1', 'haiku', 'medium', '41k', ...SPENT]).out, /^recorded: reader y1, task 1, 41k tokens$/m);
+    // an agent whose rows elsewhere are older than that is recorded by hand as before
+    fs.appendFileSync(s.file('agents', 'another-project.jsonl'), row({ t: at(H), role: 'researcher', id: 'q1', model: 'opus', effort: 'high', tokens: 20000, spent }));
+    assert.match(s.config(['agent', 'researcher', 'q1', 'opus', 'high', '21k']).out, /^recorded: researcher q1, task 1, 21k tokens/m);
+    assert.equal(rowsOf(s).length, 5);
+  }));
   test('agent --spent keeps what the task spent; a bad split is left out', withHome(s => {
     assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '40000', '--spent', '1200,800,350000,9000']).out, /^recorded: reader a1, task 1, 40k tokens$/m);
     assert.match(s.config(['agent', 'reader', 'a1', 'haiku', 'medium', '--spent', '0,0,0,0', '41000']).out, /^recorded: reader a1, task 2, 41k tokens$/m);

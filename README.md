@@ -93,7 +93,8 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   medium and Sonnet 5.5 medium, with Fable 5.2 high above it. Fable
   takes hard tasks as subagents, more of them the more room its own
   meter has, and none once that meter is over its line or used up. With
-  free room (its meter 20 points or more under its line, or 10 under
+  free room (its meter 20 points or more under its line, less in the
+  week's first days while the line is under 40 %, or 10 under
   and set to go unused at the reset), judgment work with a clear
   deliverable goes to a Fable subagent by default.
 - **Fable or Opus for the session.** While Fable's meter has that free

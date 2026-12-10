@@ -41,6 +41,23 @@ export const CARD_FILL = '#0b1220';
 export const CARD_EDGE = 0.6;
 export const CARD_TEXT = '#e5e7eb';
 export const CARD_DIM = '#cbd5e1';
+// The card's room (0.9.82): it grows upward from just above the list and
+// is cut where the pane ends, and a Box has no greatest height. So the
+// brief has CARD_ROWS rows at most: each of its lines is a Text with a
+// `maxLines` of its own, the rows it needs at CARD_COLS letters a row (a
+// pane at its narrowest, so a wider one cuts nothing), and their sum never
+// passes CARD_ROWS whatever the width. A line the rows end in says "…".
+export const CARD_ROWS = 24;
+export const CARD_COLS = 52;
+export const cardLines = brief => {
+  const lines = String(brief || '').split('\n').filter(s => s.trim()), out = [];
+  for (let i = 0, left = CARD_ROWS; i < lines.length && left > 0; i++) {
+    const rows = Math.min(left, Math.max(1, Math.ceil([...lines[i]].length / CARD_COLS)));
+    left -= rows;
+    out.push({ text: lines[i] + (!left && i < lines.length - 1 ? ' …' : ''), rows });
+  }
+  return out;
+};
 const blend = (a, b, k) => {
   const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
   const c = s => Math.round(((x >> s) & 255) + (((y >> s) & 255) - ((x >> s) & 255)) * k);
@@ -893,8 +910,8 @@ export const paneView = (t, m, o = {}) => {
     // An agent's whole task in a card while the pointer is over its row (the
     // user's word, 0.9.81: "add hover tooltip to agents to see their full
     // text of current task"): x.full, its description whole (bold), its
-    // brief's opening and the step under way. A desktop alone: a terminal
-    // has no pointer over a row.
+    // brief, each of its lines a Text of its own (cardLines), and the step
+    // under way. A desktop alone: a terminal has no pointer over a row.
     // The card is drawn `display: 'none'` and the row and its card share a
     // hover group (`scope`), so the pointer anywhere over the row reveals
     // it. It is placed (`position: 'absolute'`: no row moves) and all the
@@ -924,7 +941,7 @@ export const paneView = (t, m, o = {}) => {
     const cards = m.running.map((x, i) => (!carded(x) ? null : Box({ position: 'absolute', display: 'none', bottom: 0, left: 0, right: 0, flexDirection: 'column', minWidth: 0, padding: 1,
       borderStyle: 'round', borderColor: tint(colorOf(x, i), CARD_EDGE), backgroundColor: CARD_FILL, hover: { scope: scopeOf(x, i), display: 'flex' }, children: [
         x.full.task ? Text({ weight: 'bold', color: CARD_TEXT, wrap: 'wrap', children: breakable(x.full.task) }) : null,
-        x.full.brief ? Text({ size: 'caption', color: CARD_DIM, wrap: 'wrap', children: breakable(x.full.brief) }) : null,
+        ...cardLines(x.full.brief).map(l => Text({ size: 'caption', color: CARD_DIM, wrap: 'wrap', maxLines: l.rows, children: breakable(l.text) })),
         x.full.step ? Text({ size: 'caption', mono: true, color: colorOf(x, i), wrap: 'wrap', children: breakable('▸ ' + x.full.step) }) : null,
       ].filter(Boolean) }))).filter(Boolean);
     const agentsHead = head('Agents at work', ACCENTS.agents);

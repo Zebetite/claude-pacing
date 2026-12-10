@@ -4,8 +4,8 @@
 // the status line it sets. budget.mjs itself is tested under tests/ with
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
-import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { FULL_MAX, briefOf, fullOf, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, dayOf, enforcedOf } from './readings.mjs'
+import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_ROWS, CARD_COLS, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
+import { FULL_MAX, CARD_MAX, cardTextOf, briefOf, fullOf, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOADED, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, dayOf, enforcedOf } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
@@ -5367,7 +5367,7 @@ test('the whole agent opens its transcript: every text of its row is a plain But
 
 // the user's word: "add hover tooltip to agents to see their full text of
 // current task"
-test('briefOf and fullOf: a brief\'s opening with its whitespace folded, cut at FULL_MAX; the card\'s task whole, its brief and its step; none for a side session', () => {
+test('briefOf, cardTextOf and fullOf: a text with its whitespace folded, cut at FULL_MAX; a brief without its housekeeping, a part to a line, cut at CARD_MAX; the card\'s task whole, its brief and its step; none for a side session', () => {
   expect(FULL_MAX).toBe(800)
   expect(briefOf('  You are the implementer.\n\n   Make the change.  ')).toBe('You are the implementer. Make the change.')
   expect(briefOf(undefined)).toBe('')
@@ -5375,8 +5375,18 @@ test('briefOf and fullOf: a brief\'s opening with its whitespace folded, cut at 
   const long = briefOf('word '.repeat(400))
   expect([...long].length).toBe(FULL_MAX)
   expect(long.endsWith('…')).toBe(true)
+  // a brief as it is kept (0.9.82, the user's word: "agent tooltip dont need all the info about files added and other non
+  // important stuff in the beginning. show everything after that."); tests/card.test.mjs has every kind of housekeeping
+  expect(CARD_MAX).toBe(1600)
+  expect(cardTextOf('Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.81. Never commit, push, publish or bump the version.\n\nMake the change in **X:\\pacing\\pacing\\hooks\\readings.mjs:1405**:\n**Your files only:**\n- pacing/hooks/readings.mjs\n- pacing/hooks/pane.mjs\n1. the `row`\n2. its *tests*\n\nReport under 300 words.'))
+    .toBe('Make the change in readings.mjs:1405:\n1. the row\n2. its tests')
+  // (no marks of emphasis or code; a list of files goes with the line that names it)
+  expect(cardTextOf({ type: 'shutdown_request' })).toBe('')
+  expect([...cardTextOf('word '.repeat(900))].length).toBe(CARD_MAX)
   const DESC = 'Rework the whole settings page so that every toggle is saved at once and the page says so'
   expect(DESC.length).toBeGreaterThan(TASK_MAX)
+  // the brief as kept, its lines too
+  expect(fullOf({ description: DESC, brief: ' 1. one\n2. two ', step: null })).toEqual({ task: DESC, brief: '1. one\n2. two', step: '' })
   expect(fullOf({ description: DESC, brief: 'The brief.', step: 'editing' })).toEqual({ task: DESC, brief: 'The brief.', step: 'editing' })
   // a run that ended has no step under way; a brief that says the description again is said once
   expect(fullOf({ description: DESC, brief: 'The brief.', step: 'editing' }, true)).toEqual({ task: DESC, brief: 'The brief.', step: '' })
@@ -5422,6 +5432,18 @@ test('an agent\'s hover card as it is drawn: a placed Box drawn display none, in
     ['▸ searching', undefined, 'caption', PALETTE[0], 'wrap'],
   ])
   expect(cards[1].props.children.map((t: any) => t.props.children)).toEqual(['The band row'])
+  // the card's room (0.9.82): a Box has no greatest height, so the brief is a Text to a line, each with the rows it needs
+  // at CARD_COLS letters a row (maxLines), CARD_ROWS in all at most; the line the rows end in says there is more
+  expect(cards[0].props.children[1].props.maxLines).toBe(Math.ceil(BRIEF.length / CARD_COLS))
+  const tall = nodes(paneView(TABLE, paneModel({ running: [{ id: 'a1', text: 'reader 3m', model: null, on: '', bar: null,
+    full: { task: 'T', brief: 'The first line.\n1. one\n' + Array.from({ length: 40 }, (_, i) => '- ' + 'x '.repeat(40) + i).join('\n'), step: '' } }] as any }), { surface: 'desktop', onAgent: () => {} }))
+    .find(n => n.type === 'Box' && n.props.display === 'none')
+  const briefLines = tall.props.children.slice(1)
+  expect(briefLines.slice(0, 2).map((t: any) => [t.props.children, t.props.size, t.props.color, t.props.wrap, t.props.maxLines])).toEqual([
+    ['The first line.', 'caption', cards[0].props.children[1].props.color, 'wrap', 1], ['1. one', 'caption', cards[0].props.children[1].props.color, 'wrap', 1]])
+  expect(briefLines.reduce((n: number, t: any) => n + t.props.maxLines, 0)).toBe(CARD_ROWS)
+  expect(briefLines.length).toBe(2 + (CARD_ROWS - 2) / 2)
+  expect(briefLines.map((t: any) => String(t.props.children).endsWith(' …'))).toEqual(briefLines.map((_: any, i: number) => i === briefLines.length - 1))
   expect(cards[2].props.children.map((t: any) => t.props.children)).toEqual([breakable('X:/pacing/pacing/hooks/readings.mjs')])
   // where they hang: one Box without height of its own under the heading, before every row, so a card is painted over
   // what is drawn before it (the heading, the section above) and no agent's row lies under one
@@ -5450,7 +5472,7 @@ test('an agent\'s hover card as it is drawn: a placed Box drawn display none, in
   expect(bare.filter(n => n.type === 'Box' && (n.props.display || n.props.position)).length).toBe(0)
 })
 
-test('the hover card in a session: the description whole and the brief\'s opening; the step under way; a follow-up message is the task from then on, for a running agent and for one resumed', async ($, on) => {
+test('the hover card in a session: the description whole and the brief without its housekeeping, kept so; the step under way; a follow-up message is the task from then on, for a running agent and for one resumed', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -5461,9 +5483,20 @@ test('the hover card in a session: the description whole and the brief\'s openin
   on('ui.toast', () => ({ value: undefined }))
   on('ui.panes', () => ({ value: [{ id: PANE_ID, title: PANE_TITLE, isShown: true, isFocused: false, isPlaced: true }] }))
   on('tool.call', () => ({ result: {}, text: 'sent' }))
+  const kept: Record<string, any> = {}
+  on('session.id', () => ({ value: 'local_s1' }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', (_: unknown, e: any) => { kept[e.key] = JSON.parse(JSON.stringify(e.value)); return { value: undefined } })
   const DESC = 'Rework the whole settings page so that every toggle is saved at once and the page says so'
-  const PROMPT = 'You are the implementer.\n\n   Make the change:\n' + 'Every toggle saves at once. '.repeat(60)
-  expect(PROMPT.length).toBeGreaterThan(FULL_MAX)
+  const PROMPT = 'Pacing plugin, repo X:\\pacing (plugin X:\\pacing\\pacing), released 0.9.81. Never commit, push, publish or bump the version.\n\n'
+    + 'This brief has 3 parts: run `node "X:/pacing/pacing/skills/pacing/scripts/config.mjs" part 0 3` first, then `part <k> 3` as each is done.\n\n'
+    + '**Your files only:**\n- X:\\pacing\\pacing\\hooks\\readings.mjs\n- X:\\pacing\\pacing\\hooks\\pane.mjs\n\n'
+    + '**You are the implementer.**\n\n   Make the change in `X:\\pacing\\pacing\\hooks\\readings.mjs`:\n' + 'Every toggle saves at once. '.repeat(60)
+  const LINES = cardTextOf(PROMPT).split('\n')
+  expect(LINES.length).toBe(2)
+  expect(LINES[0]).toBe('You are the implementer.')
+  expect(LINES[1].startsWith('Make the change in readings.mjs: Every toggle saves at once. Every')).toBe(true)
+  expect([...cardTextOf(PROMPT)].length).toBe(CARD_MAX)
   const card = async () => {
     const ui = await $.ui.mount(PANE)
     const boxes = (await drawnBoxes(ui)).filter(b => b.display === 'none').map(b => [b.position, b.hover])
@@ -5475,12 +5508,14 @@ test('the hover card in a session: the description whole and the brief\'s openin
   await $.agent.spawn({ prompt: PROMPT, description: DESC, subagentType: 'pacing:implementer', model: 'opus', background: true } as any)
   let c = await card()
   expect(c.boxes).toEqual([['absolute', { scope: 'pacing-agent-ag1', display: 'flex' }]])
-  // the row cuts the description; the card has it whole, and the brief's opening
+  // the row cuts the description; the card has it whole, and the task of the brief, a line to a Text, none of its housekeeping
   expect(c.texts.some(s => s.startsWith('implementer') && s.includes(DESC))).toBe(false)
   expect(c.texts).toContain(DESC)
-  expect(briefOf(PROMPT).startsWith('You are the implementer. Make the change: Every toggle saves at once. Every')).toBe(true)
-  expect([...briefOf(PROMPT)].length).toBe(FULL_MAX)
-  expect(c.texts).toContain(briefOf(PROMPT))
+  expect(c.texts).toContain(LINES[0])
+  expect(c.texts).toContain(LINES[1])
+  expect(c.texts.some(s => /plugin, repo|Never commit|This brief has|config\.mjs|X:|files only|pane\.mjs|[*`]/.test(s))).toBe(false)
+  // the store keeps the cleaned text, not the brief as it came
+  expect(kept['agents:local_s1'].map((a: any) => a.brief)).toEqual([cardTextOf(PROMPT)])
   // what it is doing
   await $.tool.call({ tool: 'Edit', file_path: '/a/x.mjs', agentId: 'ag1' } as any)
   expect((await card()).texts).toContain('▸ editing')
@@ -5491,7 +5526,7 @@ test('the hover card in a session: the description whole and the brief\'s openin
   expect(c.texts).toContain('The auto-compact switch')
   expect(c.texts).toContain('Next: the switch under the context bar.')
   expect(c.texts).not.toContain(DESC)
-  expect(c.texts).not.toContain(briefOf(PROMPT))
+  expect(c.texts).not.toContain(LINES[1])
   // it ends: its done row keeps the card, without a step
   await clock.advance(30000)
   await $.turn.complete({ ...turn('claude-opus-5-5', 0.01, 'ag1'), answer: 'done' })

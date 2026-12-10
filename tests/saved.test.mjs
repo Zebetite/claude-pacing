@@ -2,6 +2,8 @@
 // week against the session's model, from config.mjs's records of each task.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { sandbox, RESET } from './helpers.mjs';
 import { projectSlug } from '../pacing/skills/pacing/scripts/paths.mjs';
 
@@ -203,6 +205,28 @@ describe('saved.mjs', () => {
       // a record by hand an hour on is a task of its own
       records(s, [...split, copy(1, 3600000)]);
       assert.equal(JSON.parse(saved(s, ['--session', 'opus', '--json']).out).tasks, 3);
+    } finally { s.cleanup(); }
+  });
+
+  test('the copy by hand in another project\'s file than the hooks module\'s row counts as none either (0.9.82)', () => {
+    const s = sandbox();
+    try {
+      reading(s); rate(s); records(s, split);
+      const one = JSON.parse(saved(s, ['--session', 'opus', '--json']).out);
+      assert.equal(one.tasks, 2);
+      // another project: the same two tasks by hand, 20 s and 100 s after, and a task of its own
+      const other = path.join(s.home, 'work', 'other');
+      fs.mkdirSync(path.join(other, '.git'), { recursive: true });
+      const copy = (i, ms) => ({ role: 'implementer', effort: 'medium', ...split[i], id: 'a' + i, t: new Date(Date.parse(split[i].t) + ms).toISOString(), resumed: true, spent: undefined });
+      const own = { t: '2026-11-17T09:00:00.000Z', role: 'verifier', id: 'v9', model: 'haiku', effort: 'medium', tokens: 50000, resumed: false };
+      const file = s.write('agents/' + projectSlug(other) + '.jsonl', [copy(1, 20000), copy(2, 100000), own].map(r => JSON.stringify(r)).join('\n') + '\n');
+      const two = JSON.parse(saved(s, ['--session', 'opus', '--json']).out);
+      assert.deepEqual([two.tasks, two.counted, two.tokens], [one.tasks + 1, one.counted, one.tokens]);
+      // narrowed to one project the copies are still told by the other file\'s rows
+      assert.equal(JSON.parse(saved(s, ['--session', 'opus', '--json', '--project', other]).out).tasks, 1);
+      assert.equal(JSON.parse(saved(s, ['--session', 'opus', '--json', '--project', s.project]).out).tasks, 2);
+      // the file keeps its rows
+      assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 3);
     } finally { s.cleanup(); }
   });
 });

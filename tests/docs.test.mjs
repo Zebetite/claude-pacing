@@ -145,7 +145,7 @@ test('the route skill: who takes tier 1\'s work, when an agent is kept, where th
   assert.match(guide, /otherwise the tier 1 model at high effort\. xhigh is for a very hard task only, never the routine step up\./);
   assert.match(guide, /while the week's trend would leave 20 points or more unused at the reset, routine work runs at high effort on its own tier's model/);
   assert.doesNotMatch(guide, /at most xhigh|one effort step higher|about four times/);
-  assert.match(guide, /A Fable implementer costs the week about 1\.8 times what an Opus 5\.5 high one does/);
+  assert.match(guide, /A Fable implementer costs the week about 2 to 2\.7 times what an Opus 5\.5 high one does/);
   assert.match(guide, /\| within budget \| at or under the budget line \| tier 1 \| tier 1, an implementer subagent \| tier 2 \| tier 1 \|/);
 });
 

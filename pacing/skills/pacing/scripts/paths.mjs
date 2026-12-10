@@ -71,11 +71,20 @@ export const readJsonl = file => {
 // 105 s after the module's row). A row without `spent` within SAME_RUN of one
 // with it, for the same id, is that copy: left out of every count (config.mjs
 // agent and agents, saved.mjs). The file keeps its rows.
+// The records are one file per project, and the copy need not sit in the
+// file of the module's row (0.9.82: two copies by hand in one project's
+// file, the module's rows for those ids in another's, and /pacing-saved
+// counted 28 tasks for 26). So the callers hand over `all`, the rows of
+// every project's file (agentRows): a row with `spent` there counts as one
+// here. Without it, one file is read by itself.
 export const SAME_RUN = 10 * 60000;
-export const agentRuns = rows => {
-  const spent = rows.filter(r => r.spent && r.id !== undefined);
+export const agentRuns = (rows, all = []) => {
+  const spent = [...rows, ...all].filter(r => r.spent && r.id !== undefined);
   return rows.filter(r => r.spent || !spent.some(x => x.id === r.id && Math.abs(Date.parse(x.t) - Date.parse(r.t)) <= SAME_RUN));
 };
+// every project's record file, by name, and the rows of them all
+export const agentLogs = () => { const d = path.join(dataDir, 'agents'); try { return fs.readdirSync(d).filter(n => n.endsWith('.jsonl')).sort().map(n => path.join(d, n)); } catch { return []; } };
+export const agentRows = () => agentLogs().flatMap(f => readJsonl(f).rows);
 // a reading as budget.mjs logs it: a time and the weekly meter's figure
 export const isReading = e => !!e && typeof e === 'object' && !Array.isArray(e) && !Number.isNaN(Date.parse(e.t)) && typeof e.all === 'number';
 export const logFile = path.join(dataDir, 'log.jsonl');

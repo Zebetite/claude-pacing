@@ -1197,17 +1197,88 @@ export const taskOf = a => (!a || a.kind === 'session' ? '' : cut(String(a.descr
 // An agent's whole task, for the hover card of its row in the pane (the
 // user's word, 0.9.81: "add hover tooltip to agents to see their full text
 // of current task"): the row cuts its description at TASK_MAX and never
-// had the brief. `briefOf`: a brief's opening, its whitespace folded, cut
-// at FULL_MAX (an agent's record keeps it, and the store with it: a few
-// running agents, each this much at most). `fullOf`: what the card holds,
-// the description whole, the brief's opening and the step under way (none
-// for a run that ended); null for a side session, whose row says its whole
-// title already, and where there is neither.
+// had the brief. `briefOf`: a text with its whitespace folded, cut at
+// FULL_MAX (the description). `fullOf`: what the card holds, the
+// description whole, the brief as `cardTextOf` left it and the step under
+// way (none for a run that ended); null for a side session, whose row says
+// its whole title already, and where there is neither.
 export const FULL_MAX = 800;
 export const briefOf = text => (typeof text === 'string' ? cut(text.replace(/\s+/g, ' ').trim(), FULL_MAX) : '');
+// What the card shows of a brief (the user's word, 0.9.82: "agent tooltip
+// dont need all the info about files added and other non important stuff
+// in the beginning. show everything after that."): the task, without the
+// housekeeping a session's brief opens and ends with. `cardTextOf`, done
+// once as the brief comes (an Agent call, a SendMessage follow-up), so an
+// agent's record and the store keep the cleaned text, CARD_MAX at most:
+// - its lines: a numbered part, a bullet or a heading opens one, a blank
+//   line ends one, and any other line goes on with the one before it, so a
+//   brief wrapped by hand reads as written and each part has its own line;
+// - a sentence that is only a rule or plumbing is left out wherever it
+//   stands (HOUSEKEEPING, read against the sentence without the emphasis
+//   or quote it opens with: add a pattern there), and a line with nothing
+//   left goes with it; a brief of nothing else is shown whole;
+// - a "Your files only:" or "Files:" line takes the bullets and indented
+//   lines right under it along (CARD_FILES), up to the next numbered part,
+//   heading or blank line;
+// - no marks of emphasis or code: **x** and *x* are x, a backtick goes
+//   (cardPlain; a glob's * stays);
+// - a file's path is cut to its name, a ":line" after it kept: one from a
+//   drive, ~ or a dot whatever it ends in, any other only when it ends in
+//   a file's extension ("and/or", a link and "/pacing-status" stay);
+// - then all of it, cut at CARD_MAX with "…".
+export const CARD_MAX = 1600;
+export const HOUSEKEEPING = [
+  /^[^.!?:]{1,40}\bplugin, repo \S/i,                              // "Pacing plugin, repo X:\pacing (plugin X:\pacing\pacing), released 0.9.81."
+  /\bconfig\.mjs["'`]? part\b/i,                                   // "run `node ".../config.mjs" part 0 3` first, then ..."
+  /\bthis brief has \d+ parts\b/i,                                 // "This brief has 3 parts: ..."
+  /^(?:never|do not|don't) (?:commit|push|tag|publish|bump)\b/i,   // "Never commit, push, publish or bump the version."
+  /^commit nothing\b/i,                                            // "Commit nothing."
+  /^no (?:commits?|push|version bump)\b/i,                         // "No version bump."
+  /^read[- ]only\b/i,                                              // "Read-only: change no file."
+  /^plain run\b/i,                                                 // "Plain run: no judging."
+  /^read \S*BRIEF\.md\b/i,                                         // "Read X:\...\BRIEF.md first and follow its standing rules."
+  /^your files only\b/i,                                           // "**Your files only:** readings.mjs, pane.mjs."
+  /^files\s*:/i,                                                   // "Files: readings.mjs, pane.mjs."
+  /^another \w+ (?:works|is working|runs) at the same time\b/i,    // "Another implementer works at the same time on ..."
+  /^report\b.*\bunder \d+ words\b/i,                               // "Report under 350 words: ..."
+];
+const CARD_ITEM = /^(?:[-*+•]\s+|\d{1,3}[.)]\s+|#{1,6}\s+)/;
+const CARD_FILES = /^(?:[-+•]\s+)?(?:your files only|files)\s*:/i;
+const cardPlain = s => s.replace(/`/g, '').replace(/(?<![\w*\\/])\*\*(?=[\w"'(\[<])(.+?)(?<=[^\s*])\*\*(?!\*)/g, '$1').replace(/(?<![\w*\\/])\*(?=[\w"'(\[<])([^*]*?[^\s*])\*(?![\w*])/g, '$1');
+const CARD_SENTENCE = /(?<=[.!?][)"'`*]*)\s+(?=[A-Z*`"'(\[])/;
+const CARD_SEG = '[^\\s\\\\/:"\'`<>|()\\[\\]{},;]+';
+const CARD_PATH = new RegExp('(?<![\\w\\\\/.:~])(?:(?:[A-Za-z]:|~|\\.{1,2})[\\\\/](?:' + CARD_SEG + '[\\\\/])*|[\\\\/]?(?:' + CARD_SEG + '[\\\\/])+)' + CARD_SEG, 'g');
+const nameOfPath = p => {
+  const name = p.split(/[\\/]/).pop();
+  return /^(?:[A-Za-z]:|~|\.{1,2})[\\/]/.test(p) || /\.[A-Za-z]\w{0,7}\.*$/.test(name) ? name : p;
+};
+export const cardTextOf = prompt => {
+  if (typeof prompt !== 'string') return '';
+  const lines = [];
+  let open = false, files = false;
+  for (const raw of prompt.split(/\r?\n/)) {
+    const s = raw.replace(/\s+/g, ' ').trim();
+    if (!s) { open = files = false; continue; }
+    if (files) {
+      if (!/^(?:\d{1,3}[.)]|#{1,6})\s/.test(s) && (/^\s/.test(raw) || CARD_ITEM.test(s))) continue;
+      open = false;
+    }
+    files = CARD_FILES.test(s.replace(/[*_`]/g, '').trim());
+    if (open && !files && !CARD_ITEM.test(s)) lines[lines.length - 1] += ' ' + s;
+    else lines.push(s);
+    open = !/^#{1,6}\s/.test(s);
+  }
+  const left = all => lines.map(line => {
+    const mark = (line.match(CARD_ITEM) || [''])[0];
+    const kept = cardPlain(line.slice(mark.length)).split(CARD_SENTENCE).filter(s => s && (all || !HOUSEKEEPING.some(re => re.test(s.replace(/^[\s*_`"'(>]+/, '')))));
+    return kept.length ? mark + kept.join(' ') : '';
+  }).filter(Boolean);
+  const task = left(false);
+  return cut((task.length ? task : left(true)).join('\n').replace(CARD_PATH, nameOfPath), CARD_MAX);
+};
 export const fullOf = (a, done = false) => {
   if (!a || a.kind === 'session') return null;
-  const task = briefOf(a.description), brief = briefOf(a.brief);
+  const task = briefOf(a.description), brief = typeof a.brief === 'string' ? a.brief.trim() : '';
   return task || brief ? { task, brief: brief === task ? '' : brief, step: !done && a.step ? String(a.step) : '' } : null;
 };
 const detail = (a, now, parts) => {
@@ -2715,7 +2786,7 @@ export const register = on => {
       if (e.effort && e.tool_use_id) efforts.set(e.tool_use_id, e.effort);
       if (!e.agentId && e.tool_use_id) {
         const now = await $.clock.now();
-        agents.set(key, { id: key, provisional: true, type: e.subagent_type || 'general-purpose', description: e.description, brief: briefOf(e.prompt) || undefined,
+        agents.set(key, { id: key, provisional: true, type: e.subagent_type || 'general-purpose', description: e.description, brief: cardTextOf(e.prompt) || undefined,
           model: e.model, effort: e.effort, background: !!e.run_in_background, startedAt: now, runs: [], step: null, slot: slotNow(now) });
         startTick($, st);
         $.ui.status(lineNow(now));
@@ -2772,9 +2843,9 @@ export const register = on => {
         const to = String(e.to || ''), id = agents.has(to) ? to : names.get(to);
         if (id) {
           nextTask.set(id, e.summary.trim());
-          nextBrief.set(id, briefOf(e.message));
+          nextBrief.set(id, cardTextOf(e.message));
           const a = agents.get(id);
-          if (a) { a.description = e.summary.trim(); a.brief = briefOf(e.message) || undefined; keepAgents($, st); redraw($); }
+          if (a) { a.description = e.summary.trim(); a.brief = cardTextOf(e.message) || undefined; keepAgents($, st); redraw($); }
         }
       } catch { /* the first task's words stay */ }
     }
@@ -2813,7 +2884,7 @@ export const register = on => {
         if (early) agents.delete(early.id);
         const a = { id: r.agentId, type, description: nextTask.get(r.agentId) || e.description,
           // (a kept agent's next task: the message that sent it, else what this run was given)
-          brief: (nextBrief.has(r.agentId) ? nextBrief.get(r.agentId) : briefOf(e.prompt) || (early && early.brief)) || undefined, model: r.model || e.model || e.parentModel,
+          brief: (nextBrief.has(r.agentId) ? nextBrief.get(r.agentId) : cardTextOf(e.prompt) || (early && early.brief)) || undefined, model: r.model || e.model || e.parentModel,
           effort: efforts.get(e.tool_use_id) || keptEffort.get(r.agentId), background: !!e.background || !!e.workflow, startedAt: early ? early.startedAt : now, runs: [], step: null };
         // its colour and robot: those of its row so far (its done row, where it
         // is given its next task; the row of its Agent call), else the next free

@@ -184,26 +184,42 @@ export const UNUSED_MIN = 10;
 // 'free' has a band: once a logged reading had it (`wasFree`, the log's
 // premiumFree), it stays down to PREM_FREE_KEEP points under, so the "by
 // default" does not come and go around one figure.
+// Those distances are points, and in the week's first days the line itself
+// is a few points (about 14 % on the first day): no meter can be PREM_FREE
+// points under it, and the model was held at 'judgment' or 'hard' for about
+// two days after every reset, its trend still too short to help. So they
+// scale with the line until it reaches FULL_LINE (the user's choice,
+// 0.9.82): `line`, the meter's budget line, makes each threshold
+// line / FULL_LINE of itself, and the meter is 'free' while it keeps the
+// same share under its line (half of it, as 20 under 40). From FULL_LINE on
+// nothing changes. With no line figure, or 0, the thresholds stand as they
+// are: a missing line must not make everything free.
 export const PREM_FREE = 20;
 export const PREM_FREE_KEEP = 15;
 export const PREM_FREE_TREND = 10;
-export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level, wasFree = false }) => {
+export const FULL_LINE = 40;
+const early = line => (fin(line) && line > 0 ? Math.min(1, line / FULL_LINE) : 1);
+export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level, wasFree = false, line = null }) => {
   if (!premUp || !(level === 'ahead' || level === 'on pace')) return null;
   if (!premLevel) return 'hard';
   if (premLevel === 'over' || premLevel === 'throttle') return null;
   const unused = !!premTrend && !premTrend.short && 100 - premTrend.projected >= UNUSED_MIN;
-  if (premDelta <= -PREM_FREE || (unused && premDelta <= -PREM_FREE_TREND) || (wasFree && premDelta <= -PREM_FREE_KEEP)) return 'free';
+  const k = early(line);
+  if (premDelta <= -PREM_FREE * k || (unused && premDelta <= -PREM_FREE_TREND * k) || (wasFree && premDelta <= -PREM_FREE_KEEP * k)) return 'free';
   return premLevel === 'ahead' ? 'judgment' : 'hard';
 };
 // Whether medium work (a specified change) goes to that model too at 'free'
 // room: only while the week itself has room, its trend leaving allowance
 // unused or its meter WEEK_FREE points under its line. A Fable implementer
-// costs the week about 1.8 times an Opus 5.5 high one for the same change:
-// $7.11 against $3.91 an implementer run in the logged runs (0.9.81). 0.9.77
-// took it for about four times (366k tokens a run against 184k, at twice the
-// price) and asked for 20 points; the user's word since: 10.
+// costs the week about 2 to 2.7 times an Opus 5.5 high one for the same
+// change in the logged runs (0.9.82). 0.9.81 took it for about 1.8 times
+// ($7.11 against $3.91 an implementer run, as the runs logged then had it),
+// and 0.9.77 for about four times (366k tokens a run against 184k, at twice
+// the price) and asked for 20 points; the user's word since: 10, kept in
+// 0.9.82. Before the week's line (`line`) reaches FULL_LINE it scales with
+// the line as the thresholds above do (0.9.82).
 export const WEEK_FREE = 10;
-export const premMediumOf = ({ premRoom, delta, unused }) => premRoom === 'free' && (unused !== null || delta <= -WEEK_FREE + 1e-9);
+export const premMediumOf = ({ premRoom, delta, unused, line = null }) => premRoom === 'free' && (unused !== null || delta <= -WEEK_FREE * early(line) + 1e-9);
 
 // Whether new sessions start on the per-model meter's model, off the ladder
 // (0.9.77). They move onto it at 'free' room in its meter while the week is
@@ -341,7 +357,8 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   const weekLevel = level === 'stop' ? 'stop' : paced(delta);
   const lastLogged = weekLog.at(-1);
   const wasFree = !!lastLogged && lastLogged.premiumModel === premium && lastLogged.premiumFree === true;
-  const premRoom = premRoomOf({ premUp, premLevel, premDelta, premTrend, level: weekLevel, wasFree });
+  // (both meters are paced on the one line: `budget` is the per-model meter's too)
+  const premRoom = premRoomOf({ premUp, premLevel, premDelta, premTrend, level: weekLevel, wasFree, line: budget });
 
   const rest = tiers.filter(t => t.model !== premium);
   const ladder = !premAway ? tiers
@@ -390,7 +407,7 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   // off by figures, one move a day (premNextOf).
   const { premNext, premNextLine } = premNextOf({ premUp, premRoom, level, delta, premDelta, five, before: weekLog.at(-1), premium, budget, todayAllowance: line.todayAllowance });
   const nextTier = premNext ? premUp : sessionTier;
-  const premMedium = premMediumOf({ premRoom, delta, unused });
+  const premMedium = premMediumOf({ premRoom, delta, unused, line: budget });
 
   return { line, budget, delta, level, levelBefore, levelBy, trend, unused, weekLog,
     premOut, premDelta, premLevel, premTrend, premTop, premHeld, premKept, premHeldLine, premAway, premOff, premUp, premRoom, premMedium,

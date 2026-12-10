@@ -2672,3 +2672,97 @@ In the hooks module (readings.mjs, pane.mjs):
 - **A session on another model is told when Fable has free room**, once a
   day at most and not with `/pacing switch off`: "💡 Fable has room this
   week: a switch to Fable 5.2 high for this session uses it."
+
+## The hover card shows the task, not the housekeeping (0.9.82)
+
+The user's words, after using the card: "agent tooltip dont need all the
+info about files added and other non important stuff in the beginning.
+show everything after that." The card had the brief's opening, folded to
+one line and cut at 800 characters, and a session's brief opens with
+rules and plumbing: the task itself came after the cut.
+
+- **What is kept.** `cardTextOf(prompt)` in readings.mjs, pure, run once
+  as the brief comes (the Agent call, its spawn, a SendMessage
+  follow-up): the record's `brief` and the store hold the cleaned text,
+  `CARD_MAX` (1600 characters) at most, "…" past it.
+- **The housekeeping** is one list of patterns, `HOUSEKEEPING`, each read
+  against a sentence without the emphasis or quote it opens with; a
+  sentence that matches is left out wherever it stands, and a line with
+  nothing left goes with it. Today: the orientation sentence
+  ("<Project> plugin, repo <path> (plugin <path>), released …"), the
+  parts instruction (anything naming `config.mjs" part` or "This brief
+  has N parts"), "Never commit…", "Do not commit…", "Commit nothing",
+  "No version bump", "Read-only…", "Plain run…", "Read …BRIEF.md first…",
+  "Your files only:…", "Files:…", "Another implementer works at the same
+  time…" and "Report … under N words…". A new kind is a new line in that
+  list. A brief of nothing else is shown whole: a card is never empty of
+  a brief that was given.
+- **A list of files.** A "Your files only:" or "Files:" line takes the
+  bullets and indented lines right under it along (`CARD_FILES`), up to
+  the next numbered part, heading or blank line.
+- **No marks of emphasis or code.** `**x**` and `*x*` are x and a
+  backtick goes (`cardPlain`); a glob's star and "2 * 3" stay.
+- **Paths** are cut to the file's name, a `:line` after it kept
+  (`X:\pacing\pacing\hooks\readings.mjs:1405` is `readings.mjs:1405`):
+  one from a drive, `~` or a dot whatever it ends in; any other only
+  when it ends in a file's extension, so "and/or", a link and
+  `/pacing-status` stay as written.
+- **Lines.** A numbered part, a bullet or a heading opens a line, a blank
+  line ends one, and any other line goes on with the one before it (a
+  brief wrapped by hand reads as written). `fullOf` hands the text on
+  with its line breaks, and the card draws a Text to a line.
+- **The card's room.** The card grows upward from just above the list
+  (`bottom: 0`) and is cut where the pane ends. The types give a Box no
+  greatest height (`height`, `minHeight` and `overflow` only), and a
+  Text `maxLines`. So the brief has `CARD_ROWS` (24) rows at most
+  (`cardLines` in pane.mjs): each line's Text has a `maxLines` of its
+  own, the rows it needs at `CARD_COLS` (52) letters a row, and their
+  sum never passes `CARD_ROWS` whatever the pane's width; the line the
+  rows end in says "…". Measured in the preview page (a 368 px pane,
+  three meters above the agents): 560 px from the pane's top to the
+  list; a card of 1600 characters in twelve parts was 655 px without the
+  rows. With them a long paragraph, fourteen parts and sixty bullets are
+  each 460 px.
+- **Not seen in the app yet.** The app's own caption size and row height
+  decide how tall 24 rows are there, and a pane scrolled so that the
+  list is near its top cuts any card. `node scripts/pane-images.mjs
+  --html <file>` draws the sample card from a brief with the
+  housekeeping (`BRIEF_SAMPLE`), with `maxLines` as a line clamp.
+- **Tests.** tests/card.test.mjs (the cleaning with a session's brief
+  and a follow-up, each pattern, paths, lines, the cap, `cardLines`);
+  the kit's tests check the card as drawn and that the store keeps the
+  cleaned text.
+
+## Fable free from the week's first day (0.9.82)
+
+`premRoomOf` gave 'free' at absolute distances under the line: 20 points
+(`PREM_FREE`), 15 once there (`PREM_FREE_KEEP`), 10 with an unused trend
+(`PREM_FREE_TREND`). Right after the weekly reset the line itself is
+about 14 %, so no meter could be 20 points under it, and its trend is
+still too short to help: Fable was held at 'judgment' or 'hard' for about
+two days of every week, unused.
+
+- **Scaled to the line** (the user's choice). Until the line reaches
+  `FULL_LINE` = 40, each threshold is `line / FULL_LINE` of itself, so
+  the meter is 'free' while it keeps the same share under its line: half
+  of it by the figure, three eighths once there, a quarter with an unused
+  trend. On a line of 13.3 that is 6.7, 5 and 3.3 points under; on 26.7,
+  13.3, 10 and 6.7; from 40 on, 20, 15 and 10 as before, to the bit.
+- **The week's own room for medium work** (`premMediumOf`, `WEEK_FREE`
+  = 10) scales the same way against the week's line: a quarter of it
+  under, 3.3 points on the first day.
+- **One line.** Both meters are paced on the same budget line, so `pace`
+  hands `budget` to both functions as `line`. With no line figure, 0 or
+  less, the thresholds stand as they are: a missing line must not make
+  everything free.
+- **What follows from it.** 'free' is also what moves the default for new
+  sessions onto Fable (`premNextOf`, with the week "ahead"), so that can
+  now come in the first days too. `NEXT_KEEP` and the levels' own 5
+  points (`paced`) are not scaled.
+- **What a Fable implementer costs.** About 2 to 2.7 times an Opus 5.5
+  high one in the logged runs, not the 1.8 times 0.9.81 took it for.
+  `WEEK_FREE` stays 10, the user's word.
+- **Tests.** tests/line.test.mjs: the first day with Fable barely used,
+  the same share at each line under 40, every case from 40 on and with no
+  line figure against the answers without one, and `pace` two hours into
+  the week.

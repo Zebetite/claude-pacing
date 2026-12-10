@@ -64,7 +64,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { MODELS, EFFORTS, checkConfig, tier, defaults as settingDefaults, setting, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX } from './models.mjs';
 import { updateFile } from './safe.mjs';
-import { claudeDir, dataDir, configFile as file, projectRoot as rootOf, notesDir, handoverDir, agentsLog, pendingHandovers, ageText, readJsonl, agentRuns, SAME_RUN } from './paths.mjs';
+import { claudeDir, dataDir, configFile as file, projectRoot as rootOf, notesDir, handoverDir, agentsLog, pendingHandovers, ageText, readJsonl, agentRuns, agentRows, SAME_RUN } from './paths.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const localBrief = path.join(dataDir, 'BRIEF.local.md');
@@ -283,8 +283,9 @@ const cheaperFresh = (runs, role, model, effort) => {
   return fresh.length >= 1 && resumed.length >= 3 && mean(resumed) >= mean(fresh) * 1.1 ? { fresh: mean(fresh), resumed: mean(resumed) } : null;
 };
 // every run once: a copy recorded by hand beside the hooks module's row is
-// left out (paths.mjs agentRuns), so the five tasks and the averages count runs
-const readRuns = f => agentRuns(readJsonl(f).rows);
+// left out (paths.mjs agentRuns), so the five tasks and the averages count runs;
+// the hooks module's row may be in another project's file (agentRows)
+const readRuns = f => agentRuns(readJsonl(f).rows, agentRows());
 // 84000, 84k or 84.5k
 const parseTokens = v => { const m = /^(\d+(?:\.\d+)?)(k?)$/i.exec(String(v || '')); return m ? Math.round(Number(m[1]) * (m[2] ? 1000 : 1)) : null; };
 const kTok = n => (n >= 1000 ? Math.round(n / 1000) + 'k' : String(n));
@@ -491,13 +492,17 @@ switch (cmd || 'show') {
     // same task recorded again by hand: nothing is written (0.9.81: 30 of 95
     // rows were such copies). One with --spent is a run of its own, however
     // soon after the last: a kept agent's next task can end within the minute.
-    if (!spent && rows.some(r => r.id === id && Math.abs(at - Date.parse(r.t)) < SAME_RUN)) {
+    // The row may be in any project's file (0.9.82: the module's row went to
+    // one project's file, the record by hand to another's).
+    const every = agentRows();
+    if (!spent && [...rows, ...every].some(r => r.id === id && Math.abs(at - Date.parse(r.t)) < SAME_RUN)) {
       console.log('already recorded: ' + a + ' ' + id + ' (a record of it is under ' + SAME_RUN / 60000 + ' min old); nothing written');
       break;
     }
     const entry = { t: new Date(at).toISOString(), role: a, id, model, effort, tokens, resumed: false, ...(spent ? { spent } : {}) };
-    // the runs with this one among them, each counted once (agentRuns)
-    const runs = agentRuns([...rows, entry]);
+    // the runs with this one among them, each counted once (agentRuns: a
+    // copy here of a row the module wrote to another project's file is none)
+    const runs = agentRuns([...rows, entry], every);
     const tasks = runs.filter(r => r.id === id).length;
     entry.resumed = tasks > 1;
     fs.mkdirSync(path.dirname(f), { recursive: true });
