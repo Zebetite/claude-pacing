@@ -63,7 +63,8 @@ describe('CLAUDE_CONFIG_DIR: Claude Code\'s folder somewhere else', () => {
     const j = JSON.parse(s.budget(['--all', '46', '--reset', RESET, '--now', '2026-11-13T12:10:00.000Z', '--source', 'hook'], there).out.trim());
     assert.deepEqual([j.rateFrom, j.usdPerPoint], ['estimate', Math.round(MODELS.opus.price[0] / 45 * 1e4) / 1e4]);
     // the other scripts read the same folder
-    assert.match(JSON.parse(s.hook(there).out).systemMessage, /weekly meter 46 % used/);
+    // (a stale reading the hooks module took: one short line, 0.9.87)
+    assert.match(JSON.parse(s.hook(there).out).systemMessage, /^Pacing: the last reading is from before midnight/);
     assert.equal(doctorLine(s, 'reading', there, '2026-11-13T12:20:00.000Z'), 'ok: the last is 10 min old, automatic');
     assert.equal(doctorLine(s, 'folders', there), 'ok: the data folder and the notes folder take writes');
     assert.equal(JSON.parse(s.run('saved.mjs', ['--json', '--now', NOW], there).out).week.known, true);

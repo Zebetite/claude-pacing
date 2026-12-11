@@ -411,8 +411,8 @@ const t1 = ladder[0] ? 'tier 1 ' + name(ladder[0]) : 'tier 1';
 const t2s = ladder[1] ? 'tier 2 ' + name(ladder[1]) + ' subagents' : 'tier 2 subagents';
 // the level in the user's words (line.mjs LEVEL_WORDS: the pane's), then the
 // routing it gives (routeLevel: up to 5 points over the work routes as within
-// budget, and the trend raises the level alone)
-const levelSaid = level === 'throttle' && delta <= 5 && levelBy !== 'premium' ? wordsOf(level) + ' by its trend' : wordsOf(level);
+// budget). The week's trend is its own figure, never the level (0.9.87).
+const levelSaid = wordsOf(level);
 // where routine work goes: its tier, at high effort while the week has room
 // (line.mjs routineTier)
 const routineTo = routineUp ? 'tier ' + (ladder.indexOf(pick(route.routine)) + 1) + ' subagents at ' + routineTier.effort + ' effort (' + name(routineTier) + ': the trend leaves ' + unused + ' % of the week unused)' : t2s;
@@ -429,8 +429,7 @@ const calmRoute = routeLevel === 'ahead' || routeLevel === 'on pace';
 const because = level === 'stop' ? 'at 95 % or more the week is nearly used: wrap up.'
   : levelBy === 'premium' ? routeWords[routeLevel]
     : levelSaid + (calmRoute && (level === 'over' || level === 'throttle') ? ', but work routes as within budget until the week itself is more than 5 points over its line' : '') + ', so ' + routeWords[routeLevel];
-const allWhy = 'The weekly meter at ' + Math.round(used) + ' % is ' + compare + ' today\'s allowed ' + Math.round(budget) + ' %'
-  + (trend && trend.bumped ? ', and the trend projects ' + Math.round(trend.projected) + ' % at the reset, which raises the level' : '');
+const allWhy = 'The weekly meter at ' + Math.round(used) + ' % is ' + compare + ' today\'s allowed ' + Math.round(budget) + ' %';
 let why = (levelBy === 'premium'
   ? premWhy + ': ' + wordsOf(level) + ', worse than the weekly meter alone (' + wordsOf(levelBefore) + ', ' + compare + '), and ' + premLabel + ' runs tier 1, so that meter decides: '
   : allWhy + ': ')
@@ -450,10 +449,13 @@ console.log('');
 console.log('day ' + dayNo + ' of ' + dayCount + ' (calendar days), ' + r1(elapsed) + ' days elapsed, ' + r1(left) + ' days to reset');
 console.log('allowance today ' + r1(todayAllowance) + ' %, budget line now ' + r1(budget) + ' % (counted to ' + (endOfToday === reset.getTime() ? 'the reset' : 'midnight') + ')');
 console.log('Weekly used ' + r1(used) + ' %, delta ' + (delta >= 0 ? '+' : '') + r1(delta)
-  + (prem !== null ? ', ' + premLabel + ' ' + r1(prem) + ' %' : '') + ' -> ' + level + (trend && trend.bumped ? ' (raised by the trend)' : '')
+  + (prem !== null ? ', ' + premLabel + ' ' + r1(prem) + ' %' : '') + ' -> ' + level
   + (levelBy === 'premium' ? ' (set by ' + premLabel + '\'s meter)' : '') + (premOut ? ', ' + premLabel + ' out' : premHeld ? ', ' + premLabel + ' held' : ''));
 if (premLevel) {
-  console.log(premLabel + ' used ' + r1(prem) + ' %' + (premFrom ? ' (read ' + when(new Date(premFrom.at)) + ', carried over)' : '')
+  // (`last` takes the figure from the log: carried over only where the
+  // reading it reports did not read that meter itself, 0.9.87)
+  const carriedOver = !!premFrom && !(fromState && Date.parse(premFrom.at) === Date.parse(fromState.t));
+  console.log(premLabel + ' used ' + r1(prem) + ' %' + (premFrom ? ' (read ' + when(new Date(premFrom.at)) + (carriedOver ? ', carried over)' : ')') : '')
     + ', delta ' + (premDelta >= 0 ? '+' : '') + r1(premDelta) + ' -> ' + premLevel + (premTrend && premTrend.bumped ? ' (raised by its trend)' : '')
     + (levelBy === 'premium' ? ': sets the level' : premHeld ? ': the session moves off it' : premOff ? ': above the ladder, for subagents' : !premTop ? ': not tier 1, shown only' : ''));
 }
@@ -703,10 +705,10 @@ if (!opt.dry) {
     : typeof lastEntry.premium === 'number' && !lastEntry.premiumAt && Math.abs(prem - lastEntry.premium) < 1);
   const same = auto && lastEntry && age >= 0 && age < 30 * 60000 && Math.abs(used - lastEntry.all) < 1 && premSame
     && lastEntry.level === level && !!lastEntry.premiumOut === premOut && !!lastEntry.premiumHeld === premHeld && !!lastEntry.premiumNext === premNext
-    && !!lastEntry.premiumFree === (premRoom === 'free');
+    && !!lastEntry.premiumFree === (premRoom === 'free') && !!lastEntry.premiumMedium === premMedium;
   if (!same) {
     const entry = { t: now.toISOString(), all: r1(used), premium: prem === null ? null : r1(prem), premiumModel: premium, premiumOut: premOut, five: five === null ? null : r1(five), fiveReset: opt['five-reset'] || null, line: r1(budget), level, reset: opt.reset,
-      ...(premLevel ? { premiumLevel: premLevel } : {}), ...(premHeld ? { premiumHeld: true, premiumHeldLine: premHeldLine } : {}), ...(premNext ? { premiumNext: true } : {}), ...(premRoom === 'free' ? { premiumFree: true } : {}), ...(premNextLine !== null ? { premiumNextLine: premNextLine } : {}), ...(levelBy === 'premium' ? { levelBy } : {}),
+      ...(premLevel ? { premiumLevel: premLevel } : {}), ...(premHeld ? { premiumHeld: true, premiumHeldLine: premHeldLine } : {}), ...(premNext ? { premiumNext: true } : {}), ...(premRoom === 'free' ? { premiumFree: true } : {}), ...(premMedium ? { premiumMedium: true } : {}), ...(premNextLine !== null ? { premiumNextLine: premNextLine } : {}), ...(levelBy === 'premium' ? { levelBy } : {}),
       ...(auto ? { source: 'hook' } : {}), ...(fullAuto ? { full: true } : {}), ...(premFrom ? { premiumAt: premFrom.at } : {}) };
     fs.appendFileSync(logFile, JSON.stringify(entry) + '\n');
     // swapped in whole (safe.mjs), and never over a newer reading that
@@ -779,13 +781,16 @@ const routeParts = () => {
   // by the tier and by who takes it there: on tier 1 the session, or its implementer
   if (ladder.length) for (const cls of CLASSES.filter(c => !keptHere(c))) {
     const t = pick(route[cls]);
-    const to = name(cls === 'routine' && routineUp ? routineTier : t) + (ladder.indexOf(t) !== 0 ? '' : handedOut(cls) ? ' (pacing:implementer)' : ' (the session)');
+    // a specified change "by default" above the ladder is that model's
+    // implementer, as do: and the routing held to (roleRouting) say (0.9.87)
+    const to = cls === 'medium' && upMedium ? name(premUp) + ' (pacing:implementer)'
+      : name(cls === 'routine' && routineUp ? routineTier : t) + (ladder.indexOf(t) !== 0 ? '' : handedOut(cls) ? ' (pacing:implementer)' : ' (the session)');
     byTier.set(to, [...(byTier.get(to) || []), cls]);
   }
   const kept = CLASSES.filter(keptHere);
   const parts = [...(kept.length ? [kept.join(', ') + ' -> ' + premLabel + ' (the session)'] : []),
     ...[...byTier].map(([to, cls]) => cls.join(', ') + ' -> ' + to)];
-  if (upJudgment && ladder.length) parts.push((upMedium ? 'judgment, medium' : 'judgment') + ' with a clear deliverable -> ' + name(premUp) + ' subagent');
+  if (upJudgment && ladder.length) parts.push('judgment with a clear deliverable -> ' + name(premUp) + ' subagent');
   if (ladder.length > 1) parts.push('bulky -> ' + name(pick('L')));
   if (ladder.length && level !== 'stop') {
     parts.push('reader -> ' + name(readerTier || pick('L')) + (readerTier ? ' (logs, searches; unfamiliar code -> ' + name(pick('L')) + ')' : ''));

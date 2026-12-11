@@ -151,8 +151,6 @@ export const compactFailedText = (reason, filled) => {
   return ICON.failed + ' the compaction did not start' + (short ? ': ' + short.replace(/[.\s]+$/, '') : '') + '. '
     + (filled ? '/compact is in the box: press Enter to send it.' : 'Type /compact to run it.');
 };
-// the setting in config.json: on unless it says false
-export const compactAskOf = text => { try { return JSON.parse(text).compactAsk !== false; } catch { return true; } };
 
 // ---- pacing's own files ----
 // config.json, state.json and line.json lie in ~/.claude/pacing. Seven
@@ -742,7 +740,8 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
       : typeof j.all === 'number' && typeof j.line === 'number' ? (j.all >= 95 ? 'stop' : j.all - j.line > 5 ? 'throttle' : j.all > j.line ? 'over' : 'ahead') : 'ahead');
     m.level = wl === 'stop' ? 'stop' : wl === 'throttle' ? 'throttle' : wl === 'over' ? 'over' : 'ok';
     // The words say the weekly meter's own points over its line, not the
-    // level: a trend or the per-model meter can raise the level to throttle
+    // level: the per-model meter can raise the level to throttle (a trend no
+    // longer does, 0.9.87)
     // while the week is 3 over (the user's word: "far over" then reads
     // wrong): on or under it within budget, over by up to 5, far over past
     // that, with the points; the week nearly used says so.
@@ -774,10 +773,17 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
       // say what changes"), in plain sentences that name the model (the
       // user's word: make it easy to understand).
       const name = j.premiumLabel.split(' ')[0];
+      // The per-model meter's level is the one its trend may raise (line.mjs
+      // floorOf: it holds the model, and the toast and the start line say
+      // it): where it is above what the bar shows, its words say so, the
+      // same words (0.9.87).
+      const byFigure = by === null ? null : by > 5 ? 'throttle' : by > 0 ? 'over' : 'ahead';
+      const byTrend = byFigure !== null && (j.premiumLevel === 'over' || j.premiumLevel === 'throttle') && LEVEL_RANK[j.premiumLevel] > LEVEL_RANK[byFigure];
       const state = j.premiumOut ? name + ' is used up until the weekly reset.'
         : j.premiumHeld ? name + ' is saved for hard tasks. Other work uses other models.'
+          : byTrend ? name + ' is ' + levelPhrase(j.premiumLevel) + ' by its trend: it runs past 100% before the reset.'
         // (a little over says nothing: the bar's OVER tag shows it, the user's word)
-        : '';
+            : '';
       const read = age > CARRIED_CURRENT ? 'Read ' + ageText(age) + ' ago'
         + (j.premiumEstimate != null && Math.round(j.premiumEstimate) > Math.round(j.premium) ? '; about ' + Math.round(j.premiumEstimate) + '% now' : '') + '.' : '';
       m.meters.push({ label: j.premiumLabel, pct: j.premium, line, loud: true, over: by !== null && by > 0,
@@ -836,7 +842,7 @@ export const levelStepText = j => {
   if (j.level === 'stop') return /extra usage/.test(j.do || '') ? 'Past 100% it is charged to extra usage.' : 'Wrap up.';
   if (j.premiumOut) return prem + ' is out until the reset' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
   if (j.premiumHeld) return prem + ' is kept for hard tasks' + (rec ? '; pick ' + rec + ' in the model menu' : '') + '.';
-  // (raised by a trend alone, the work still routes as before: no words on it)
+  // (the level by the meters' own figures since 0.9.87: no trend raises it)
   if (j.level === 'throttle' && (j.routeLevel || 'throttle') === 'throttle') { const t2 = j.tierNames && j.tierNames[2]; return 'Most work goes to ' + (t2 ? t2 + ' ' : '') + 'subagents.'; }
   return '';
 };
@@ -1731,14 +1737,17 @@ function retryPane($, st, got) {
 // shown or not, placed or not (the side panel hidden, a view too narrow),
 // is left as it is; only one gone from the list (the app dropped it) is
 // opened again. The look stops while no surface is attached, and starts
-// again with the one that attaches. An engine without $.ui.panes is left
-// as it was.
+// again with the one that attaches. It stops too once the person closed the
+// pane (PANE_CLOSED: at the close, or at its first look after one in an
+// earlier session), and starts again with /pacing-pane (0.9.87). An engine
+// without $.ui.panes is left as it was.
 export const PANE_WATCH_EVERY = 10 * 1000;
 async function reopenPane($, st, got) {
   if (st.paneOpening) return;
   let panes;
   try { panes = await $.ui.panes(); } catch { return; }
   if (!Array.isArray(panes) || panes.some(x => x && x.id === PANE_ID)) return;
+  try { if (await $.store.get(PANE_CLOSED)) { stopPaneWatch(st); return; } } catch { /* openPane asks again */ }
   st.paneOpening = true;
   try { await openPane($, st, got); } finally { st.paneOpening = false; }
 }
@@ -1846,7 +1855,8 @@ async function keepSwitch($, ss) {
   try {
     const key = await switchKey($);
     if (!key) return;
-    if (ss.model || ss.effort) await $.store.set(key, { model: ss.model, effort: ss.effort }); else await $.store.delete(key);
+    // (`at`: when, for pruneKeys)
+    if (ss.model || ss.effort) await $.store.set(key, { model: ss.model, effort: ss.effort, at: await $.clock.now() }); else await $.store.delete(key);
   } catch { /* no store or no id: this copy's own memory */ }
 }
 async function restoreSwitch($, ss) {
@@ -1993,8 +2003,13 @@ export const enforcedToast = (role, x, asked, routing) => ICON.switched + ' ' + 
 //   a project's settings) and the Claude app's own data (a `Claude-Data`
 //   folder, AppData/Roaming/Claude). Everything else counts, a temp folder
 //   too: one of those sessions wrote its probe scripts in its scratchpad
-//   (24 edits), work an implementer could do. NUDGE_FILES files or
-//   NUDGE_EDITS edits in the turn;
+//   (24 edits), work an implementer could do. A big change alone (0.9.87,
+//   the user's word: "should nudge not nudge to implementer when low calls
+//   then?"): NUDGE_FILES files or NUDGE_EDITS edits in the turn, and only
+//   while the session's context (the figure the module holds, the last
+//   turn's) is over NUDGE_CONTEXT tokens: a small session's own edits cost
+//   less than an implementer's start, and a change of that size in a large
+//   one is what keeps its context growing. No figure, no edit line;
 // - the output it reads: the length of each result's text as the model
 //   reads it (`text` on what `next(e)` gives, a string's length and no
 //   more), whatever the tool, a failed call's too. One result over
@@ -2024,8 +2039,9 @@ export const enforcedToast = (role, x, asked, routing) => ICON.switched + ' ' + 
 // is due.
 export const EDIT_TOOLS = ['Write', 'Edit', 'NotebookEdit'];
 export const SHELL_TOOLS = ['Bash', 'PowerShell'];
-export const NUDGE_FILES = 3;
-export const NUDGE_EDITS = 5;
+export const NUDGE_FILES = 6;
+export const NUDGE_EDITS = 15;
+export const NUDGE_CONTEXT = 150000;
 export const NUDGE_OUT = 20000;
 export const NUDGE_TURN_OUT = 50000;
 export const NUDGE_RUN = 60 * 1000;
@@ -2045,15 +2061,18 @@ export const workFile = file => typeof file === 'string' && !!file && !NOT_WORK.
 const turnCount = () => ({ files: new Set(), edits: 0, out: 0, most: 0, run: 0, said: false });
 // What the turn's count has reached: { out, run, edits }, the characters
 // read, the longest run in ms and the edits, each 0 where it is under its
-// count; null where all are.
-export const nudgeBy = ed => {
+// count (the edits also while `context`, the session's tokens, is not over
+// NUDGE_CONTEXT or not known); null where all are.
+export const nudgeBy = (ed, context = null) => {
+  const big = typeof context === 'number' && context > NUDGE_CONTEXT;
   const by = { out: ed.most > NUDGE_OUT || ed.out > NUDGE_TURN_OUT ? ed.out : 0, run: ed.run > NUDGE_RUN ? ed.run : 0,
-    edits: ed.files.size >= NUDGE_FILES || ed.edits >= NUDGE_EDITS ? ed.edits : 0 };
+    edits: big && (ed.files.size >= NUDGE_FILES || ed.edits >= NUDGE_EDITS) ? ed.edits : 0 };
   return by.out || by.run || by.edits ? by : null;
 };
 // The hidden line for the session, after the call's result: what it did
 // itself this turn (`by`, see nudgeBy), a clause each, then where each of
-// those goes, on the model and effort of the routing's row for it.
+// those goes, on the model and effort of the routing's row for it: reading
+// and runs at less cost, a big change to keep the session's context small.
 const listed = xs => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs[0] || '');
 const onRow = (row, routing) => (row && row.model && row.effort ? ' on ' + routedText(row.model, row.effort, routing) : '');
 export const workNudge = (by, routing) => {
@@ -2066,13 +2085,12 @@ export const workNudge = (by, routing) => {
     did.push('ran a ' + Math.max(1, Math.round(by.run / 60000)) + '-minute command');
     goes.push(['a run over a minute (tests, probes, builds)', 'pacing:verifier' + onRow(routing.verifier, routing)]);
   }
-  if (by.edits) {
-    did.push('made ' + by.edits + ' edits');
-    goes.push(['a specified change of several files or more than a few minutes', 'pacing:implementer' + onRow(routing.specified, routing)]);
-  }
+  if (by.edits) did.push('made ' + by.edits + ' edits');
   const where = listed(goes.map(([what, to], i) => what + (i ? ' to ' : ' goes to ') + to));
   return 'Pacing (automatic note, not from the user): this turn the session itself ' + listed(did) + '. '
-    + where.charAt(0).toUpperCase() + where.slice(1) + ', so ' + (goes.length > 1 ? 'they run' : 'it runs') + ' beside the session at less cost. '
+    + (goes.length ? where.charAt(0).toUpperCase() + where.slice(1) + ', so ' + (goes.length > 1 ? 'they run' : 'it runs') + ' beside the session at less cost. ' : '')
+    + (by.edits ? 'A specified change of several files or more than a few minutes goes to pacing:implementer' + onRow(routing.specified, routing)
+      + ': a change this size runs beside the session and keeps its context small. ' : '')
     + 'Unless it needs the user\'s input on the way, hand that work over.';
 };
 // whether the line may be said now: not within NUDGE_GAP of the last one in this session
@@ -2092,8 +2110,9 @@ async function nudgeDue($, ed, now) {
 // One call of the main thread, answered (`r`): counted, and the line for
 // the session where this one reaches a count, else null. `ed`: the turn's
 // count (turnCount) and when the line was last said. `began`: when a
-// foreground shell call was handed on, null for any other call.
-async function workNote($, ed, e, r, began, reading) {
+// foreground shell call was handed on, null for any other call. `context`:
+// the session's tokens as the module holds them, or null.
+async function workNote($, ed, e, r, began, reading, context = null) {
   if (!r || r.deny || NOT_READING.includes(e.tool)) return null;
   let now = null;
   if (EDIT_TOOLS.includes(e.tool) && !r.isError) {
@@ -2105,7 +2124,7 @@ async function workNote($, ed, e, r, began, reading) {
     now = await $.clock.now();
     if (now - began > ed.run) ed.run = now - began;
   }
-  const by = ed.said ? null : nudgeBy(ed);
+  const by = ed.said ? null : nudgeBy(ed, context);
   if (!by) return null;
   const routing = reading && reading.level !== 'stop' ? reading.routing : null;
   if (!routing) return null;
@@ -2530,8 +2549,25 @@ async function versionOnDisk($) { try { return versionOf(await $.fs.read($.plugi
 // (session.end). Once a day at a load: every `version:` key and the
 // `reloadedTo` key earlier versions left (a session still on one may write
 // them again until it reloads), and the pane's old `panelClosed` (0.9.85).
+// And (0.9.87) the other keys of a session that ended without session.end
+// (a closed app, a crash): a session whose keys all carry a time older than
+// PRUNE_AFTER (keyTime: the nudge's time, the room toast's day, the newest
+// start or end in its agents or tasks, the switch's `at`) loses them all;
+// never this session's own. The engine lists no sessions to a module, so
+// their times are all it has: a switch: key kept before 0.9.87 has none,
+// and is given the prune's time, to go PRUNE_AFTER later if nothing renews it.
 export const PRUNED = 'prunedAt';
 export const PRUNE_EVERY = 24 * 3600000;
+export const PRUNE_AFTER = 3 * 24 * 3600000;
+// a session key's newest time (ms), or null where it carries none
+export const keyTime = (prefix, v) => {
+  const n = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  if (prefix === 'nudge:') return n(v);
+  if (prefix === 'room:') { const t = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(t) ? t + 24 * 3600000 : null; }
+  if (prefix === 'switch:') return v && typeof v === 'object' ? n(v.at) : null;
+  if (Array.isArray(v)) { const ts = v.flatMap(x => (x && typeof x === 'object' ? [n(x.startedAt), n(x.endedAt)] : [])).filter(t => t !== null); return ts.length ? Math.max(...ts) : null; }
+  return null;
+};
 const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:', 'nudge:'];
 const RELOADED_OLD = 'reloadedTo';
 // the pane's closed mark under the name earlier versions gave it (PANE_CLOSED now)
@@ -2546,9 +2582,21 @@ async function pruneKeys($) {
     const at = await $.store.get(PRUNED);
     if (typeof at === 'number' && now - at < PRUNE_EVERY) return;
     const keys = await $.store.keys();
+    // each other session's newest time, -Infinity while none of its keys has one
+    const newest = new Map();
+    let me = null;
+    try { me = await $.session.id(); } catch { me = null; }
     for (const key of keys) {
-      if (key.startsWith('version:') || key === RELOADED_OLD || key === PANEL_CLOSED_OLD) await $.store.delete(key);
+      if (key.startsWith('version:') || key === RELOADED_OLD || key === PANEL_CLOSED_OLD) { await $.store.delete(key); continue; }
+      const prefix = SESSION_KEYS.find(p => key.startsWith(p));
+      const id = prefix ? key.slice(prefix.length) : null;
+      if (!id || id === me) continue;
+      const v = await $.store.get(key);
+      let t = keyTime(prefix, v);
+      if (t === null && prefix === 'switch:' && v && typeof v === 'object') { await $.store.set(key, { ...v, at: now }); t = now; }
+      newest.set(id, Math.max(newest.has(id) ? newest.get(id) : -Infinity, t === null ? -Infinity : t));
     }
+    for (const [id, t] of newest) if (now - t > PRUNE_AFTER) await dropKeys($, id);
     await $.store.set(PRUNED, now);
   } catch { /* an engine without keys(): they stay */ }
 }
@@ -3180,7 +3228,7 @@ export const register = on => {
     }
     const r = await next(e);
     let nudge = null;
-    try { nudge = await workNote($, ed, e, r, began, reading); } catch { /* no line */ }
+    try { nudge = await workNote($, ed, e, r, began, reading, typeof contextTokens === 'number' ? contextTokens : null); } catch { /* no line */ }
     // a background task this call started, or one a TaskStop ended
     try {
       const task = taskStarted(e, r);
@@ -3635,12 +3683,15 @@ export const register = on => {
   on('ui.close', async ($, e, next) => {
     if (await quietNow($)) return next(e);
     if (e && e.id === PANE_ID) paneDrawn = false;
+    if (closedByPerson(e)) stopPaneWatch(st);
     try { if (closedByPerson(e)) await $.store.set(PANE_CLOSED, true); } catch { /* it opens again next session */ }
     return next(e);
   });
   on('command.run', { command: 'pacing-pane' }, async ($, e, next) => {
     if (await quietNow($)) return next(e);
     try { await $.store.delete(PANE_CLOSED); } catch { /* asked for now, at least */ }
+    // the look for a pane the app dropped, stopped at the person's close
+    watchPane($, st, paneContext);
     // No view of the session attached (seen live after /reload-plugins,
     // 0.9.77): the pane waits for one, as at a session's start (paneDue), and
     // the session.attach hook or the next prompt opens it (the user's word:

@@ -179,6 +179,16 @@ if (quiet) {
   out('Pacing: within budget.', 'Pacing: within budget. Recommended model: ' + next + '. ' + NO_SWITCH, s.level);
   process.exit(0);
 }
+// A stale reading where the hooks module runs: it takes a reading as it
+// loads, so the session is told one short line and no order to read (0.9.87:
+// the morning start line had the session run the skill with `usage`, two
+// calls and about 2.6k tokens, for a reading that came anyway).
+if (stale && moduleRuns) {
+  out('Pacing: the last reading is from ' + (taken < lastMidnight ? 'before midnight' : ageH + ' h ago') + '; a new one comes by itself.' + (handoverVisible ? ' ' + handoverVisible : ''),
+    'Pacing (skill `pacing`, last reading ' + ageH + ' h ago, STALE: the budget line has moved since): the hooks module takes a new reading by itself: take none. ' + NO_SWITCH
+      + (handoverContext ? ' ' + handoverContext : ''), null);
+  process.exit(0);
+}
 const visible = stale
   ? 'Pacing (' + ageH + ' h ago' + auto + ', stale): ' + shown + (hasNext ? '. Last recommendation: ' + next : '') + '; the session will take a fresh reading before the first big task.'
   : 'Pacing (' + ageH + ' h ago' + auto + '): ' + shown + '. ' + (hasNext ? (mustSwitch ? premLabel + ' is out until the reset: switch this session to ' + next + '.' : 'Pacing hands work to subagents on the right models by itself.') : none + '.')

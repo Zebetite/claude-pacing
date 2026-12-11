@@ -44,7 +44,9 @@ figure with its age.
 
 An automatic reading of either kind changes the default model of new
 sessions only when they move onto Fable or off it (the table under the
-ladder in GUIDE.md), once a day at most; it then writes settings.json
+ladder in GUIDE.md): onto it once a day at most, off it at once when
+Fable's own meter or the week's room says so, so two moves a day at
+most; it then writes settings.json
 and the desktop app's preset as a reading the session takes does. Any
 other change of that default stays with the readings the session takes.
 On an older Claude Code the plugin works without automatic readings.

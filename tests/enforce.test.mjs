@@ -42,6 +42,16 @@ describe('enforcedOf: the implementer', () => {
     to(enforcedOf('implementer', 'fable', 'xhigh', NONE), 'opus', 'high');
     to(enforcedOf('implementer', 'opus', 'xhigh', FREE), 'fable', 'high');
   });
+  test('routine work at high effort (the week with room): its row passes an implementer that names high', () => {
+    // routine at high effort is Opus 5.5 high, the specified row's own model
+    // and effort where Fable has no room: the call passes either way
+    const up = { ...NONE, routine: t('opus', 'high') };
+    assert.equal(enforcedOf('implementer', 'opus', 'high', up), null);
+    // with Fable's room budget.mjs no longer raises routine work (0.9.87):
+    // a routing that did would let Opus 5.5 high through. The rows the hook
+    // gets then move it to Fable (the reading itself: the rows test below)
+    to(enforcedOf('implementer', 'opus', 'high', FREE), 'fable', 'high');
+  });
   test('routine work\'s row only with its effort passed explicitly', () => {
     for (const r of [FREE, NONE]) assert.equal(enforcedOf('implementer', 'opus', 'medium', r), null);
     // the session's model left out is the routine row's model here
@@ -158,13 +168,25 @@ describe('the rows budget.mjs sends (line.mjs roleRouting)', () => {
       // a session on Fable itself: its implementer is tier 1's
       assert.equal(brief(auto(s, 40, ['--premium', '20', '--session', 'claude-fable-5-2']).routing).specified, 'Opus 5.5 high');
       // the trend leaves 20 points or more unused: routine work at high effort
-      // on its tier's model, in the row and in do: alike (0.9.81)
-      s.write('log.jsonl', JSON.stringify({ t: '2026-11-15T12:00:00.000Z', all: 48, line: 46.7, level: 'ahead', reset: RESET }) + '\n');
-      const u = auto(s, 52, ['--premium', '20', '--session', 'claude-opus-5-5']);
+      // on its tier's model, in the row and in do: alike (0.9.81), where
+      // Fable takes no specified change (its meter 5 under its line, and set
+      // to pass 100 %: no room)
+      s.write('log.jsonl', JSON.stringify({ t: '2026-11-15T12:00:00.000Z', all: 48, premium: 19, premiumModel: 'fable', line: 46.7, level: 'ahead', reset: RESET }) + '\n');
+      const u = auto(s, 52, ['--premium', '55', '--session', 'claude-opus-5-5']);
       assert.ok(u.unused >= 20, String(u.unused));
       assert.deepEqual(u.routing.routine, { model: 'opus', label: 'Opus 5.5', effort: 'high' });
+      assert.equal(brief(u.routing).specified, 'Opus 5.5 high');
       assert.match(u.do, /routine work to an Opus 5\.5 high subagent/);
       assert.equal(brief(u.routing).lowest, 'Sonnet 5.5 medium');
+      // Fable with room for specified changes: routine work stays at its
+      // tier's effort (0.9.87), so the routine row is no way onto Opus 5.5
+      // high for an implementer that belongs on Fable
+      const f = auto(s, 52, ['--premium', '20', '--session', 'claude-opus-5-5']);
+      assert.ok(f.unused >= 20, String(f.unused));
+      assert.deepEqual(brief(f.routing), { specified: 'Fable 5.2 high', routine: 'Opus 5.5 medium', lowest: 'Sonnet 5.5 medium', reader: 'Haiku 5.5 medium', verifier: 'Haiku 5.5 medium' });
+      assert.match(f.do, /goes to pacing:implementer on Fable 5\.2 high, routine work to an Opus 5\.5 medium subagent/);
+      to(enforcedOf('implementer', 'opus', 'high', { ...f.routing, session: { model: 'claude-opus-5-5', effort: 'high' } }), 'fable', 'high');
+      assert.equal(enforcedOf('implementer', 'opus', 'medium', { ...f.routing, session: { model: 'claude-opus-5-5', effort: 'high' } }), null);
     } finally { s.cleanup(); }
   });
   test('throttle: everything on tier 2; stop: no routing; the reader on the ladder: the lowest tier', () => {

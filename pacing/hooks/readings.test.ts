@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, dayOf, enforcedOf, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
+import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, dayOf, enforcedOf, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
@@ -1772,6 +1772,46 @@ test('a pane the app dropped is opened again at a surface attaching and at the n
   expect(looked).toBeGreaterThan(before + 1)
 })
 
+test('the look stops once the person closed the pane, and /pacing-pane starts it again (0.9.87)', async ($, on) => {
+  engine(on)
+  offers(on)
+  const opened: any[] = []
+  const store = new Map<string, unknown>()
+  on('store.get', (_: unknown, e: any) => ({ value: store.get(e.key) }))
+  on('store.set', (_: unknown, e: any) => (store.set(e.key, e.value), { value: undefined }))
+  on('store.delete', (_: unknown, e: any) => (store.delete(e.key), { value: undefined }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000000 } } }))
+  let listed: any[] = []
+  let looked = 0
+  on('ui.open', (_: unknown, e: any) => (opened.push(e.id), listed = [{ id: e.id, title: e.title, isShown: true, isFocused: false, isPlaced: true }], { value: { isPlaced: true } }))
+  on('ui.panes', () => (looked++, { value: listed }))
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  on('session.surfaces', () => ({ value: ['desktop'] }))
+  on('command.register', (_: unknown, e: any) => ({ value: { command: e.name } }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
+  await clock.advance(1)
+  expect(opened).toEqual([PANE_ID])
+  // closed by the person (the kit raises no ui.close: its mark, and the pane gone from the list)
+  store.set(PANE_CLOSED, true)
+  listed = []
+  await clock.advance(PANE_WATCH_EVERY)
+  const stopped = looked
+  await clock.advance(PANE_WATCH_EVERY * 6)
+  expect(looked).toBe(stopped)
+  expect(opened).toEqual([PANE_ID])
+  // /pacing-pane: opened, and the looks again
+  await $.command.run({ command: 'pacing-pane', args: '' } as any)
+  expect(store.has(PANE_CLOSED)).toBe(false)
+  expect(opened).toEqual([PANE_ID, PANE_ID])
+  await clock.advance(PANE_WATCH_EVERY * 3)
+  expect(looked).toBeGreaterThanOrEqual(stopped + 3)
+  // the app drops it again: the next look opens it
+  listed = []
+  await clock.advance(PANE_WATCH_EVERY)
+  expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID])
+})
+
 // Live, another plugin's session.compact hook ran first and skipped pacing's:
 // a typed /compact went unseen, and the old offer stood at the old size.
 test('a compaction pacing does not hear: the context falling by half between two measures ends the row, and the offers start over', async ($, on) => {
@@ -2893,11 +2933,11 @@ test('Switch: a read-back that names another model is read again after a moment,
   expect(seen.toasts).toEqual([])
   await clock.advance(READ_BACK_LAG)
   expect(seen.toasts).toEqual(['🔁 this session now runs on Opus 5.5 medium.'])
-  expect(store['switch:local_s1']).toEqual({ model: 'claude-opus-5-5', effort: 'medium' })
+  expect(switchKept(store['switch:local_s1'])).toEqual({ model: 'claude-opus-5-5', effort: 'medium' })
   // the next turn's usage names the model from here; the effort stays as set
   await $.turn.complete(turn('claude-opus-5-5', 1))
   expect(await switchText($)).toBe(undefined)
-  expect(store['switch:local_s1']).toEqual({ model: null, effort: 'medium' })
+  expect(switchKept(store['switch:local_s1'])).toEqual({ model: null, effort: 'medium' })
   // a command that answered with an error is not trusted
   expect(commandFailed({ text: 'no', exitCode: 1 })).toBe(true)
   expect(commandFailed({ text: 'Set model to Opus 5.5' })).toBe(false)
@@ -2907,6 +2947,8 @@ test('Switch: a read-back that names another model is read again after a moment,
   expect(switchedText(FABLE_MEDIUM, 'claude-fable-5-2', 'medium', 'claude-fable-5-2')).toBe('🔁 this session now runs on Fable 5.2 medium.')
 })
 
+// the switch kept in the store, without its time (`at`, 0.9.87: pruneKeys goes by it), which must be a number
+const switchKept = (v: any) => { const { at, ...rest } = v || {}; return typeof at === 'number' ? rest : { at } }
 test('a typed /effort is noted: the session runs at it, though CLAUDE_EFFORT still says the old one, and no effort row offers what is set already', async ($, on) => {
   engine(on)
   mock.clock(on, { now: T0 })
@@ -2918,7 +2960,7 @@ test('a typed /effort is noted: the session runs at it, though CLAUDE_EFFORT sti
   await $.command.run({ command: 'effort', args: 'turbo' } as any)
   expect(store['switch:local_s1']).toBe(undefined)
   await $.command.run({ command: 'effort', args: 'medium' } as any)
-  expect(store['switch:local_s1']).toEqual({ model: null, effort: 'medium' })
+  expect(switchKept(store['switch:local_s1'])).toEqual({ model: null, effort: 'medium' })
   await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-opus-5-5', 1))
   expect(await switchText($)).toBe(undefined)
@@ -3306,12 +3348,17 @@ test('not held: no reading yet, a routing over an hour old, "stop", and /pacing 
 // ---- a nudge when the session edits itself (0.9.83) ----
 // live: a long session on Opus 5.5 high wrote and edited scripts itself all
 // day (4 Writes, 6 Edits) with no subagent since the morning, though the
-// routing sends a specified change of several files to pacing:implementer
+// routing sends a specified change of several files to pacing:implementer.
+// Since 0.9.87 a big change alone (6 files or 15 edits in a turn), and only
+// in a session over 150k tokens of context (the user's word: "should nudge
+// not nudge to implementer when low calls then?")
 const WORK = 'X:\\work'
 const inWork = (name: string) => WORK + '\\src\\' + name
+// a large session's context, over NUDGE_CONTEXT
+const BIG = 200000
+const IMPL_CLAUSE = 'A specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high: a change this size runs beside the session and keeps its context small. '
 const nudgeText = (n: number) => 'Pacing (automatic note, not from the user): this turn the session itself made ' + n + ' edits. '
-  + 'A specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high, so it runs beside the session at less cost. '
-  + 'Unless it needs the user\'s input on the way, hand that work over.'
+  + IMPL_CLAUSE + 'Unless it needs the user\'s input on the way, hand that work over.'
 // the engine beneath the session's edits: each one as it ran (a file named
 // "refused" is denied, one named "failed" fails), how often the session's
 // directory was asked (never: which folder the work lies in is not looked
@@ -3343,50 +3390,68 @@ const editEngine = (on: any, opts: { config?: () => string; store?: Record<strin
 const editCall = ($: any, file: string, tool = 'Edit', more: Record<string, unknown> = {}): Promise<any> =>
   $.tool.call({ tool, ...(tool === 'NotebookEdit' ? { notebook_path: file } : { file_path: file }), ...more } as any)
 
-test('the session\'s own edits: the third file of a turn gets one hidden line after that edit\'s result, and no later edit of the turn another; the edit runs unchanged', async ($, on) => {
-  expect(workNudge({ out: 0, run: 0, edits: 4 }, ROUTING())).toBe(nudgeText(4))
+test('the session\'s own edits: the sixth file of a turn gets one hidden line after that edit\'s result, and no later edit of the turn another; the edit runs unchanged', async ($, on) => {
+  expect(workNudge({ out: 0, run: 0, edits: 7 }, ROUTING())).toBe(nudgeText(7))
   engine(on)
   on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
   const clock = mock.clock(on, { now: T0 })
   const seen = editEngine(on)
-  await $.session.measure(measure(10))
+  await $.session.measure(measure(10, [], BIG))
   await $.prompt.submit({ text: 'change the scripts', asUser: true })
-  // two files, one of them twice: nothing
+  // five files, one of them twice: nothing
   expect((await editCall($, inWork('a.mjs'), 'Edit', { old_string: 'x', new_string: 'y' })).context).toBe(undefined)
   expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
   expect((await editCall($, inWork('b.mjs'), 'Write', { content: 'z' })).context).toBe(undefined)
+  for (const name of ['c.mjs', 'd.mjs', 'e.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(undefined)
-  // the third file: the line, after the result the edit gave
-  const third = await editCall($, inWork('c.ipynb'), 'NotebookEdit', { new_source: 'q' })
-  expect(third.context).toEqual([nudgeText(4)])
-  expect(third.result).toEqual({ filePath: inWork('c.ipynb') })
-  expect(third.text).toBe('updated')
-  expect(third.deny).toBe(undefined)
-  expect(seen.ran).toEqual([{ tool: 'Edit', file: inWork('a.mjs'), old: 'x', new: 'y' }, { tool: 'Edit', file: inWork('a.mjs'), old: undefined, new: undefined },
-    { tool: 'Write', file: inWork('b.mjs'), old: undefined, new: undefined }, { tool: 'NotebookEdit', file: inWork('c.ipynb'), old: undefined, new: undefined }])
+  // the sixth file: the line, after the result the edit gave
+  const sixth = await editCall($, inWork('f.ipynb'), 'NotebookEdit', { new_source: 'q' })
+  expect(sixth.context).toEqual([nudgeText(7)])
+  expect(sixth.result).toEqual({ filePath: inWork('f.ipynb') })
+  expect(sixth.text).toBe('updated')
+  expect(sixth.deny).toBe(undefined)
+  expect(seen.ran.slice(0, 3)).toEqual([{ tool: 'Edit', file: inWork('a.mjs'), old: 'x', new: 'y' }, { tool: 'Edit', file: inWork('a.mjs'), old: undefined, new: undefined },
+    { tool: 'Write', file: inWork('b.mjs'), old: undefined, new: undefined }])
+  expect(seen.ran.at(-1)).toEqual({ tool: 'NotebookEdit', file: inWork('f.ipynb'), old: undefined, new: undefined })
   // when it was said, under the session's id
   expect(seen.store['nudge:local_s1']).toBe(T0)
   // once a turn: more files and more edits bring no other
-  for (const name of ['d.mjs', 'e.mjs', 'e.mjs', 'f.mjs', 'g.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
-  expect(seen.ran.length).toBe(9)
+  for (const name of ['g.mjs', 'h.mjs', 'h.mjs', 'i.mjs', 'j.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect(seen.ran.length).toBe(12)
   // nor does the same turn, still running after the 30 minutes
   await clock.advance(NUDGE_GAP)
-  expect((await editCall($, inWork('h.mjs'))).context).toBe(undefined)
+  expect((await editCall($, inWork('k.mjs'))).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(T0)
   // no edit asked the engine where the session runs
   expect(seen.dirs).toBe(0)
 })
 
-test('five edits of one file in a turn get the line too', async ($, on) => {
+test('fifteen edits of one file in a turn get the line too', async ($, on) => {
   engine(on)
   on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
   mock.clock(on, { now: T0 })
   editEngine(on)
-  await $.session.measure(measure(10))
+  await $.session.measure(measure(10, [], BIG))
   await $.prompt.submit({ text: 'rewrite it', asUser: true })
-  for (let i = 0; i < 4; i++) expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
-  expect((await editCall($, inWork('a.mjs'))).context).toEqual([nudgeText(5)])
+  for (let i = 0; i < 14; i++) expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
+  expect((await editCall($, inWork('a.mjs'))).context).toEqual([nudgeText(15)])
   expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
+})
+
+test('a session of 150k tokens or less, or none known, gets no edit line however big the change; over them it does (0.9.87)', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  const seen = editEngine(on)
+  // no context figure yet: a reading's routing, and no line
+  await $.prompt.submit({ text: 'change everything', asUser: true })
+  expect(NUDGE_CONTEXT).toBe(150000)
+  await $.session.measure(measure(10, [], NUDGE_CONTEXT))
+  for (let i = 0; i < 16; i++) expect((await editCall($, inWork('f' + i + '.mjs'))).context).toBe(undefined)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // a token over: the next edit of the same turn gets the line, every edit counted
+  await $.session.measure(measure(10, [], NUDGE_CONTEXT + 1))
+  expect((await editCall($, inWork('g.mjs'))).context).toEqual([nudgeText(17)])
 })
 
 test('counted: a file in a sibling folder and one in the scratchpad, as one in the session\'s own; not counted: a path with a .claude folder, the Claude app\'s data, a subagent\'s edits, an edit that was refused or failed, one file under two spellings', async ($, on) => {
@@ -3402,24 +3467,24 @@ test('counted: a file in a sibling folder and one in the scratchpad, as one in t
   on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
   mock.clock(on, { now: T0 })
   const seen = editEngine(on)
-  await $.session.measure(measure(10))
+  await $.session.measure(measure(10, [], BIG))
   await $.prompt.submit({ text: 'note it', asUser: true })
   // memory, pacing's notes, a project's settings, the app's data
   const left = ['C:\\Users\\u\\.claude\\projects\\X--work\\memory\\MEMORY.md', 'C:\\Users\\u\\.claude\\pacing\\notes\\X-work\\implementer.md', 'X:\\work\\.claude\\settings.json',
     'x:/work/.claude/settings.local.json', 'C:\\Users\\u\\AppData\\Local\\Claude-Data\\claude_x\\side-session-notes\\n.md', 'C:\\Users\\u\\AppData\\Roaming\\Claude\\config.json']
   for (const file of left) expect((await editCall($, file, 'Write')).context).toBe(undefined)
   // a subagent's edits
-  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs']) expect((await editCall($, inWork(name), 'Edit', { agentId: 'ag1' })).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs', 'g.mjs']) expect((await editCall($, inWork(name), 'Edit', { agentId: 'ag1' })).context).toBe(undefined)
   // edits that did not happen
-  for (const name of ['refused1.mjs', 'refused2.mjs', 'refused3.mjs']) expect((await editCall($, inWork(name))).deny).toBe('not allowed')
-  for (const name of ['failed1.mjs', 'failed2.mjs', 'failed3.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['refused1.mjs', 'refused2.mjs', 'refused3.mjs', 'refused4.mjs', 'refused5.mjs', 'refused6.mjs']) expect((await editCall($, inWork(name))).deny).toBe('not allowed')
+  for (const name of ['failed1.mjs', 'failed2.mjs', 'failed3.mjs', 'failed4.mjs', 'failed5.mjs', 'failed6.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(undefined)
-  // the session's own: one file under two spellings is one file; then a
-  // file in a sibling folder, and a script in the scratchpad as the third
+  // the session's own: one file under two spellings is one file; then
+  // files in a sibling folder, elsewhere, and a script in the scratchpad as the sixth
   expect((await editCall($, inWork('a.mjs'))).context).toBe(undefined)
   expect((await editCall($, 'x:/work/src/A.mjs')).context).toBe(undefined)
-  expect((await editCall($, 'X:\\other\\src\\a.mjs')).context).toBe(undefined)
-  expect((await editCall($, 'C:\\Users\\u\\AppData\\Local\\Temp\\claude\\ae4e\\d7f1\\scratchpad\\watch.mjs', 'Write')).context).toEqual([nudgeText(4)])
+  for (const file of ['X:\\other\\src\\a.mjs', '/home/u/project/a.mjs', 'src/a.mjs', '/tmp/watch.mjs']) expect((await editCall($, file)).context).toBe(undefined)
+  expect((await editCall($, 'C:\\Users\\u\\AppData\\Local\\Temp\\claude\\ae4e\\d7f1\\scratchpad\\watch.mjs', 'Write')).context).toEqual([nudgeText(7)])
   expect(seen.dirs).toBe(0)
 })
 
@@ -3427,26 +3492,26 @@ test('a prompt starts the count over; within 30 minutes of the last line no othe
   engine(on)
   on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
   const clock = mock.clock(on, { now: T0 })
-  const seen = editEngine(on, { store: null })
-  await $.session.measure(measure(10))
-  // two files in one turn, two in the next: four files, and no line
+  editEngine(on, { store: null })
+  await $.session.measure(measure(10, [], BIG))
+  // five files in one turn, five in the next: ten files, and no line
   await $.prompt.submit({ text: 'first', asUser: true })
-  for (const name of ['a.mjs', 'b.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   await $.prompt.submit({ text: 'second', asUser: true })
-  for (const name of ['c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
-  // a slash command starts no turn: the count stands, and the third file of this turn gets the line
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  // a slash command starts no turn: the count stands, and the sixth file of this turn gets the line
   await $.prompt.submit({ text: '/pacing-status', asUser: true })
-  expect((await editCall($, inWork('e.mjs'))).context).toEqual([nudgeText(3)])
-  // the next turn, ten minutes on: three files, five edits, and no line
+  expect((await editCall($, inWork('f.mjs'))).context).toEqual([nudgeText(6)])
+  // the next turn, ten minutes on: six files, eight edits, and no line
   await clock.advance(10 * 60000)
   await $.prompt.submit({ text: 'third', asUser: true })
-  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'c.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'c.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   // the same turn still running as the 30 minutes pass: its next edit gets it
   await clock.advance(NUDGE_GAP - 10 * 60000 - 1)
-  expect((await editCall($, inWork('d.mjs'))).context).toBe(undefined)
+  expect((await editCall($, inWork('f.mjs'))).context).toBe(undefined)
   await clock.advance(1)
-  expect((await editCall($, inWork('d.mjs'))).context).toEqual([nudgeText(8)])
-  expect((await editCall($, inWork('e.mjs'))).context).toBe(undefined)
+  expect((await editCall($, inWork('f.mjs'))).context).toEqual([nudgeText(10)])
+  expect((await editCall($, inWork('g.mjs'))).context).toBe(undefined)
 })
 
 test('the time the line was last said is kept in the store: a reloaded copy does not say it again within the 30 minutes', async ($, on) => {
@@ -3455,14 +3520,14 @@ test('the time the line was last said is kept in the store: a reloaded copy does
   const clock = mock.clock(on, { now: T0 })
   // said ten minutes before this copy loaded
   const seen = editEngine(on, { store: { 'nudge:local_s1': T0 - 10 * 60000 } })
-  await $.session.measure(measure(10))
+  await $.session.measure(measure(10, [], BIG))
   await $.prompt.submit({ text: 'go on', asUser: true })
-  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs', 'g.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(T0 - 10 * 60000)
   await clock.advance(20 * 60000)
   await $.prompt.submit({ text: 'and on', asUser: true })
-  for (const name of ['a.mjs', 'b.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
-  expect((await editCall($, inWork('c.mjs'))).context).toEqual([nudgeText(3)])
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect((await editCall($, inWork('f.mjs'))).context).toEqual([nudgeText(6)])
   expect(seen.store['nudge:local_s1']).toBe(T0 + 20 * 60000)
 })
 
@@ -3473,40 +3538,41 @@ test('no line with /pacing enforce off, nor with no reading, a routing over an h
   const clock = mock.clock(on, { now: T0 })
   let config = '{}'
   const seen = editEngine(on, { config: () => config })
+  await $.session.measure(measure(10, [], BIG))
   await $.prompt.submit({ text: 'change the scripts', asUser: true })
   // no reading
-  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   // a routing read two hours ago
   out = answer('ahead', 10, { routing: ROUTING(T0 - 2 * ROUTING_FRESH) })
-  await $.session.measure(measure(10))
-  expect((await editCall($, inWork('e.mjs'))).context).toBe(undefined)
+  await $.session.measure(measure(10, [], BIG))
+  expect((await editCall($, inWork('g.mjs'))).context).toBe(undefined)
   // a fresh one, the setting off (read again once CONFIG_FRESH has passed)
   config = JSON.stringify({ enforceRouting: false })
   await clock.advance(CONFIG_FRESH)
   out = answer('ahead', 11, { routing: ROUTING() })
-  await $.session.measure(measure(11))
-  const off = await editCall($, inWork('f.mjs'), 'Edit', { old_string: 'x', new_string: 'y' })
+  await $.session.measure(measure(11, [], BIG))
+  const off = await editCall($, inWork('h.mjs'), 'Edit', { old_string: 'x', new_string: 'y' })
   expect(off.context).toBe(undefined)
-  expect(off.result).toEqual({ filePath: inWork('f.mjs') })
-  expect(seen.ran.at(-1)).toEqual({ tool: 'Edit', file: inWork('f.mjs'), old: 'x', new: 'y' })
+  expect(off.result).toEqual({ filePath: inWork('h.mjs') })
+  expect(seen.ran.at(-1)).toEqual({ tool: 'Edit', file: inWork('h.mjs'), old: 'x', new: 'y' })
   // "stop", the setting on again: wrap up, nothing is handed over
   config = '{}'
   await clock.advance(CONFIG_FRESH)
   out = answer('stop', 96, { routing: ROUTING(T0 + CONFIG_FRESH) })
-  await $.session.measure(measure(96))
-  expect((await editCall($, inWork('g.mjs'))).context).toBe(undefined)
+  await $.session.measure(measure(96, [], BIG))
+  expect((await editCall($, inWork('i.mjs'))).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(undefined)
   // within budget again: the turn's next edit gets the line, with every edit of the turn in its count
   out = answer('ahead', 97, { routing: ROUTING(T0 + CONFIG_FRESH) })
-  await $.session.measure(measure(97))
-  expect((await editCall($, inWork('h.mjs'))).context).toEqual([nudgeText(8)])
+  await $.session.measure(measure(97, [], BIG))
+  expect((await editCall($, inWork('j.mjs'))).context).toEqual([nudgeText(10)])
   // the setting off again: the next turn gets none
   config = JSON.stringify({ enforceRouting: false })
   await clock.advance(NUDGE_GAP)
   out = answer('ahead', 98, { routing: ROUTING(T0 + NUDGE_GAP) })
-  await $.session.measure(measure(98))
+  await $.session.measure(measure(98, [], BIG))
   await $.prompt.submit({ text: 'and the rest', asUser: true })
-  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'c.mjs', 'c.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs', 'f.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(T0 + 2 * CONFIG_FRESH)
 })
 
@@ -3536,23 +3602,27 @@ const workEngine = (on: any) => {
 const outCall = ($: any, tool: string, chars: number, more: Record<string, unknown> = {}): Promise<any> => $.tool.call({ tool, chars, ...more } as any)
 
 test('workNudge and nudgeBy: what the turn\'s count has reached, a clause each, and where each of those goes on the routing\'s model; only what applies is named', () => {
-  expect([NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_FILES, NUDGE_EDITS, NUDGE_GAP]).toEqual([20000, 50000, 60000, 3, 5, 30 * 60000])
+  expect([NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_GAP]).toEqual([20000, 50000, 60000, 6, 15, 150000, 30 * 60000])
   const count = (more: Record<string, unknown> = {}) => ({ files: new Set<string>(), edits: 0, out: 0, most: 0, run: 0, said: false, ...more })
+  const six = new Set(['a', 'b', 'c', 'd', 'e', 'f'])
   // under every count: nothing
-  expect(nudgeBy(count())).toBe(null)
-  expect(nudgeBy(count({ files: new Set(['a', 'b']), edits: 4, out: 50000, most: 20000, run: 60000 }))).toBe(null)
-  // one result over 20 000 characters, or over 50 000 in all: the turn's characters
+  expect(nudgeBy(count(), BIG)).toBe(null)
+  expect(nudgeBy(count({ files: new Set(['a', 'b', 'c', 'd', 'e']), edits: 14, out: 50000, most: 20000, run: 60000 }), BIG)).toBe(null)
+  // one result over 20 000 characters, or over 50 000 in all: the turn's characters, whatever the context
   expect(nudgeBy(count({ out: 20001, most: 20001 }))).toEqual({ out: 20001, run: 0, edits: 0 })
   expect(nudgeBy(count({ out: 50001, most: 9000 }))).toEqual({ out: 50001, run: 0, edits: 0 })
   // a run over a minute: the longest
   expect(nudgeBy(count({ run: 60001 }))).toEqual({ out: 0, run: 60001, edits: 0 })
-  // the third file, or the fifth edit: the edits
-  expect(nudgeBy(count({ files: new Set(['a', 'b', 'c']), edits: 3 }))).toEqual({ out: 0, run: 0, edits: 3 })
-  expect(nudgeBy(count({ files: new Set(['a']), edits: 5 }))).toEqual({ out: 0, run: 0, edits: 5 })
-  expect(nudgeBy(count({ files: new Set(['a']), edits: 5, out: 74000, most: 30000, run: 180000 }))).toEqual({ out: 74000, run: 180000, edits: 5 })
-  // each alone
-  expect(workNudge({ out: 0, run: 0, edits: 4 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself made 4 edits. '
-    + 'A specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high, so it runs beside the session at less cost. '
+  // the sixth file, or the fifteenth edit: the edits, in a session over 150k tokens only
+  expect(nudgeBy(count({ files: six, edits: 6 }), BIG)).toEqual({ out: 0, run: 0, edits: 6 })
+  expect(nudgeBy(count({ files: new Set(['a']), edits: 15 }), BIG)).toEqual({ out: 0, run: 0, edits: 15 })
+  expect([nudgeBy(count({ files: six, edits: 20 })), nudgeBy(count({ files: six, edits: 20 }), 150000), nudgeBy(count({ files: six, edits: 20 }), 150001)])
+    .toEqual([null, null, { out: 0, run: 0, edits: 20 }])
+  expect(nudgeBy(count({ files: new Set(['a']), edits: 15, out: 74000, most: 30000, run: 180000 }), BIG)).toEqual({ out: 74000, run: 180000, edits: 15 })
+  expect(nudgeBy(count({ files: new Set(['a']), edits: 15, out: 74000, most: 30000, run: 180000 }), 90000)).toEqual({ out: 74000, run: 180000, edits: 0 })
+  // each alone: reading and runs at less cost, a big change to keep the context small
+  expect(workNudge({ out: 0, run: 0, edits: 15 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself made 15 edits. '
+    + 'A specified change of several files or more than a few minutes goes to pacing:implementer on Fable 5.2 high: a change this size runs beside the session and keeps its context small. '
     + 'Unless it needs the user\'s input on the way, hand that work over.')
   expect(workNudge({ out: 74000, run: 0, edits: 0 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output. '
     + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium, so it runs beside the session at less cost. '
@@ -3560,21 +3630,21 @@ test('workNudge and nudgeBy: what the turn\'s count has reached, a clause each, 
   expect(workNudge({ out: 0, run: 180000, edits: 0 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself ran a 3-minute command. '
     + 'A run over a minute (tests, probes, builds) goes to pacing:verifier on Haiku 5.5 medium, so it runs beside the session at less cost. '
     + 'Unless it needs the user\'s input on the way, hand that work over.')
-  expect(workNudge({ out: 0, run: 0, edits: 4 }, ROUTING())).toBe(nudgeText(4))
+  expect(workNudge({ out: 0, run: 0, edits: 6 }, ROUTING())).toBe(nudgeText(6))
   expect(workNudge({ out: 74000, run: 0, edits: 0 }, ROUTING())).toBe(outText(74))
   expect(workNudge({ out: 0, run: 180000, edits: 0 }, ROUTING())).toBe(runText(3))
-  // two, and all three: in the order reading, runs, edits; the implementer's clause only with the edits
+  // two, and all three: in the order reading, runs, edits; the implementer's sentence of its own, only with the edits
   expect(workNudge({ out: 74000, run: 180000, edits: 0 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output and ran a 3-minute command. '
     + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium and a run over a minute (tests, probes, builds) to pacing:verifier on Haiku 5.5 medium, '
     + 'so they run beside the session at less cost. Unless it needs the user\'s input on the way, hand that work over.')
-  expect(workNudge({ out: 74000, run: 180000, edits: 4 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output, ran a 3-minute command and made 4 edits. '
-    + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium, a run over a minute (tests, probes, builds) to pacing:verifier on Haiku 5.5 medium '
-    + 'and a specified change of several files or more than a few minutes to pacing:implementer on Fable 5.2 high, so they run beside the session at less cost. '
+  expect(workNudge({ out: 74000, run: 180000, edits: 6 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself read 74k characters of output, ran a 3-minute command and made 6 edits. '
+    + 'Bulky reading (files, logs, searches) goes to pacing:reader on Haiku 5.5 medium and a run over a minute (tests, probes, builds) to pacing:verifier on Haiku 5.5 medium, '
+    + 'so they run beside the session at less cost. ' + IMPL_CLAUSE
     + 'Unless it needs the user\'s input on the way, hand that work over.')
-  expect(workNudge({ out: 0, run: 61000, edits: 5 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself ran a 1-minute command and made 5 edits. '
-    + 'A run over a minute (tests, probes, builds) goes to pacing:verifier on Haiku 5.5 medium and a specified change of several files or more than a few minutes to pacing:implementer on Fable 5.2 high, '
-    + 'so they run beside the session at less cost. Unless it needs the user\'s input on the way, hand that work over.')
-  expect(workNudge({ out: 30000, run: 0, edits: 3 }, ROUTING()).includes('pacing:verifier')).toBe(false)
+  expect(workNudge({ out: 0, run: 61000, edits: 15 }, ROUTING())).toBe('Pacing (automatic note, not from the user): this turn the session itself ran a 1-minute command and made 15 edits. '
+    + 'A run over a minute (tests, probes, builds) goes to pacing:verifier on Haiku 5.5 medium, so it runs beside the session at less cost. ' + IMPL_CLAUSE
+    + 'Unless it needs the user\'s input on the way, hand that work over.')
+  expect(workNudge({ out: 30000, run: 0, edits: 6 }, ROUTING()).includes('pacing:verifier')).toBe(false)
   // figures: thousands of characters, whole minutes (one at least)
   expect(workNudge({ out: 20001, run: 0, edits: 0 }, ROUTING())).toBe(outText(20))
   expect(workNudge({ out: 1249600, run: 0, edits: 0 }, ROUTING())).toBe(outText(1250))
@@ -3686,9 +3756,9 @@ test('several at once: one call that ran three minutes and gave 74 000 character
   expect(seen.store['nudge:local_s1']).toBe(saidAt)
   // the next turn, within the 30 minutes: edits, reading and a run, and no line
   await clock.advance(5 * 60000)
-  await $.session.measure(measure(11))
+  await $.session.measure(measure(11, [], BIG))
   await $.prompt.submit({ text: 'now change it', asUser: true })
-  for (const name of ['a.mjs', 'b.mjs', 'c.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
   expect((await outCall($, 'Read', 74000, { file_path: inWork('big.log') })).context).toBe(undefined)
   expect((await outCall($, 'Bash', 0, { command: 'npm test', took: 2 * 60000 })).context).toBe(undefined)
   expect(seen.store['nudge:local_s1']).toBe(saidAt)
@@ -3697,8 +3767,8 @@ test('several at once: one call that ran three minutes and gave 74 000 character
   expect((await outCall($, 'Glob', 10)).context).toBe(undefined)
   await clock.advance(1)
   expect((await outCall($, 'Glob', 10)).context).toEqual([
-    noteText('read 74k characters of output, ran a 2-minute command and made 3 edits',
-      OUT_GOES + ', ' + RUN_GOES.replace(' goes to ', ' to ') + ' and a specified change of several files or more than a few minutes to pacing:implementer on Fable 5.2 high', true)])
+    noteText('read 74k characters of output, ran a 2-minute command and made 6 edits', OUT_GOES + ' and ' + RUN_GOES.replace(' goes to ', ' to '), true)
+      .replace('at less cost. ', 'at less cost. ' + IMPL_CLAUSE)])
   expect(seen.store['nudge:local_s1']).toBe(saidAt + NUDGE_GAP)
   expect((await outCall($, 'Read', 74000)).context).toBe(undefined)
 })
@@ -5020,6 +5090,12 @@ test('the pane says the budget as time left today, never in tokens or dollars; p
   expect(little.meters[1].note).toBe('')
   const out = paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 100, premiumOut: true, premiumLabel: 'Fable 5.2' } })
   expect(out.meters[1].note).toBe('Fable is used up until the weekly reset.')
+  // its level raised by its trend (line.mjs floorOf, kept for the per-model meter): the same words as the toast
+  // and the start line give that level (0.9.87); a level its figure gives says nothing more
+  const trended = paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 60, premiumLevel: 'throttle', premiumLabel: 'Fable 5.2' } })
+  expect(trended.meters[1].note).toBe('Fable is far over the budget line by its trend: it runs past 100% before the reset.')
+  expect(paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 76, premiumLevel: 'throttle', premiumLabel: 'Fable 5.2' } }).meters[1].note).toBe('Fable is far over the budget line by its trend: it runs past 100% before the reset.')
+  expect(paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 76, premiumLevel: 'over', premiumLabel: 'Fable 5.2' } }).meters[1].note).toBe('')
   // drawn: the week's tick under the line, a tag saying OVER past it
   // under the line: drawn as the weekly bar is, no tag (the user's word)
   expect(barSvg([{ pct: 60, color: '#22d3ee' }], 73.3, 480, 34, true)).toBe(barSvg([{ pct: 60, color: '#22d3ee' }], 73.3, 480, 34))
@@ -5193,12 +5269,43 @@ test('at a load, once a day: the version keys and reloadedTo that versions befor
   await clock.settle()
   expect(Object.keys(seen.store).filter(k => k.startsWith('version:'))).toEqual([])
   expect(seen.store['reloadedTo']).toBe(undefined)
-  expect(seen.store['switch:old1']).toEqual({ effort: 'high' })
+  // (a switch kept with no time is given the prune's, 0.9.87)
+  expect(seen.store['switch:old1']).toEqual({ effort: 'high', at: T0 })
   expect(seen.store[PRUNED]).toBe(T0)
   // within the day: a key written again (a session still on an older copy) stays until the next pass
   seen.store['reloadedTo'] = '0.9.10'
   await clock.advance(RELOAD_CHECK_EVERY)
   expect(seen.store['reloadedTo']).toBe('0.9.10')
+})
+
+test('at a load, once a day: the keys of a session not seen for PRUNE_AFTER go, all of them, by the times they carry; never this session\'s own (0.9.87)', async ($, on) => {
+  engine(on)
+  const clock = mock.clock(on, { now: T0 })
+  const DAY = 24 * 3600000, old = T0 - PRUNE_AFTER - 1
+  expect(PRUNE_AFTER).toBe(3 * DAY)
+  const seen = reloadEngine(on, { store: {
+    // a session that ended without session.end four days ago: every key goes
+    'nudge:gone': old, 'room:gone': dayOf(old - DAY), 'switch:gone': { model: null, effort: 'high', at: old }, 'agents:gone': [{ id: 'a1', startedAt: old }],
+    'tasks:gone': [{ id: 't1', startedAt: old - DAY, endedAt: old }],
+    // one with an old switch but a nudge yesterday: kept, all of it
+    'switch:alive': { effort: 'low', at: old }, 'nudge:alive': T0 - DAY,
+    // this session's own, however old
+    'nudge:local_s1': old, 'switch:local_s1': { effort: 'medium', at: old },
+    // a switch kept before 0.9.87, with no time: given the prune's
+    'switch:quiet': { effort: 'high' },
+    agentRuns: {}, unused: { week: 'w' } } })
+  on('store.keys', () => ({ value: Object.keys(seen.store) }))
+  await start($)
+  await clock.settle()
+  expect(Object.keys(seen.store).filter(k => k.endsWith(':gone'))).toEqual([])
+  expect([seen.store['switch:alive'], seen.store['nudge:alive']]).toEqual([{ effort: 'low', at: old }, T0 - DAY])
+  expect([seen.store['nudge:local_s1'], seen.store['switch:local_s1']]).toEqual([old, { effort: 'medium', at: old }])
+  expect(seen.store['switch:quiet']).toEqual({ effort: 'high', at: T0 })
+  expect([seen.store.agentRuns, seen.store.unused]).toEqual([{}, { week: 'w' }])
+  // the times each kind of key carries
+  expect([keyTime('nudge:', 5), keyTime('room:', '2026-11-13'), keyTime('switch:', { at: 7 }), keyTime('switch:', { effort: 'high' }),
+    keyTime('agents:', [{ startedAt: 3 }, { startedAt: 9 }]), keyTime('tasks:', [{ startedAt: 3, endedAt: 12 }]), keyTime('agents:', []), keyTime('nudge:', 'x')])
+    .toEqual([5, Date.parse('2026-11-13') + DAY, 7, null, 9, 12, null, null])
 })
 
 test('a reset that has passed is no failure: between the weekly reset and the next response there is nothing to read, and nothing is said', async ($, on) => {
@@ -5455,7 +5562,8 @@ test('each drawing has names of its own, from its kind and its input: none share
   // what a drawing uses, it defines itself
   all.forEach((svg, i) => { for (const m of svg.matchAll(/url\(#([^)]+)\)/g)) expect(names[i]).toContain(m[1]) })
   const flat = names.flat()
-  expect(flat.length).toBe(10)
+  // (one dial since 0.9.87: the ring, the gauge and the power level drew for tests alone)
+  expect(flat.length).toBe(7)
   expect(new Set(flat).size).toBe(flat.length)
   expect(flat.filter(n => n === 'glow' || n === 'heart')).toEqual([])
   expect(names[0][0]).toMatch(/^glow-bar-[0-9a-z]+$/)
@@ -6696,8 +6804,6 @@ test('the week over its line in the pane: its colours on the line, blending to y
   expect(svgs(five).length).toBe(2)
   expect(texts(five)).toContain(overText(5, SUCCESS_HEX))
   for (const s of svgs(five)) for (const c of [ORANGE, '#f43f5e']) expect(s).not.toContain(c)
-  // the other dials: the week's own colour run up to 5 over, not the level's yellow
-  for (const d of ['ring', 'gauge', 'level']) expect(svgs(view(65, 'over', d))[0]).not.toContain(LEVEL_COLORS.over)
   // 6 over: on along the run
   expect(texts(view(66, 'throttle'))).toContain(overText(6, SUCCESS_HEX))
 })

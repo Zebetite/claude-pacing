@@ -62,18 +62,20 @@ a clear deliverable goes to a Fable subagent by default, and while
 specified changes go there too (the week 10 points under its line or
 set to leave allowance unused), Fable 5.2 high is the default for new
 sessions; otherwise that is Opus 5.5 high. The default moves onto Fable
-once a day at most and leaves it as soon as that ends, and a session on Fable is
+once a day at most and leaves it as soon as that ends (specified changes
+stay with Fable while the week is 7 points under its line or its trend
+still leaves 5 unused), and a session on Fable is
 told to move to Opus 5.5 high when Fable's room ends. A specified change
 of several files or more than a few minutes goes to an implementer
 subagent at every level (on Fable only while the week itself has 10
 points of room or allowance set to go unused), routine work to Opus 5.5
 medium, at high effort while the week's trend would leave 20 points or
-more unused. Nothing goes to xhigh as a routine step up: that is for a
+more unused and specified changes stay on Opus. Nothing goes to xhigh as a routine step up: that is for a
 very hard task only. The reader takes logs and searches on Haiku and unfamiliar code
 on the lowest tier, never above it. A role agent the session starts on
 another model or effort than the routing gives it is moved to the
 routing's before it starts (`/pacing enforce off` turns
-that off; a toast says so while the pane is hidden). A session that in one turn edits 3 files or makes 5 edits itself, reads over 20 000 characters of output in one result (50 000 in all) or runs a command for over a minute gets one note to hand that work to the implementer, the reader or the verifier (also off with `enforce off`). The budget line is drawn against the
+that off; a toast says so while the pane is hidden). A session over 150k tokens of context that in one turn edits 6 files or makes 15 edits itself gets one note to hand such a change to the implementer (it keeps the session's context small); one that reads over 20 000 characters of output in one result (50 000 in all) or runs a command for over a minute, to hand that to the reader or the verifier at less cost (also off with `enforce off`). The budget line is drawn against the
 weekly meter ("Weekly · all models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
 rules; `skills/pacing/SKILL.md` (reports and settings) and
 `skills/route/SKILL.md` (delegating work) are what Claude follows.
@@ -109,7 +111,7 @@ file list: the page shows a README's pictures as their descriptions):
 | `skills/pacing/SETUP.md`, `HANDOVER.md` | the steps for `setup` and for writing a handover, read only when needed so that `SKILL.md` stays short |
 | `agents/*.md` | the four role agents the session delegates to: `reader`, `verifier`, `implementer`, `researcher`. One is kept while the next task builds on its last; the verifier and the researcher start fresh by default |
 | `skills/pacing/scripts/*.mjs` | `budget.mjs` (the rule), `config.mjs` (the ladder), `hook.mjs` (session start), `models.mjs` (the model table), `line.mjs` (the budget line, the pace and the trends, without files), `paths.mjs` (every path: Claude Code's folder, the data folder, a project's notes and handovers, the desktop app's files), `safe.mjs` (writes that several sessions can make at once without losing one), `doctor.mjs` (the self-check: is pacing working here, and what to do if not), `saved.mjs` (what handing work to agents on cheaper models saved this week), `estimate.mjs` (what this week's local sessions cost, from their transcripts: the first "Budget tokens" figure before the rate is learned) |
-| `hooks/hooks.json` | a SessionStart hook that creates the user's files at the first start (nothing is set up by hand), says "Pacing: within budget." when all is normal and the last reading in full when something needs saying (over the line, Fable out or held, a stale reading, a handover), hands the session the delegation rules in short (again after each compaction), and says when another session has been at work in the project; a SessionEnd hook that takes this session's mark off the project |
+| `hooks/hooks.json` | a SessionStart hook that creates the user's files at the first start (nothing is set up by hand), says "Pacing: within budget." when all is normal, one short line for a stale reading where the hooks module takes the next one by itself, and the last reading in full when something needs saying (over the line, Fable out or held, a stale reading without the module, a handover), hands the session the delegation rules in short (again after each compaction), and says when another session has been at work in the project; a SessionEnd hook that takes this session's mark off the project |
 | `hooks/readings.json`, `readings.mjs` | automatic readings after a turn, a status line with what is left of the budget and the weekly meters' usage (both always whole) and how many subagents run (that part shrinks to keep the line within 70 characters in the desktop app), the reports `/pacing-status` (also as `/pacing-usage`), `/pacing-doctor` and `/pacing-saved` without a model call, through a hooks module, on a Claude Code version that has them; an older one reads the file's empty `hooks` block and skips the module. `readings.test.ts` tests it (`claude plugin test`) |
 
 The scripts run with `node` (Node.js 18 or later), which must be on the
@@ -163,7 +165,7 @@ With the next-session switch on, the skill also writes the recommended
 model into `~/.claude/settings.json` (`model`, `effortLevel`) and, on
 Windows, into the desktop app's built-in preset for new local sessions:
 after a reading you ask for, and after an automatic one when that
-default moves onto Fable or off it (once a day at most).
+default moves onto Fable (once a day at most) or off it.
 On macOS and Linux the preset is not touched; the session start line says
 when to change the model menu by hand.
 

@@ -75,6 +75,11 @@ describe('budget.mjs last', () => {
       const r = last(s, at(50));
       assert.match(block(r.out)[0], /^last reading 11-13 12:40, 10 min ago \(automatic\), not read now$/);
       assert.match(r.out, /^Fable 5\.2 used 2 % \(read 2026-11-13 12:00, carried over\)/m);
+      // a full reading's own figure is not said as carried over (0.9.87)
+      reading(s, 12, at(52), ['--premium', '3']);
+      assert.match(last(s, at(55)).out, /^Fable 5\.2 used 3 % \(read 2026-11-13 12:52\), delta /m);
+      reading(s, 10, NOW, ['--premium', '2']);
+      s.budget(['--all', '12', '--reset', RESET, '--now', at(40), '--source', 'hook']);
       // the automatic reading is 21 min old, but the figure it carries is past an hour
       assert.equal(last(s, at(61)).out.trim(), 'measure: Fable 5.2\'s meter was read 61 min ago');
     } finally { s.cleanup(); }

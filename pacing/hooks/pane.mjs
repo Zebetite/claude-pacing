@@ -316,43 +316,6 @@ const loudBarSvg = (segments, marker, w, h) => {
     + band + off + '<g filter="url(#' + g + ')">' + on + hot + '</g>' + tag + '</svg>';
 };
 
-// The week's dial: `pct` of the main arc lit in `color` with a glow, a tick
-// at `marker`, a ring of scale marks, and two thin rings turning slowly
-// around it. The figure stands in the middle.
-export const ringSvg = memo('ring', (pct, color, marker = null, size = 132, label = 'WEEK') => {
-  const c = size / 2, r = c - 22, sw = 9, len = 2 * Math.PI * r;
-  const g = 'glow-' + drawingId('ring', pct, color, marker, size, label);
-  const fill = clamp(pct, 0, 100) / 100 * len;
-  const circle = (rad, extra) => '<circle cx="' + c + '" cy="' + c + '" r="' + num(rad) + '" fill="none" ' + extra + '/>';
-  const spin = (from, to, dur) => '<animateTransform attributeName="transform" type="rotate" from="' + from + ' ' + c + ' ' + c + '" to="' + to + ' ' + c + ' ' + c + '" dur="' + dur + 's" begin="0s" repeatCount="indefinite"/>';
-  // sixty scale marks, every fifth one longer
-  const scale = r + sw / 2 + 4, mark = 2 * Math.PI * scale / 60;
-  let tick = '';
-  if (marker !== null) {
-    const a = (clamp(marker, 0, 100) / 100) * 2 * Math.PI - Math.PI / 2;
-    const at = d => [num(c + Math.cos(a) * d), num(c + Math.sin(a) * d)];
-    const [x1, y1] = at(r - sw / 2 - 3), [x2, y2] = at(r + sw / 2 + 7);
-    tick = '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + BUDGET_LINE + '" stroke-width="2.5" stroke-linecap="round" filter="url(#' + g + ')"/>';
-  }
-  const outer = c - 4, inner = r - sw / 2 - 7;
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">'
-    + '<defs>' + glow(g, -30, 160) + '</defs>'
-    // the outer ring: three long arcs, turning
-    + '<g>' + circle(outer, 'stroke="' + HUD + '" stroke-opacity="0.75" stroke-width="1.5" stroke-dasharray="' + num(2 * Math.PI * outer / 3 - 14) + ' 14"') + spin(0, 360, 48) + '</g>'
-    // the scale
-    + circle(scale, 'stroke="' + HUD + '" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="1.2 ' + num(mark - 1.2) + '" transform="rotate(-90 ' + c + ' ' + c + ')"')
-    + circle(scale + 1.5, 'stroke="' + HUD + '" stroke-opacity="0.8" stroke-width="6" stroke-dasharray="1.6 ' + num(mark * 5 - 1.6) + '" transform="rotate(-90 ' + c + ' ' + c + ')"')
-    // the track and the lit arc
-    + circle(r, 'stroke="#808080" stroke-opacity="0.2" stroke-width="' + sw + '"')
-    + (fill > 0 ? circle(r, 'stroke="' + color + '" stroke-width="' + sw + '" stroke-dasharray="' + num(fill) + ' ' + num(len) + '" transform="rotate(-90 ' + c + ' ' + c + ')" filter="url(#' + g + ')"') : '')
-    // the inner ring: two short arcs, turning the other way
-    + '<g>' + circle(inner, 'stroke="' + HUD + '" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="' + num(Math.PI * inner * 0.3) + ' ' + num(Math.PI * inner * 0.7) + '"') + spin(360, 0, 30) + '</g>'
-    + tick
-    + '<text x="' + c + '" y="' + num(c + 3) + '" text-anchor="middle" font-family="ui-monospace,Consolas,Menlo,monospace" font-size="' + num(size / 5.2) + '" font-weight="700" fill="' + color + '">' + Math.round(clamp(pct, 0, 999)) + '%</text>'
-    + '<text x="' + c + '" y="' + num(c + 15) + '" text-anchor="middle" font-family="ui-monospace,Consolas,Menlo,monospace" font-size="' + num(size / 16) + '" letter-spacing="2" fill="' + HUD + '">' + label + '</text>'
-    + '</svg>';
-});
-
 // An agent at work, as a small robot: a head with eyes that blink, an
 // antenna whose light pulses, and a mouth of bars that move while it works.
 // `i` staggers the animations so a row of them does not move as one.
@@ -432,12 +395,10 @@ export const stepsText = bar => {
   return '█'.repeat(per * done) + (done < bar.total ? '▓'.repeat(per) + '░'.repeat(per * (bar.total - done - 1)) : '');
 };
 
-// ---- other dials for the week ----
-// Each takes what ringSvg takes and draws the same three things another
-// way: how much of the week is used, where the budget line is, the figure.
-// (`g`: the name of the drawing's glow filter)
-const SVG = (w, h, body, g) =>
-  '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><defs>' + glow(g, -30, 160) + '</defs>' + body + '</svg>';
+// ---- the dial for the week ----
+// It draws how much of the week is used, where the budget line is, the
+// figure. (The ring, the gauge and the power level beside it were drawn by
+// nothing but tests, and went in 0.9.87.)
 const FONT = 'font-family="ui-monospace,Consolas,Menlo,monospace"';
 // a point at `deg` (0 at the top, clockwise) and distance `d` from (cx, cy)
 const polar = (cx, cy, deg, d) => { const a = (deg - 90) * Math.PI / 180; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; };
@@ -446,32 +407,6 @@ const arc = (cx, cy, r, a0, a1) => {
   const [x0, y0] = polar(cx, cy, a0, r), [x1, y1] = polar(cx, cy, a1, r);
   return 'M' + num(x0) + ' ' + num(y0) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + num(x1) + ' ' + num(y1);
 };
-
-// A gauge: three quarters of a circle, open at the bottom, with a needle.
-export const gaugeSvg = memo('gauge', (pct, color, marker = null, size = 132, label = 'WEEK') => {
-  const c = size / 2, r = c - 20, from = -135, sweep = 270, p = clamp(pct, 0, 100);
-  const g = 'glow-' + drawingId('gauge', pct, color, marker, size, label);
-  const at = v => from + sweep * clamp(v, 0, 100) / 100;
-  let ticks = '';
-  for (let i = 0; i <= 20; i++) {
-    const [x1, y1] = polar(c, c, at(i * 5), r + 8), [x2, y2] = polar(c, c, at(i * 5), r + (i % 5 ? 12 : 16));
-    ticks += '<line x1="' + num(x1) + '" y1="' + num(y1) + '" x2="' + num(x2) + '" y2="' + num(y2) + '" stroke="' + HUD + '" stroke-opacity="' + (i % 5 ? 0.45 : 0.9) + '" stroke-width="1.5"/>';
-  }
-  const [nx, ny] = polar(c, c, at(p), r - 12), [bx, by] = polar(c, c, at(p), 12);
-  let mark = '';
-  if (marker !== null) {
-    const [x1, y1] = polar(c, c, at(marker), r - 8), [x2, y2] = polar(c, c, at(marker), r + 8);
-    mark = '<line x1="' + num(x1) + '" y1="' + num(y1) + '" x2="' + num(x2) + '" y2="' + num(y2) + '" stroke="' + BUDGET_LINE + '" stroke-width="2.5" stroke-linecap="round" filter="url(#' + g + ')"/>';
-  }
-  return SVG(size, size, ticks
-    + '<path d="' + arc(c, c, r, from, from + sweep) + '" fill="none" stroke="#808080" stroke-opacity="0.2" stroke-width="9" stroke-linecap="round"/>'
-    + (p > 0 ? '<path d="' + arc(c, c, r, from, at(p)) + '" fill="none" stroke="' + color + '" stroke-width="9" stroke-linecap="round" filter="url(#' + g + ')"/>' : '')
-    + mark
-    + '<line x1="' + num(bx) + '" y1="' + num(by) + '" x2="' + num(nx) + '" y2="' + num(ny) + '" stroke="' + color + '" stroke-width="2" stroke-linecap="round"/>'
-    + '<circle cx="' + c + '" cy="' + c + '" r="3" fill="' + color + '"/>'
-    + '<text x="' + c + '" y="' + num(c + 34) + '" text-anchor="middle" ' + FONT + ' font-size="' + num(size / 6) + '" font-weight="700" fill="' + color + '">' + Math.round(p) + '%</text>'
-    + '<text x="' + c + '" y="' + num(c + 46) + '" text-anchor="middle" ' + FONT + ' font-size="' + num(size / 16) + '" letter-spacing="2" fill="' + HUD + '">' + label + '</text>', g);
-});
 
 // A reactor readout in the manner of a ship's console. From the outside in:
 // four bracket arcs turning slowly, a ring of fine scale marks, the data ring
@@ -590,29 +525,6 @@ export const rulerSvg = memo('ruler', (w = 480, h = 12) => {
     + '<path d="M' + (w - 8) + ' 1h7v10h-7" fill="none" stroke="' + HUD + '" stroke-width="1.2"/></svg>';
 });
 
-// A power level: bars rising like a signal meter, lit up to the figure.
-export const levelSvg = memo('level', (pct, color, marker = null, size = 132, label = 'WEEK') => {
-  const n = 16, gap = 3, left = 6, base = size - 30, top = 34, p = clamp(pct, 0, 100);
-  const g = 'glow-' + drawingId('level', pct, color, marker, size, label);
-  const bw = (size - left * 2 - gap * (n - 1)) / n, lit = p / 100 * n;
-  let bars = '';
-  for (let i = 0; i < n; i++) {
-    const h = 10 + (base - top - 10) * (i + 1) / n, x = left + i * (bw + gap), part = clamp(lit - i, 0, 1);
-    const hue = sweepAt(color, i / (n - 1));
-    const rect = extra => '<rect x="' + num(x) + '" y="' + num(base - h) + '" width="' + num(bw) + '" height="' + num(h) + '" rx="1.5" ' + extra + '/>';
-    bars += rect('fill="#808080" fill-opacity="0.2"') + (part > 0 ? rect('fill="' + hue + '" fill-opacity="' + num(0.35 + 0.65 * part) + '" filter="url(#' + g + ')"') : '');
-  }
-  let mark = '';
-  if (marker !== null) {
-    const x = num(left + clamp(marker, 0, 100) / 100 * (size - left * 2));
-    mark = '<path d="M' + x + ' ' + (top - 6) + 'V' + (base + 4) + '" stroke="' + BUDGET_LINE + '" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="round"/>';
-  }
-  return SVG(size, size,
-    '<text x="' + left + '" y="24" ' + FONT + ' font-size="' + num(size / 5.5) + '" font-weight="700" fill="' + color + '">' + Math.round(p) + '%</text>'
-    + '<text x="' + (size - left) + '" y="24" text-anchor="end" ' + FONT + ' font-size="' + num(size / 16) + '" letter-spacing="2" fill="' + HUD + '">' + label + '</text>'
-    + bars + mark
-    + '<path d="M' + left + ' ' + (base + 7) + 'H' + (size - left) + '" stroke="' + HUD + '" stroke-opacity="0.6" stroke-width="1"/>', g);
-});
 
 // The pane's frame: an edge across its top (a tab with a cut corner, a step
 // down to the line, fine marks at the far end) and one across its bottom (a
@@ -689,7 +601,7 @@ export const frameSvg = memo('frame', (kind = 'week', bottom = false, accent = H
     + fill + '<path d="' + line + '" ' + st + '/>' + extra + '</svg>';
 });
 
-export const DIALS = { ring: ringSvg, gauge: gaugeSvg, reactor: reactorSvg, level: levelSvg };
+export const DIALS = { reactor: reactorSvg };
 export const DIAL = 'reactor';
 // the dial's side in the pane, in CSS pixels: the same at every draw
 export const DIAL_SIZE = 124;

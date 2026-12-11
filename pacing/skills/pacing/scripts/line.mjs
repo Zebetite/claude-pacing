@@ -101,8 +101,9 @@ export const wordsOf = level => LEVEL_WORDS[level] || level;
 // ---- trend from the log: the oldest reading of this week within the last two
 //      days, at least 4 h old, gives the burn rate. The same week means a reset
 //      within an hour of this one (the API's reset time jitters by milliseconds).
-//      The projection only moves the level once the sample spans 20 h or more,
-//      so that it covers a night: a busy morning alone is not a trend. ----
+//      The per-model meter's projection moves its level (floorOf) once the
+//      sample spans 20 h or more, so that it covers a night: a busy morning
+//      alone is not a trend. The weekly meter's moves no level (0.9.87). ----
 export const TREND_MIN_H = 20;
 export const sameWeek = (e, reset) => Math.abs(new Date(e.reset) - reset) <= HOUR;
 // one meter's trend: its value at `at` (ms) against the oldest of its readings
@@ -117,7 +118,8 @@ export const trendOf = (value, at, readings, reset) => {
   const reach = rate > 0 && projected > 100 ? new Date(at + ((100 - value) / rate) * DAY) : null;
   return { hours, rate, projected, reach, short: hours < TREND_MIN_H };
 };
-// the projection overrides the line: past 100 % at least "over", past 115 % "throttle"
+// the per-model meter's projection overrides its line: past 100 % at least
+// "over", past 115 % "throttle" (it holds the model and gives it no room)
 export const floorOf = tr => (!tr || tr.short ? null : tr.projected > 115 ? 'throttle' : tr.projected > 100 ? 'over' : null);
 
 // ---- routing ----
@@ -194,18 +196,22 @@ export const UNUSED_MIN = 10;
 // same share under its line (half of it, as 20 under 40). From FULL_LINE on
 // nothing changes. With no line figure, or 0, the thresholds stand as they
 // are: a missing line must not make everything free.
+// A scaled threshold is SCALE_FLOOR points at least (0.9.87): on the first
+// day of a week that resets at noon the line is 6.7 and the three above
+// came to 3.3, 2.5 and 1.7 points, on meters that move in whole points.
 export const PREM_FREE = 20;
 export const PREM_FREE_KEEP = 15;
 export const PREM_FREE_TREND = 10;
 export const FULL_LINE = 40;
+export const SCALE_FLOOR = 3;
 const early = line => (fin(line) && line > 0 ? Math.min(1, line / FULL_LINE) : 1);
+const scaled = (points, line) => Math.max(Math.min(points, SCALE_FLOOR), points * early(line));
 export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level, wasFree = false, line = null }) => {
   if (!premUp || !(level === 'ahead' || level === 'on pace')) return null;
   if (!premLevel) return 'hard';
   if (premLevel === 'over' || premLevel === 'throttle') return null;
   const unused = !!premTrend && !premTrend.short && 100 - premTrend.projected >= UNUSED_MIN;
-  const k = early(line);
-  if (premDelta <= -PREM_FREE * k || (unused && premDelta <= -PREM_FREE_TREND * k) || (wasFree && premDelta <= -PREM_FREE_KEEP * k)) return 'free';
+  if (premDelta <= -scaled(PREM_FREE, line) || (unused && premDelta <= -scaled(PREM_FREE_TREND, line)) || (wasFree && premDelta <= -scaled(PREM_FREE_KEEP, line))) return 'free';
   return premLevel === 'ahead' ? 'judgment' : 'hard';
 };
 // Whether medium work (a specified change) goes to that model too at 'free'
@@ -218,8 +224,22 @@ export const premRoomOf = ({ premUp, premLevel, premDelta, premTrend, level, was
 // the price) and asked for 20 points; the user's word since: 10, kept in
 // 0.9.82. Before the week's line (`line`) reaches FULL_LINE it scales with
 // the line as the thresholds above do (0.9.82).
+// It has a band (0.9.87), as 'free' has: once a logged reading had it
+// (`wasMedium`, the log's premiumMedium), the week's side stays while the
+// week is WEEK_FREE_KEEP points under its line (scaled the same way) or its
+// trend (`left`: 100 less the projection, a sample of TREND_MIN_H or more)
+// still leaves UNUSED_KEEP points unused. Without it one point on the meter
+// took the projection from 88 to 90.5 %, `unused` went null and new
+// sessions came off the model and back with the next point. The meter's
+// side is premRoom's own band: when the model's meter itself catches up
+// with its line the move off stands (10 Dec: 0 to 6 against a line of 6.7
+// on the week's first day, back the next day when the new line opened room).
 export const WEEK_FREE = 10;
-export const premMediumOf = ({ premRoom, delta, unused, line = null }) => premRoom === 'free' && (unused !== null || delta <= -WEEK_FREE * early(line) + 1e-9);
+export const WEEK_FREE_KEEP = 7;
+export const UNUSED_KEEP = 5;
+export const premMediumOf = ({ premRoom, delta, unused, left = null, line = null, wasMedium = false }) => premRoom === 'free'
+  && (unused !== null || delta <= -scaled(WEEK_FREE, line) + 1e-9
+    || (wasMedium && (delta <= -scaled(WEEK_FREE_KEEP, line) + 1e-9 || (fin(left) && left >= UNUSED_KEEP))));
 
 // Whether new sessions start on the per-model meter's model, off the ladder
 // (0.9.77). They move onto it while it takes specified changes too
@@ -233,12 +253,15 @@ export const premMediumOf = ({ premRoom, delta, unused, line = null }) => premRo
 //                  points over its line, or nearly used ("stop"), or it
 //                  no longer takes specified changes (premMedium false:
 //                  its room no longer 'free', premRoomOf with its band and
-//                  early-week scaling, or the week without the room)
+//                  early-week scaling, or the week without the room,
+//                  premMediumOf with its own band, 0.9.87)
 //   the next day   the meter less than NEXT_KEEP points under its line, or
-//                  the week over its line at all
-// And one move a calendar day, as the hold (HOLD_RELEASE): the day is told by
+//                  the week over its line at all (reached early in the
+//                  week, where 'free' asks less than NEXT_KEEP points)
+// And one move on a calendar day, as the hold (HOLD_RELEASE): the day is told by
 // its budget line, which the log carries from the reading that moved
-// (premiumNextLine). Only a move off "at once" comes on the day of another.
+// (premiumNextLine). Only a move off "at once" comes on the day of another:
+// so one move on and one off a day at most.
 // premMedium joined both sides in 0.9.84 (the user's word: "it contradicts
 // itself"): with Fable's meter on pace a specified change went to Opus 5.5
 // high while the routing still said "next session: Fable 5.2 high (room in
@@ -300,11 +323,12 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   let level = levelOf(used, budget);
 
   const weekLog = entries.filter(e => sameWeek(e, reset));
+  // The week's trend is a figure of its own beside the level (the
+  // projection), never a level (0.9.87): a level it raised said "far over
+  // the budget line" in the toast and the start line while the pane said
+  // "Within budget", and it routed nothing (routeLevel and the session's
+  // tier went by the week's own distance already).
   const trend = trendOf(used, now.getTime(), weekLog.map(e => ({ t: Date.parse(e.t), v: e.all })), reset);
-  if (trend && floorOf(trend) && below(level, floorOf(trend))) {
-    level = floorOf(trend);
-    trend.bumped = true;
-  }
 
   // ---- the per-model meter, paced on the same line. A session on that model
   //      draws on both meters at once, and a long one can drain the per-model
@@ -363,7 +387,8 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   // is not out (`premUp`); budget.mjs says when (the upward line).
   const premOff = !!premium && !!MODELS[premium] && !tiers.some(t => t.model === premium);
   const premUp = premOff && !premOut && tiers[0] ? { model: premium, label: MODELS[premium].label, effort: tiers[0].effort } : null;
-  // by the week's own distance from its line, not a level its trend raised
+  // by the week's own distance from its line (the level before the
+  // per-model meter's: no trend raises it since 0.9.87)
   const weekLevel = level === 'stop' ? 'stop' : paced(delta);
   const lastLogged = weekLog.at(-1);
   const wasFree = !!lastLogged && lastLogged.premiumModel === premium && lastLogged.premiumFree === true;
@@ -388,7 +413,7 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
     : !verifierTier ? 'unfamiliar code, test runs, builds, checks' : 'unfamiliar code, checks to judge against the task';
   // The level the work is routed by (the user's word, 0.9.59: subagents
   // wait until 5 points over). The weekly meter's own distance from its
-  // line, not the level its trend raised: within 5 points over ("over")
+  // line: within 5 points over ("over")
   // work routes as "on pace", past them as "throttle". The per-model meter,
   // where it sets the level, and "stop" route as they are.
   const byDelta = paced(delta);
@@ -405,17 +430,25 @@ export const pace = ({ settings, entries, used, prem, premAt, reset, now, five =
   // down). The routing of delegated work still goes by the level.
   const sessionTier = !ladder.length ? null : level === 'stop' || delta >= SESSION_DOWN - 1e-9 ? pick(2) : pick(1);
   const unused = trend && !trend.short && level === 'ahead' && 100 - trend.projected >= UNUSED_MIN ? Math.round(100 - trend.projected) : null;
+  const lastMedium = !!lastLogged && lastLogged.premiumModel === premium && lastLogged.premiumMedium === true;
+  const premMedium = premMediumOf({ premRoom, delta, unused, left: trend && !trend.short ? 100 - trend.projected : null, line: budget, wasMedium: lastMedium });
   // what routine work runs on: its tier, at high effort while the trend
-  // leaves ROUTINE_ROOM points or more unused (ROUTES, above)
+  // leaves ROUTINE_ROOM points or more unused (ROUTES, above). Not while a
+  // specified change goes to the per-model meter's model by default
+  // (premMedium, the 5-hour window not nearly full: budget.mjs upMedium):
+  // routine work at high effort is tier 1's row (Opus 5.5 high on the
+  // default ladder), and an implementer called on it passed the routing held
+  // to as routine work exactly when a specified change belonged on that
+  // model (0.9.87).
+  const upMed = premMedium && !(five !== null && five >= FIVE_HOLD);
   const routineOn = ladder.length ? pick(route.routine) : null;
-  const routineUp = !!routineOn && ladder.indexOf(routineOn) > 0 && unused !== null && unused >= ROUTINE_ROOM && EFFORTS.indexOf(routineOn.effort) < EFFORTS.indexOf('high');
+  const routineUp = !!routineOn && ladder.indexOf(routineOn) > 0 && unused !== null && unused >= ROUTINE_ROOM && !upMed && EFFORTS.indexOf(routineOn.effort) < EFFORTS.indexOf('high');
   const routineTier = routineUp ? { ...routineOn, effort: 'high' } : routineOn;
   // New sessions on the per-model meter's model while its meter has room
   // (the user's word, 0.9.77: "plugin has rarely used any fable this week,
   // seems like a missed opportunity"; the week at 11 %, Fable's meter at 6 %,
   // 84 % of the week going unused). On at 'free' room with the week ahead,
   // off by figures, one move a day (premNextOf).
-  const premMedium = premMediumOf({ premRoom, delta, unused, line: budget });
   const { premNext, premNextLine } = premNextOf({ premUp, premMedium, level, delta, premDelta, five, before: weekLog.at(-1), premium, budget, todayAllowance: line.todayAllowance });
   const nextTier = premNext ? premUp : sessionTier;
 
@@ -496,8 +529,9 @@ export const summarise = (w, until) => {
 
 // ---- dollars per point of the weekly meter (rate.json) ----
 // The meter weighs what the work cost, not how many tokens it moved: a cache
-// read costs a tenth of an input token, and a long session re-reads its whole
-// context each turn, so a raw token count tracks the meter poorly. The rate
+// read costs a small part of an input token (models.mjs MODELS prices: 0.05
+// of it on Opus 5.5 and Sonnet 5.5, 0.025 on Fable 5.2, 0.1 on Haiku 5.5),
+// and a long session re-reads its whole context each turn, so a raw token count tracks the meter poorly. The rate
 // is learned in dollars. rate.json holds this week's baseline (from: the
 // meter at the week's first reading, to: the highest since) and the dollars
 // the sessions reported since then (usd); a new week keeps the week before's

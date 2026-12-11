@@ -102,7 +102,9 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   leave allowance unused), so that specified changes go to Fable, Fable
   5.2 high is the default for new sessions; otherwise it is Opus 5.5
   high. The default moves onto Fable once a day at most and leaves it as
-  soon as that ends. A session on
+  soon as that ends; once on, specified changes stay with Fable while the
+  week is 7 points under its line or its trend still leaves 5 unused, so
+  one point on the meter does not move them off and back. A session on
   Fable is told to move to Opus 5.5 high when Fable's room ends, with a
   toast from 20 points over its line.
 - **Work handed out.** The session keeps judgment and quick work. A
@@ -110,16 +112,18 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   an implementer subagent at every level: on Opus 5.5 high, and on
   Fable only while the week itself has 10 points of room or allowance
   set to go unused. Routine work goes to Opus 5.5 medium, and at high
-  effort while the week's trend would leave 20 points or more unused;
+  effort while the week's trend would leave 20 points or more unused
+  and specified changes stay on Opus;
   xhigh is for a very hard task only, never a routine step up. The number of
   tiers and each tier's model and effort are yours to set (`/pacing set
   1 fable high` brings back the older ladder with Fable as tier 1).
 - **A budget line for every day.** The weekly meter is compared with a
   budget line that steps up at midnight. Up to 5 points past it, the
   routing stays as it is; further past it, nearly all work moves down
-  the tiers. The logged trend can raise the level before the meter gets
-  there. Fable's meter is paced on the same budget line, and decides how
-  much work goes to Fable.
+  the tiers. The level is the meter's own distance from the line, in the
+  pane, the toasts and the reports alike; the logged trend is a figure
+  beside it. Fable's meter is paced on the same budget line, with its own
+  trend, and decides how much work goes to Fable.
 - **A status line after every turn:**
 
   ```
@@ -155,10 +159,12 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   verifier for tests and checks, an implementer for specified edits, and
   a researcher for documentation. The plugin holds each to the routing's
   model and effort: a call that asks another is moved to it before the
-  agent starts, and a session that in one turn edits 3 files or makes 5
-  edits itself, reads over 20 000 characters of output in one result
-  (50 000 in all) or runs a command for over a minute is told once to hand
-  that work to the implementer, the reader or the verifier
+  agent starts. A session over 150k tokens of context that in one turn
+  edits 6 files or makes 15 edits itself is told once to hand such a
+  change to the implementer, which keeps its context small; one that
+  reads over 20 000 characters of output in one result (50 000 in all)
+  or runs a command for over a minute, to hand that to the reader or the
+  verifier at less cost
   (`/pacing enforce off` turns both off). Each
   leaves notes per project for the next agent of its role. An agent is kept while the next task builds on
   its last, and replaced after five tasks or 150 000 tokens; the

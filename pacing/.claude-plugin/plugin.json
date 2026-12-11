@@ -1,11 +1,11 @@
 {
   "name": "pacing",
-  "version": "0.9.86",
+  "version": "0.9.87",
   "icon": "./.claude-plugin/icon.png",
   "license": "MIT",
   "homepage": "https://github.com/Zebetite/claude-pacing",
   "repository": "https://github.com/Zebetite/claude-pacing",
-  "description": "You ask Claude as usual; pacing splits the work and hands each task to a subagent for you, in the role that fits it (reader, implementer, verifier, researcher) and on the model it needs: Fable for the hardest tasks and, while its meter has room, the session itself, Opus otherwise, Sonnet and Haiku for bulky and routine work. Tasks run in parallel on fewer tokens, and a day-by-day budget keeps the weekly allowance lasting until the reset. With a status line and a pane beside the chat.",
+  "description": "You ask Claude as usual; pacing splits the work and hands each task to a subagent for you, in the role that fits it (reader, implementer, verifier, researcher) and on the model it needs: Fable for the hardest tasks and, while its meter has room, the session itself, Opus otherwise and for routine work, Sonnet and Haiku for bulky work. Tasks run in parallel on fewer tokens, and a day-by-day budget keeps the weekly allowance lasting until the reset. With a status line and a pane beside the chat.",
   "author": {
     "name": "Daniel Rönnelin",
     "email": "daniel.ronnelin@cloudbackend.com"

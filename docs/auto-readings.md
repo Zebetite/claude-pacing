@@ -3141,3 +3141,91 @@ user removed it by hand after every publish; there is no fix upstream
   takes no reading, sets no line, shows no toast, answers no command and
   logs one debug line; the organization copy on the same files works as
   before.
+
+## Review fixes (0.9.87)
+
+A review of 0.9.86 found places where two parts of the plugin said or
+did different things, and some dead weight.
+
+- **The route line names the implementer the routing holds.** With
+  Fable's room for specified changes (`upMedium`), `budget.mjs last
+  --brief` said `medium -> Opus 5.5 high (pacing:implementer)` and then
+  `do: ... pacing:implementer on Fable 5.2 high`: `routeParts` ignored
+  `upMedium`. It now says `medium -> Fable 5.2 high (pacing:implementer)`,
+  and the upward part `judgment with a clear deliverable -> Fable 5.2
+  high subagent`.
+- **Routine work is not raised while specified changes go to Fable.**
+  Routine work at high effort ("20 points or more unused") is Opus 5.5
+  high on the default ladder, and `enforcedOf` lets an implementer
+  through on the routine row when it names that effort: an implementer on
+  Opus 5.5 high passed exactly when specified changes belonged on Fable.
+  `line.mjs pace` now leaves routine work at its tier's effort while
+  `premMedium` holds and the 5-hour window is under `FIVE_HOLD` (the
+  routing's own `upMedium`, less the session-on-Fable case, which pace
+  does not know). The rows, do:, the route line and the hold agree, and
+  `enforcedOf` is unchanged.
+- **Fable's specified changes have a band.** `premMediumOf` counted
+  `unused`, the week's projection, with no band: one point on the meter
+  moved the projection from 88 to 90.5 %, `unused` went null and new
+  sessions came off Fable and back. Once a logged reading had it (the
+  log's new `premiumMedium`, beside `premiumFree`), it stays while the
+  week is `WEEK_FREE_KEEP` (7) points under its line or its trend still
+  leaves `UNUSED_KEEP` (5) unused. The meter's side keeps premRoom's band:
+  when Fable's own meter catches up with its line the move off stands (10
+  Dec, replayed: on 14:30 at Fable 0 against a line of 6.7, off 15:37 at
+  4, back 00:40 on the next day's line of 20: right as it is, one move
+  off and one on in a day, decided in the review). The docs said "once a day at
+  most" for both directions; they now say onto Fable once a day, off it
+  when the figures say so.
+- **A floor under the early-week thresholds.** On the first day of a week
+  that resets at noon the line is 6.7, and 20, 15 and 10 points scaled to
+  3.3, 2.5 and 1.7 on meters that move in whole points. Every scaled
+  threshold is now `SCALE_FLOOR` (3) points at least. The "next day" leg
+  of `premNextOf` stays: it is reached early in the week, where 'free'
+  asks less than `NEXT_KEEP` points.
+- **One level in every word.** A projection past 100 % raised the weekly
+  level, so the toast and the start line said "far over the budget line"
+  while the pane said "Within budget"; the raised level routed nothing.
+  The weekly meter's level is now its own distance from its line (or
+  "stop") everywhere, and the trend is a figure beside it. The per-model
+  meter keeps its trend floor (`floorOf`): it holds Fable on a Fable-top
+  ladder and takes its room away, protection rather than noise (decided
+  in the review). Its words now agree too: where its level is above what
+  its bar shows, the pane says so under Fable's bar, in the toast's words
+  ("Fable is far over the budget line by its trend: it runs past 100%
+  before the reset.").
+- **The edit nudge is for a big change in a large session.** The user:
+  "should nudge not nudge to implementer when low calls then?" The edit
+  leg now needs 6 files or 15 edits in one turn (`NUDGE_FILES`,
+  `NUDGE_EDITS`) and the session's context over `NUDGE_CONTEXT` (150k
+  tokens, the figure the module holds from `session.measure`; none known,
+  no edit line). Its sentence says "a change this size runs beside the
+  session and keeps its context small"; reading and runs keep "at less
+  cost".
+- **The morning start line.** A reading from before midnight was
+  "stale", and the session was told to run the pacing skill with `usage`
+  before its first big task (two calls, about 2.6k tokens), though the
+  hooks module takes a reading at its load. Where the module runs
+  (`moduleRuns`), a stale reading now gives one short line ("Pacing: the
+  last reading is from before midnight; a new one comes by itself.") and
+  the hidden context says the module takes the reading: take none.
+- **The pane's look stops at a close.** The 10-second look for a pane the
+  app dropped kept asking `$.ui.panes()` after the person closed the
+  pane. It stops at the close (and at its first look after a close in an
+  earlier session), and `/pacing-pane` starts it again.
+- **Dead code.** `compactAskOf` (readings.mjs) and the ring, gauge and
+  power-level dials (`ringSvg`, `gaugeSvg`, `levelSvg` in pane.mjs) were
+  reached by tests alone; `DIALS` keeps the reactor.
+- **Stale words.** models.mjs named `editNote` (now `workNote`); line.mjs
+  said a cache read costs a tenth of an input token (the price table:
+  0.05 on Opus 5.5 and Sonnet 5.5, 0.025 on Fable 5.2, 0.1 on Haiku 5.5);
+  `last` printed "carried over" for a per-model figure the reading itself
+  had read; the plugin's description sent routine work to Sonnet and Haiku
+  (it goes to Opus 5.5 medium).
+- **The store forgets sessions that are gone.** `pruneKeys` deleted only
+  `version:` keys. Once a day it now also deletes the `switch:`,
+  `agents:`, `tasks:`, `room:` and `nudge:` keys of any other session
+  whose keys all carry times older than `PRUNE_AFTER` (3 days; `keyTime`).
+  The engine lists no sessions to a module, so the times are what it has:
+  `switch:` now keeps its `at`, and one kept before has the prune's time
+  put on it.

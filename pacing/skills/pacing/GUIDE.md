@@ -48,7 +48,9 @@ it takes such changes only while the week itself has room (the first row).
 
 Effort follows the room. Routine work goes to Opus 5.5 medium; while the
 week's trend would leave 20 points or more unused at the reset, it runs
-at high effort instead, on the same model. Nothing goes to xhigh as a
+at high effort instead, on the same model, unless specified changes go
+to Fable (the first row): routine work at high effort would be Opus 5.5
+high, the implementer's own model. Nothing goes to xhigh as a
 routine step up: xhigh is for a very hard task only.
 
 The default for new sessions leaves Fable at once when specified changes
@@ -56,7 +58,13 @@ no longer go to it (its room below the first row of the table, or the
 week without the room for medium work), its meter is over the line or out, or the week is more than 5 points
 over its line or nearly used; from the next day when its meter is less
 than 5 points under the line or the week is over its line at all. The
-default moves once a day at most. A session that runs on Fable keeps
+default moves onto Fable once a day at most; it may leave the same day,
+when Fable's own meter catches up with its line. Once specified changes
+go to Fable they stay there while the week is 7 points under its line
+(less early in the week, as below) or its trend still leaves 5 points
+unused, so one point on the meter does not move them off and back. In
+the week's first days every such distance scales with the line, and is
+3 points at least. A session that runs on Fable keeps
 judgment and quick work and sends specified changes to an implementer on
 Opus 5.5 high and routine work to Opus 5.5 medium; with the first row's
 room its judgment work with a clear deliverable goes to a Fable subagent
@@ -67,7 +75,7 @@ is at 85 % or more nothing goes to Fable "by default", and the default
 for new sessions does not move onto Fable.
 
 Only while the weekly meter is within budget by its own distance from
-the line (a trend that raises the level takes no room from Fable): a
+the line (its trend takes no room from Fable): a
 Fable subagent costs the week twice what Opus does per token. Open-ended
 debugging stays in the session.
 
@@ -154,8 +162,9 @@ routine, trivial) go:
 | Fable out | that meter at 100 %, on top of any level | the model drops out of the ladder and the fallback tier takes tier 1; the weekly meter's level still decides the routing | | | |
 
 Work steps down only once the weekly meter itself is more than 5 points
-over its line: close to budget routes as within budget, and a trend that
-raises the level changes its colour and words, not where work goes. The
+over its line: close to budget routes as within budget. The level is the
+meter's own distance from its line everywhere (the pane, a toast, the
+start line, the report): the trend is a figure beside it. The
 session itself is recommended a step down only from 20 points over, or
 when the week is nearly used.
 
@@ -189,7 +198,8 @@ a very hard task only, never the routine step up.
 Routine and bulky work never goes to a stronger model; while the week's
 trend would leave 20 points or more unused at the reset, routine work
 runs at high effort on its own tier's model (Opus 5.5 high in place of
-Opus 5.5 medium). The session's own effort stays as you set it.
+Opus 5.5 medium), unless specified changes go to Fable. The session's
+own effort stays as you set it.
 
 **Small work and bulky work.** Trivial work (a grep, a rename, one file
 summarised) stays in the session until the week is far over its line: starting a subagent
@@ -202,14 +212,19 @@ on every later turn.
 ### The trend
 
 Every reading is logged. From the oldest reading of the last two days the
-skill computes the burn rate and projects the meter at the reset. A
-projection past 100 % raises the level to at least close to budget; past
-115 %, to far over the budget line, and the report names the day the meter
-would hit 100 %. The
-projection only counts once the readings span 20 hours or more, so that
+skill computes the burn rate and projects the meter at the reset, and
+the report names the day the meter would hit 100 %. The weekly meter's
+projection is a figure of its own: it moves no level (since 0.9.87; a
+level it raised read "far over the budget line" in a toast while the
+pane said within budget). It decides what goes unused (20 points or more:
+routine work at high effort; 10 or more: room for Fable). The per-model
+meter gets a trend of its own in the same way, from the readings that
+include it, and that one does move its level: past 100 %, at least close
+to budget; past 115 %, far over the budget line, which holds Fable (on
+tier 1) or takes its room away, and the pane says so under Fable's bar.
+A projection only counts once the readings span 20 hours or more, so that
 they cover a night: a busy morning alone is shown as a trend but does not
-move the level. The per-model meter gets a trend of its own in the same
-way, from the readings that include it.
+count.
 
 The first reading after a reset sums up the week before in one line:
 where the meter ended, how much of the time went at each level, and
@@ -321,7 +336,7 @@ session it has only the weekly meter and the 5-hour window, and carries
 Fable's figure over from the last full reading; once that figure is old,
 Claude is asked, once, to take a full reading. An automatic reading
 changes the default model of new sessions only when they move on or off
-Fable (the table under the ladder), once a day at most; any other
+Fable (the table under the ladder): onto it once a day at most; any other
 change of it comes from a reading the session takes. On an older Claude Code the plugin works without them.
 The details (when a carried figure counts as old, the marks in
 the log) are in INTERNALS.md.
@@ -337,8 +352,9 @@ model. The exact rules are in INTERNALS.md.
 
 A pane beside the chat, drawn as a ship's console. It opens by itself
 when a session starts, as soon as the app shows the session, and again
-when the app has dropped it while you were away. Close it and it stays
-closed, in later sessions too, until you type `/pacing-pane`. From the top:
+when the app has dropped it while you were away (a light look every 10
+seconds). Close it and it stays closed, in later sessions too, and the
+look stops, until you type `/pacing-pane`. From the top:
 
 - **The reactor**: how much of the week is used, with a white pointer at
   the budget line and a word, NOMINAL or OVER LINE, for which side of it
@@ -547,7 +563,10 @@ session does itself in one turn:
 
 - its edits, in whatever folder the files are, a temp folder too; only
   Claude's own files are left out (anything in a `.claude` folder, and
-  the app's data): the third file, or the fifth edit;
+  the app's data): a big change alone, the sixth file or the fifteenth
+  edit, and only while the session's context is over 150k tokens (a
+  smaller change, or a smaller session, costs less done in the session
+  than an agent's start);
 - the output it reads, whatever the tool (a file, a log, a search, a web
   page, a connector's answer): one result over 20 000 characters, or
   over 50 000 in the turn. An agent's report, a skill's text and a tool
@@ -557,9 +576,11 @@ session does itself in one turn:
 
 At the first of these it tells the session, in a line you do not see,
 what it did itself and where that work goes: bulky reading to the
-reader, runs over a minute to the verifier, a specified change of
-several files to the implementer, each on the model and effort the
-routing gives it; and to hand that work over unless it needs your input
+reader and runs over a minute to the verifier, which run beside the
+session at less cost; a specified change of several files to the
+implementer, since a change that size runs beside the session and keeps
+its context small; each on the model and effort the routing gives it;
+and to hand that work over unless it needs your input
 on the way. Only what applies is named. The call itself is never stopped
 or changed. The line comes once a turn at most and not again within 30
 minutes, never for an agent's own calls, and not with `/pacing enforce
@@ -802,7 +823,7 @@ Every other command works as before; the whole list:
 | `/pacing week` | the last two weeks in sum: where the meter ended, the share of the time at each level, and whether it crossed the budget line |
 | `/pacing next on`, `/pacing next off` | lets the skill set, or stop setting, the default model of new sessions |
 | `/pacing switch on`, `/pacing switch off` | turns the Switch row on (the default) or off |
-| `/pacing enforce on`, `/pacing enforce off` | holds a role agent to the routing's model and effort (the default), or leaves each call as the session made it; off also stops the line that tells a session that edits several files, reads bulky output or runs a long command itself to hand that work to the implementer, the reader or the verifier |
+| `/pacing enforce on`, `/pacing enforce off` | holds a role agent to the routing's model and effort (the default), or leaves each call as the session made it; off also stops the line that tells a session that makes a big change in a large context, reads bulky output or runs a long command itself to hand that work to the implementer, the reader or the verifier |
 | `/pacing models on`, `/pacing models off` | shows or hides the pane's Models this session (hidden by default) |
 | `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default) or off: when one starts and when one ends; the status line and the row above the prompt still show them |
 | `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |

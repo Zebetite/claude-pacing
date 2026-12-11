@@ -204,6 +204,26 @@ test('a stale reading asks for `usage`, which measures only where no newer readi
   assert.doesNotMatch(c, /usage now/);
 }));
 
+test('a stale reading where the hooks module runs: one short line, and no order to read (0.9.87)', withHome(s => {
+  // the module's own reading, 13 h old: it takes a new one as it loads
+  state(s, { t: new Date(Date.now() - 13 * 3600000).toISOString(), source: 'hook' });
+  let j = parse(s.hook());
+  assert.match(j.systemMessage, /^Pacing: the last reading is from (before midnight|13 h ago); a new one comes by itself\.$/);
+  let c = j.hookSpecificOutput.additionalContext;
+  assert.match(c, /STALE: the budget line has moved since\): the hooks module takes a new reading by itself: take none\. Do not tell the user to switch model or effort/);
+  assert.doesNotMatch(c, /with `usage`|Before the first big task/);
+  // a reading of the session's own, with one of the module's in the last day: the same
+  state(s, { t: new Date(Date.now() - 13 * 3600000).toISOString() });
+  s.write('log.jsonl', JSON.stringify({ t: new Date(Date.now() - 13 * 3600000).toISOString(), all: 30, source: 'hook' }) + '\n');
+  j = parse(s.hook());
+  assert.match(j.systemMessage, /a new one comes by itself\.$/);
+  // a handover is still named beside it
+  const h = handover(s);
+  j = parse(s.hook());
+  assert.ok(j.systemMessage.endsWith('Handover waiting for this project (under an hour ago): ' + h + '.'), j.systemMessage);
+  assert.match(j.hookSpecificOutput.additionalContext, /HANDOVER: /);
+}));
+
 test('a handover beside a reading; the newest is named, the older counted', withHome(s => {
   state(s);
   const dir = path.dirname(handover(s));
