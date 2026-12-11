@@ -26,7 +26,7 @@ test('every part of it is the guide\'s own words, and the parts it needs are mar
   assert.match(short, /easier work goes to subagents on cheaper models/);
   assert.match(short, /^Nothing to set up\. The pane shows your budget; `\/pacing setup` changes the models\.$/m);
   assert.doesNotMatch(short, /two steps|model menu|Unsure\?/);
-  assert.match(short, /^ {4}Budget: 2h 10m left · usage: Weekly 36% Fable 40%$/m);
+  assert.match(short, /^ {4}Budget: 2h 10m left today · usage: Weekly 36% Fable 40%$/m);
   assert.match(short, /\/pacing-status/);
   assert.doesNotMatch(short, /<!--/);
 });

@@ -31,6 +31,8 @@ Standing rules (from the user, not negotiable):
   use the dry-run or test mode the project offers.
 - Never delete data permanently; a trash or an archive at most. Never
   delete code that only looks unused; list it.
+- Never drive a live site, service or device that another agent is
+  driving at the same time; wait, or ask the session.
 - Report faithfully: failing output verbatim, skipped steps named.
 Deliverable: a report of what was changed or found, with file paths and line
 numbers, and the exact output of any test or command that matters. Under

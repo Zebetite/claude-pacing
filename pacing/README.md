@@ -31,9 +31,10 @@ needs Node.js 18 or later.
 **What you will see after installing:**
 
 - a status line under the prompt after every turn, such as
-  `Budget: 2h 10m left · usage: Weekly 36% Fable 40%`: how long what
-  today's budget still allows will last at your pace, then the weekly
-  meters;
+  `Budget: 2h 10m left today · usage: Weekly 36% Fable 40%`: how long what
+  today's budget still allows will last at your pace (`Budget: 2h 10m
+  today, room in the week` while the week's trend leaves some of it
+  unused), then the weekly meters;
 - the pacing pane beside the chat, in the desktop app; a click on an
   agent there opens its transcript in a pane of its own;
 - a toast when the budget gets far over its line or the week is nearly
@@ -112,7 +113,7 @@ file list: the page shows a README's pictures as their descriptions):
 | `agents/*.md` | the four role agents the session delegates to: `reader`, `verifier`, `implementer`, `researcher`. One is kept while the next task builds on its last; the verifier and the researcher start fresh by default |
 | `skills/pacing/scripts/*.mjs` | `budget.mjs` (the rule), `config.mjs` (the ladder), `hook.mjs` (session start), `models.mjs` (the model table), `line.mjs` (the budget line, the pace and the trends, without files), `paths.mjs` (every path: Claude Code's folder, the data folder, a project's notes and handovers, the desktop app's files), `safe.mjs` (writes that several sessions can make at once without losing one), `doctor.mjs` (the self-check: is pacing working here, and what to do if not), `saved.mjs` (what handing work to agents on cheaper models saved this week), `estimate.mjs` (what this week's local sessions cost, from their transcripts: the first "Budget tokens" figure before the rate is learned) |
 | `hooks/hooks.json` | a SessionStart hook that creates the user's files at the first start (nothing is set up by hand), says "Pacing: within budget." when all is normal, one short line for a stale reading where the hooks module takes the next one by itself, and the last reading in full when something needs saying (over the line, Fable out or held, a stale reading without the module, a handover), hands the session the delegation rules in short (again after each compaction), and says when another session has been at work in the project; a SessionEnd hook that takes this session's mark off the project |
-| `hooks/readings.json`, `readings.mjs` | automatic readings after a turn, a status line with what is left of the budget and the weekly meters' usage (both always whole) and how many subagents run (that part shrinks to keep the line within 70 characters in the desktop app), the reports `/pacing-status` (also as `/pacing-usage`), `/pacing-doctor` and `/pacing-saved` without a model call, through a hooks module, on a Claude Code version that has them; an older one reads the file's empty `hooks` block and skips the module. `readings.test.ts` tests it (`claude plugin test`) |
+| `hooks/readings.json`, `readings.mjs` | automatic readings after a turn, a status line with what is left of the budget and the weekly meters' usage (both always whole) and how many subagents run (that part shrinks to keep the line within 70 characters in the desktop app), the reports `/pacing-status` (also as `/pacing-usage`), `/pacing-doctor` and `/pacing-saved` without a model call, through a hooks module, on a Claude Code version that has them; an older one reads the file's empty `hooks` block and skips the module. `readings.mjs` registers the hooks; the parts are in the files beside it, each importing only those before it: `common.mjs`, `meters.mjs`, `card.mjs`, `switch.mjs`, `agents.mjs`, `compact.mjs`, `panes.mjs`, `nudge.mjs`, `status.mjs`, `commands.mjs`, and the drawings in `pane.mjs` and `agentview.mjs`. `readings.test.ts` tests it (`claude plugin test`) |
 
 The scripts run with `node` (Node.js 18 or later), which must be on the
 PATH of the shell Claude Code uses.

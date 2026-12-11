@@ -3250,3 +3250,56 @@ notes, no status line.
   0.9.87 changes kept), the early exit in `hook.mjs`, `tests/copy.test.mjs`
   and the kit's two tests of the quiet copy. GUIDE.md and the plugin's
   README say the one fact instead.
+
+## Headline, split and a rule for live suites (0.9.89)
+
+A review found the headline arguing with the room note: the status line
+said "Budget: 1h 40m left" while the same reading said about a fifth of
+the week would go unused at the reset, and the allowance does not carry
+over. A figure that reads as a limit was the wrong message then.
+
+- **Today's figure, and no limit while there is room.** The time is
+  today's: `Budget: 1h 40m left today`, past the line `Budget: 40m over
+  today`. While the reading's `unused` is set (the week's trend leaves
+  some of it unused at the reset), it does not read as a limit: `Budget:
+  1h 40m today, room in the week`, past the line `Budget: 40m over today,
+  room in the week` (`~` before an estimate as before). The tokens and
+  points forms are unchanged. `/pacing-status`:
+  `Budget: 1h 40m today (850K tokens, at $3.40 an hour), room in the
+  week`. The pane says the same under its figure: "left to use today;
+  room in the week", "over today's budget; room in the week".
+- **No figure of what goes unused.** The user's word of 0.9.64 stands:
+  neither the line, the pane nor `/pacing-status` says how much goes
+  unused; "room in the week" is all.
+- **Where the line has no room.** The clause is the first to give way:
+  past the line's room (`LINE_MAX`, `LINE_MAX_NARROW`), or where it would
+  cost `sub` or the agents' part a word; "today" stays. In the desktop
+  footer's cut while a turn runs (`HEAD_MAX`) it is the tail the cut
+  takes. `unused` comes from the session's own reading: line.json does not
+  carry it, and a shared reading taken in keeps it.
+- **readings.mjs split.** At 4,100 lines it is now the wiring alone
+  (`register`) and its parts sit in files beside it, each importing only
+  those before it: `common.mjs` (icons, figures and times in words,
+  budgetText, the level's toast, widths, redraw), `meters.mjs` (pacing's
+  files, the toggles, the readings), `card.mjs` (an agent's hover card and
+  progress), `switch.mjs` (model and effort, the switch offer and press),
+  `agents.mjs` (agents and side sessions, the tick, the routing held, the
+  record, background tasks), `compact.mjs` (the offer to compact, the
+  context, auto-compact, the compaction presses), `panes.mjs` (paneModel,
+  opening and watching the pane, an agent's transcript), `nudge.mjs`,
+  `status.mjs` (the status line, its long form, the shared reading) and
+  `commands.mjs` (/pacing-status). A cycle would let a file read a
+  constant another has not set yet (`COMPACT_WAIT_TEXT` reads `ICON` at
+  load). readings.mjs re-exports every name it exported before, so the
+  tests and scripts/pane-images.mjs import from it unchanged; readings.json
+  still names the one module. Comments that only told a change's history
+  (which version did what before) went where this log holds it.
+- **A rule for live suites.** An implementer took 46 minutes, 24 of them
+  in full runs of a suite against a live site, 85 to 160 seconds each,
+  seven times or more, while a second agent drove the same site. The
+  implementer now re-runs only the failing tests or the failing part of a
+  suite while fixing, and the full suite once at the end; a suite against
+  a live site or service runs in full no more than needed
+  (agents/implementer.md). The route skill and BRIEF.md's rules for every
+  subagent: never two agents driving the same live site, service or device
+  at once.

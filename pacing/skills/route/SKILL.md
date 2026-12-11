@@ -19,8 +19,8 @@ user data, final verification); **medium** (a specified change across a
 few files, a test to an existing pattern, a report from gathered facts);
 **routine** (probe runs, test suites, mechanical edits across files,
 commits with a given message); **trivial** (greps, one-file summaries,
-renames); **bulky** (any work whose output is large: logs, test runs, a
-fan-out over many files).
+renames); **bulky** (work with large output: logs, test runs, a fan-out over
+many files).
 
 ## Apply
 
@@ -42,16 +42,17 @@ This session's model is the user's to set; the lever is delegation.
   judges a result against points the task names. Tier 1 keeps judgment
   and quick work here; a specified change of several files or more than a
   few minutes goes to `pacing:implementer` at every level.
-  The roles fetch their rules and notes themselves: the prompt holds only
-  the task, the project folder, the files, the goal and what was ruled
-  out. A task of several parts lists them and asks for `part 0 <n>`
-  first, for the pane's progress bar. Start independent agents in one message.
+  The roles fetch their rules and notes themselves: the prompt holds the
+  task, project folder, files, goal and what was ruled out. A task of
+  several parts lists them and asks for `part 0 <n>` first, for the pane's
+  bar. Start independent agents in one message.
 - **Retain them** only where the next task builds on the last: send it
   to the kept agent's id with SendMessage. Else a fresh one: the verifier
   and the researcher by default, another tier (an agent keeps its model),
   an unrelated task, or when pacing says so (five tasks, 150 000 tokens,
   "fresh is cheaper": the history is re-sent every task). Never start two
-  of one role over the same files.
+  of one role over the same files, nor two agents at once on one live
+  site, service or device.
   Several small tasks for one role go to the kept agent in one message, never one start each;
   a task too small for a start waits for the next batch or stays in the session.
   `config.mjs agents` lists the kept ones after a summary; the plugin
@@ -85,8 +86,7 @@ This session's model is the user's to set; the lever is delegation.
 - **Over**: the routing stays as on pace until the week is more than 5
   points over; say nothing about it. Never suggest less effort for being
   over the line.
-- **Throttle**: dispatch to tier 2 subagents and
-  check results.
+- **Throttle**: dispatch to tier 2 subagents; check results.
 - **Other sessions**: at throttle, or with the per-model meter out or
   held, list them (`mcp__ccd_session_mgmt__list_sessions`) and offer to
   move those above the recommendation (`set_session_model` /
@@ -104,7 +104,7 @@ This session's model is the user's to set; the lever is delegation.
   once if the user asks about models or effort; never raise the session's
   effort unasked.
 - **5-hour window**: at 85 % or more, hold heavy work until the printed
-  time; if its `5-hour window` line says it fills before the reset, delegate bulky
+  time; if that line says it fills before the reset, delegate bulky
   work or pause heavy runs.
 - **Extra usage on**: at "stop", go on only with the user's word, saying
   what is spent of the cap.

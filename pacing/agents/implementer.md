@@ -23,7 +23,10 @@ project's `CLAUDE.md`, and say so in your report.
 Make the change the task specifies, and only that. Read the surrounding
 code first and write as it is written: its naming, its structure, its
 comments. Keep the diff as small as the task allows. Run the tests or the
-check the task names, and report their output.
+check the task names, and report their output. While fixing, re-run only
+the failing tests or the failing part of a suite, and the full suite once
+at the end; a suite against a live site or service runs in full no more
+than needed.
 
 The session decides the design. When the specification is wrong, ambiguous
 or would need a decision the task did not make, stop and report that

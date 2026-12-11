@@ -273,13 +273,19 @@ The plugin takes readings by itself (see "Automatic readings" below) and
 shows the newest in the status line:
 
 <!-- help -->
-    Budget: 2h 10m left · usage: Weekly 36% Fable 40%
+    Budget: 2h 10m left today · usage: Weekly 36% Fable 40%
 
 That is what is left under today's budget line, as the time it lasts at
-the last hour's pace (`Budget: 40m over` past the line; a toast says when
+the last hour's pace (`Budget: 40m over today` past the line; a toast says when
 it gets far over), then the two weekly meters' usage. `/pacing-status` shows the whole
 status line in words, with how this session's own use splits over the ladder's models
 (`🟡Fable 5.2 high 80%`), subagents included.<!-- /help -->
+
+The allowance does not carry over to the next week. While the week's
+trend leaves some of it unused at the reset, today's time is no limit,
+and the line says so: `Budget: 2h 10m today, room in the week` (past the
+line, `Budget: 40m over today, room in the week`). Where the line has no
+room for the words after "today", they are left out.
 
 The budget and the usage always show whole, in the desktop app too,
 whose footer has room for about 70 characters in a normal window (a
@@ -289,7 +295,7 @@ another session started (a side session in the desktop app) leads with
 `sub` and shows only the weekly meter; the session that started it shows
 Fable's:
 
-    sub · Budget: 2h 10m left · usage: Weekly 36%
+    sub · Budget: 2h 10m left today · usage: Weekly 36%
 
 **Old figures.** When three readings in a row fail (a damaged file in the
 data folder, Node missing), the line leads with `⚠️ old figures`, the
@@ -311,7 +317,7 @@ the plugin has learned what a point of the weekly meter costs, the
 figure is an estimate marked `~`. With neither a pace nor a cost per
 point, the line shows the points of the week that are left: `Budget: 5%`.
 `/pacing-status` shows the time and the tokens together, with the pace:
-`Budget: 2h 10m left (850K tokens, at $3.40 an hour)`. How the cost per
+`Budget: 2h 10m left today (850K tokens, at $3.40 an hour)`. How the cost per
 point is learned, and how the figure falls between readings, is in
 INTERNALS.md (`skills/pacing/INTERNALS.md` in the plugin, next to this
 guide).
@@ -360,7 +366,9 @@ look stops, until you type `/pacing-pane`. From the top:
   the budget line and a word, NOMINAL or OVER LINE, for which side of it
   you are on. Beside it, the time you have left to use today and stay on
   budget ("9h 30m left to use today to stay on budget"; past the line,
-  "40m over today's budget"), never in tokens or dollars.
+  "40m over today's budget"), never in tokens or dollars. While the week's
+  trend leaves room unused, it says so in place of "to stay on budget":
+  "9h 30m left to use today; room in the week".
 - **This week**: the weekly meter with its budget line, the per-model
   meter with its own, and the 5-hour window: when it resets, and when it
   would be full first at your pace.
@@ -587,8 +595,8 @@ minutes, never for an agent's own calls, and not with `/pacing enforce
 off`.
 
 **Seeing them work.** While agents run, the status line leads with how
-many, and still shows the budget and the usage: `⏳ 2 Subagents running ·
-Budget: 2h 10m left · usage: Weekly 36% Fable 40%`. Side sessions that
+many, and still shows the budget and the usage: `⏳ 2 Subagents ·
+Budget: 2h 10m left today · usage: Weekly 36% Fable 40%`. Side sessions that
 this session started are counted too (in the desktop app, which says
 which sessions are working). The line keeps within 75 characters in a terminal and 70
 in the desktop app: only the agents' part makes room, down to the bare
@@ -872,7 +880,7 @@ Each thing has one name in the guide and in everything the plugin shows:
 | weekly meter | the plan's "Weekly · all models" meter; `Weekly` in the status line. The budget line is drawn against it |
 | per-model meter | the plan's weekly meter for one model (`/pacing premium` names it, Fable by default), called by that model: `Fable` in the status line, "Fable's meter" in a sentence |
 | 5-hour window | the plan's "5-hour limit", shared by all models |
-| budget, budget line | the share of the week the days so far may use, drawn as a line that steps up at midnight. `Budget` is how long what is still under it lasts at the last hour's pace (`Budget: 2h 10m left`); `Budget tokens`, shown until a pace is known, is the same in full-price tokens of tier 1's model (`~` while it is estimated); `Budget: 5%` is the same in points |
+| budget, budget line | the share of the week the days so far may use, drawn as a line that steps up at midnight. `Budget` is how long what is still under it lasts at the last hour's pace (`Budget: 2h 10m left today`; `Budget: 2h 10m today, room in the week` while the week's trend leaves some of the week unused); `Budget tokens`, shown until a pace is known, is the same in full-price tokens of tier 1's model (`~` while it is estimated); `Budget: 5%` is the same in points |
 | level | where the weekly meter stands against the budget line, in the same words in the pane, the toasts, the report and the start line: within budget, close to budget (up to 5 points over), far over the budget line, the week is nearly used (95 % or more). The log, the settings and the lines Claude routes by keep the older names: ahead and on pace (within budget), over, throttle, stop. The per-model meter's model is "held" or "out" |
 | reading | one look at the meters, logged; "full" when it has the per-model meter, "automatic" when the plugin took it. One is taken, never "measured" |
 | tier, ladder | a tier is one model with its effort; the ladder is the tiers in order, tier 1 on top. A model is named with its effort, `Opus 5.5 high` |

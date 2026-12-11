@@ -59,9 +59,10 @@ It needs Node.js 18 or later on the PATH of the shell Claude Code uses.
 ## What you will see after installing
 
 - **A status line** under the prompt after every turn, such as
-  `Budget: 2h 10m left · usage: Weekly 36% Fable 40%`: how long what
-  today's budget still allows will last at your pace, then the weekly
-  meters.
+  `Budget: 2h 10m left today · usage: Weekly 36% Fable 40%`: how long what
+  today's budget still allows will last at your pace (`Budget: 2h 10m
+  today, room in the week` while the week's trend leaves some of it
+  unused), then the weekly meters.
 - **A pane beside the chat** in the desktop app (the pictures above): the
   week as a dial, the meters, the agents at work with a bar for their
   steps, the session's context. A click on
@@ -127,11 +128,13 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
 - **A status line after every turn:**
 
   ```
-  Budget: 2h 10m left · usage: Weekly 36% Fable 40%
+  Budget: 2h 10m left today · usage: Weekly 36% Fable 40%
   ```
 
   What is left under today's budget line, as the time it lasts at your
-  pace (`Budget: 40m over` past the line), then the weekly meters. While
+  pace (`Budget: 40m over today` past the line; `room in the week` after
+  it while the week's trend leaves some of the week unused), then the
+  weekly meters. While
   subagents run, their count comes first (`⏳ 2 Subagents running`).
   `/pacing-status` gives it in words, with how this session's use splits
   over the models and what fills the session's context.

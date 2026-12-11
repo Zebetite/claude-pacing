@@ -213,12 +213,12 @@ test('with a pace, what is left reads as time: 5 minutes under an hour, 10 from 
   expect(timeText(-0.66)).toBe('40m')
   // 850K tokens at $8 a million are $6.80: at $3.40 an hour, two hours
   const j = { line: 20, all: 10, left: { points: 10, tokens: 850000 }, tokenUsd: 8e-6, paceUsd: 3.4 }
-  expect(budgetText(j)).toBe('Budget: 2h left')
-  expect(budgetText({ ...j, rateFrom: 'estimate' })).toBe('Budget: ~2h left')
-  expect(budgetText({ ...j, left: { points: -2, tokens: -170000 } })).toBe('Budget: 25m over')
-  expect(budgetText({ ...j, left: { points: 0, tokens: -100 } })).toBe('Budget: 0m left')
+  expect(budgetText(j)).toBe('Budget: 2h left today')
+  expect(budgetText({ ...j, rateFrom: 'estimate' })).toBe('Budget: ~2h left today')
+  expect(budgetText({ ...j, left: { points: -2, tokens: -170000 } })).toBe('Budget: 25m over today')
+  expect(budgetText({ ...j, left: { points: 0, tokens: -100 } })).toBe('Budget: 0m left today')
   // /pacing-status: the tokens and the pace behind it
-  expect(budgetWords(j)).toBe('Budget: 2h left (850K tokens, at $3.40 an hour)')
+  expect(budgetWords(j)).toBe('Budget: 2h left today (850K tokens, at $3.40 an hour)')
   // no pace yet, or an older budget.mjs: the tokens, as before
   expect(budgetText({ ...j, paceUsd: undefined })).toBe('Budget tokens: 850K')
   expect(budgetWords({ ...j, paceUsd: undefined })).toBe('Budget tokens: 850K')
@@ -230,6 +230,35 @@ test('with a pace, what is left reads as time: 5 minutes under an hour, 10 from 
   expect(costText(j, 0)).toBe('')
 })
 
+test('while the week\'s trend leaves room unused, the time is today\'s and reads as no limit; the room clause gives way first (0.9.89)', async () => {
+  const j = { line: 20, all: 10, left: { points: 10, tokens: 850000 }, tokenUsd: 8e-6, paceUsd: 3.4, unused: 21 }
+  const over = { ...j, left: { points: -2, tokens: -170000 } }
+  expect(budgetText(j)).toBe('Budget: 2h today, room in the week')
+  expect(budgetText({ ...j, rateFrom: 'estimate' })).toBe('Budget: ~2h today, room in the week')
+  expect(budgetText(over)).toBe('Budget: 25m over today, room in the week')
+  expect(budgetText(j, false)).toBe('Budget: 2h today')
+  // /pacing-status: the tokens and the pace beside the time, the clause
+  // after them, and no figure of what goes unused (the user's word, 0.9.64)
+  expect(budgetWords(j)).toBe('Budget: 2h today (850K tokens, at $3.40 an hour), room in the week')
+  expect(budgetWords(over)).toBe('Budget: 25m over today (-170K tokens, at $3.40 an hour), room in the week')
+  // tokens or points: as before
+  expect(budgetText({ ...j, paceUsd: undefined })).toBe('Budget tokens: 850K')
+  // the status line: whole where it fits
+  const line = { ...j, all: 36, premium: 40, premiumLabel: 'Fable 5.2' }
+  expect(statusText(line, [], null, Date.now(), [], LINE_MAX_NARROW)).toBe('Budget: 2h today, room in the week · usage: Weekly 36% Fable 40%')
+  // past the room the clause goes, "today" stays
+  const long = { ...line, rateFrom: 'estimate', left: { points: -2, tokens: -170000 }, premium: 100 }
+  expect(statusText(long, [], null, Date.now(), [], LINE_MAX)).toBe('Budget: ~25m over today, room in the week · usage: Weekly 36% Fable 100%')
+  expect(statusText(long, [], null, Date.now(), [], LINE_MAX_NARROW)).toBe('Budget: ~25m over today · usage: Weekly 36% Fable 100%')
+  // where it would cost the agents' part a word
+  const two = [{ id: 'a' }, { id: 'b' }] as any
+  expect(statusText(line, [], null, Date.now(), two, LINE_MAX_NARROW)).toBe('⏳ 2 Subagents running · Budget: 2h today · usage: Weekly 36% Fable 40%')
+  // the desktop footer's cut (HEAD_MAX) takes the clause and keeps "today"
+  const side = statusText({ ...line, rateFrom: 'estimate' }, [], 1, Date.now(), [], LINE_MAX_NARROW)
+  expect(side).toBe('sub · Budget: ~2h today, room in the week · usage: Weekly 36%')
+  expect(chars(side.slice(0, side.indexOf(' today') + ' today'.length))).toBeLessThanOrEqual(HEAD_MAX)
+})
+
 test('in a session: the status line in time, falling with the session\'s turns; /pacing-status adds the tokens', async ($, on) => {
   const status = engine(on)
   const toasts: string[] = []
@@ -237,12 +266,15 @@ test('in a session: the status line in time, falling with the session\'s turns; 
   // 85000 tokens a point at $10 a million; $1.70 an hour
   on('process.run', () => ({ value: answer('ahead', 10, { rate: 85000, tokenUsd: 1e-5, paceUsd: 1.7, unused: 18, reset: RESET }) }))
   await $.session.measure(measure(10))
-  expect(status.at(-1)).toBe('Budget: 5h left · usage: Weekly 10% Fable 40%')
+  // the week's trend leaves 18 % unused: today's figure, no limit
+  expect(status.at(-1)).toBe('Budget: 5h today, room in the week · usage: Weekly 10% Fable 40%')
   // $0.85 of the session's own: half an hour
   await $.turn.complete(turn('claude-fable-5-2', 0.85))
-  expect(status.at(-1)).toBe('Budget: 4h 30m left · usage: Weekly 10% Fable 40%')
+  expect(status.at(-1)).toBe('Budget: 4h 30m today, room in the week · usage: Weekly 10% Fable 40%')
   const r = await $.command.run({ command: 'pacing-status' } as any)
-  expect(r.text).toContain('Budget: 4h 30m left (765K tokens, at $1.70 an hour)')
+  expect(r.text).toContain('Budget: 4h 30m today (765K tokens, at $1.70 an hour), room in the week')
+  // no figure of what goes unused (the user's word, 0.9.64)
+  expect(r.text.split('\n')[0]).not.toMatch(/18 ?%|unused/)
   expect(r.text).not.toContain('Unused')
 })
 
@@ -5055,6 +5087,11 @@ test('the pane says the budget as time left today, never in tokens or dollars; p
   expect(paneModel({ j: base }).budget).toEqual({ big: '9h 30m', sub: 'left to use today to stay on budget' })
   expect(paneModel({ j: { ...base, rateFrom: 'estimate' } }).budget!.big).toBe('~9h 30m')
   expect(paneModel({ j: { ...base, level: 'over', left: { points: -5, tokens: -1200000 } } }).budget).toEqual({ big: '40m', sub: 'over today\'s budget' })
+  // the week's trend leaves room unused: today's time is no limit (0.9.89),
+  // and no figure of what goes unused
+  expect(paneModel({ j: { ...base, unused: 21 } }).budget).toEqual({ big: '9h 30m', sub: 'left to use today; room in the week' })
+  expect(paneModel({ j: { ...base, unused: 21, left: { points: -5, tokens: -1200000 } } }).budget).toEqual({ big: '40m', sub: 'over today\'s budget; room in the week' })
+  expect(paneModel({ j: { all: 50, line: 60, level: 'ok', unused: 21 } }).budget).toEqual({ big: '10%', sub: 'of the week left to use today; room in the week' })
   // no pace: the points of the week
   expect(paneModel({ j: { all: 50, line: 60, level: 'ok' } }).budget).toEqual({ big: '10%', sub: 'of the week left to use today to stay on budget' })
   expect(paneModel({ j: { all: 70, line: 60, level: 'over' } }).budget).toEqual({ big: '10%', sub: 'of the week over today\'s budget' })
