@@ -838,6 +838,9 @@ until it runs the new version itself: a reload in one session leaves it
 in the others. The plugin runs nothing and
 puts nothing in the prompt box. How the plugin looks for a new version is
 in INTERNALS.md.
+A copy of pacing in My Uploads on claude.ai (a publish to the organization
+library leaves one) stays quiet while the organization library copy is
+installed and on, so it may be left installed.
 
 ## Words used here
 

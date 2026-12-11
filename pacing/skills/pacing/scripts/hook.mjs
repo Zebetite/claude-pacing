@@ -19,6 +19,15 @@ import { wordsOf } from './line.mjs';
 import { dataDir, configFile, projectRoot, pendingHandovers, ageText, markSession, unmarkSession, otherSessions, recentHookReading, isReading } from './paths.mjs';
 import { updateJson } from './safe.mjs';
 import { delegationText } from './delegation.mjs';
+import { quietCopy } from '../../../hooks/copy.mjs';
+
+// ---- the My Uploads copy stays quiet (0.9.86; the user's word: "Yes,
+//      build it"): a copy that is not the organization library copy, while
+//      one that is is installed and on, prints nothing and writes nothing,
+//      at a start and at an end. The test is the hooks module's (copy.mjs),
+//      from this script's own plugin folder. ----
+const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+if (await quietCopy(pluginRoot, { read: f => fs.readFileSync(f, 'utf8'), list: d => fs.readdirSync(d) })) process.exit(0);
 
 // The one place that says how a waiting handover is picked up: the skills
 // leave it to this line, which names the command whole.

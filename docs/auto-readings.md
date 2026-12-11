@@ -3095,3 +3095,49 @@ session, but not when i came back to app".
   reading's redraw now advances a mock clock by `REDRAW_AFTER`. The kit
   raises no `ui.close`, so the return after a close is tested through
   `paneBack`.
+
+## The My Uploads copy stays quiet (0.9.86)
+
+Each publish to the organization library also puts a "My Uploads" copy of
+pacing on the user's claude.ai shelf, switched on. The desktop app syncs
+it and loads it beside the organization library copy, so two copies ran
+in one session: two of every hook, toast, status line and start line. The
+user removed it by hand after every publish; there is no fix upstream
+(anthropics/claude-code#95157). The user's word: "Yes, build it".
+
+- **Which copy this is.** `hooks/copy.mjs`, with no I/O of its own:
+  `quietCopy(root, io)` reads `manifest.json` beside the copy's folder
+  (the app keeps each synced plugin in `rpm/<org>/<account>/<plugin id>/`
+  and names each there: `marketplaceKind` `org_library` is the
+  organization library copy, anything else is not). A copy whose entry is
+  not the organization's, or whose entry in the app's own list
+  (`plugin-list/<org uuid>/<account uuid>/plugins.json`, `id`
+  `pacing@My Uploads`) comes from My Uploads, is quiet while the manifest
+  names an organization library copy of the same name that the list has
+  `enabled`; where no list can be read, the manifest alone decides.
+  Everything else runs as before: one copy, a `--plugin-dir` copy (no
+  manifest beside it, or one that does not name it), the organization
+  copy itself (one read), a file that cannot be read.
+- **No plugin list in the engine.** `$.plugin` is a name and a folder;
+  `provenance` is only on `plugin.register`, which a module hears for
+  the plugins loading after it, not for itself. So the app's files are
+  read.
+- **The hooks module.** `quietNow($)`, at the top of every hook in
+  `register`, asks once per load (the first hook's promise is kept) and
+  logs the reason once to the debug log (`$.ui.log`, `to: 'debug'`). A
+  quiet copy passes every event straight to `next(e)`: no command is
+  registered, no reading taken, no line, pane, toast or answer to
+  `/pacing-status`.
+- **The command hooks.** `hook.mjs` (SessionStart and SessionEnd) asks
+  the same of its own plugin folder (three up from the script) before
+  anything else, and exits with nothing printed and nothing written: no
+  start line, no session mark, no `config.mjs init`.
+- **Tests.** `tests/copy.test.mjs` on a fake profile folder: the
+  organization copy alone; both copies (the uploads one quiet, the
+  organization one not); the uploads copy alone; a `--plugin-dir` copy;
+  manifests that cannot be read; the organization copy off in the app's
+  list, or not in it; no list; the list's provenance; and `hook.mjs` run
+  from each copy. The kit's: a My Uploads copy registers no command,
+  takes no reading, sets no line, shows no toast, answers no command and
+  logs one debug line; the organization copy on the same files works as
+  before.
