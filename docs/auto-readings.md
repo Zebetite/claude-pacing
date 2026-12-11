@@ -3042,3 +3042,56 @@ The user's word, with a picture of the app's own view of an agent:
   and steps add nothing, a held call shows under way and then joins its
   run, no messages are read, the store keeps none of it.
   scripts/pane-images.mjs draws the picture's card (`CARD_SAMPLE`).
+
+## The pane on returning to a session (0.9.85)
+
+The user's words: "pane loaded several times ... happened when i entered
+the session when being away for a while"; "another session did not open
+the pane at all and was gone", entering a session whose process had
+stopped; and later "it did however now open pane when revisiting
+session, but not when i came back to app".
+
+- **One draw for a burst.** `redraw($)` asks for one
+  `$.ui.invalidate('ui.render')` `REDRAW_AFTER` (200 ms) later, unless
+  one is already due: a reading, the context, a surface attaching and the
+  stale timer, all at once on a return, are one repaint. `redraw($, true)`
+  draws at once, for the band's and the pane's presses only. A timer that
+  never fired (an engine without timers) is not waited on past 1 s.
+- **A pane coming back.** Every `ui.close` started the pane's first-draw
+  refresh over, so each return took the context and a reading and redrew
+  for each. `paneBack(now, drawnAt, stale)`: a first draw within
+  `PANE_BACK` (10 minutes) of the pane's last draw draws what is held
+  ('held'), and takes figures anew only where the held reading is stale
+  (`staleIn` 0: 'stale'); later, as before ('open').
+- **A pane that waits, asked for again.** `openPane` sets `paneDue` with
+  no surface listed, a view too narrow, or (new) an open answering
+  no-surface. Where the app attached its view before the module was
+  loaded no `session.attach` comes, so it waited for the next prompt.
+  `retryPane`: from a session's start or a reload, every
+  `PANE_RETRY_EVERY` (3 s) for `PANE_RETRY_FOR` (2 minutes), until it is
+  placed or the person closed it.
+- **A pane the app dropped.** The engine raises nothing when the app
+  comes back to the foreground: the types have no focus, visibility or
+  resume event (`ui.focus` is a pane's focus ring), and a view that
+  stayed attached raises no `session.attach`. So `reopenPane` runs at
+  each `session.attach` and every `PANE_WATCH_EVERY` (10 s,
+  `watchPane`): one `$.ui.panes()` call; only a pacing pane gone from
+  the list is opened again. One still listed, shown or not, placed or not
+  (the side panel hidden, a view too narrow), is left: never against the
+  person. The look stops while no surface is attached (`st.noView`, from
+  the open's and the attach's and detach's ask of the surfaces) and starts
+  again with one that attaches. `PANE_CLOSED` (the person's close) holds
+  everywhere: `openPane` asks it first.
+- **An old key.** `pruneKeys` also deletes `panelClosed`, the closed
+  mark under the name earlier versions gave it.
+- **Tests.** The kit's: a burst of three redraws is one invalidate
+  `REDRAW_AFTER` later; `paneBack`'s three answers; a view detaching and
+  attaching and the pane drawn again take no reading and no context and
+  draw at most twice; a waiting pane opened by the timer with no attach,
+  tried for `PANE_RETRY_FOR` at most, never after the person's close; a
+  dropped pane opened at the next look and at an attach, a listed one
+  (hidden, undrawn) left, none after the person's close, no look while
+  no surface is attached. The load test that waited 50 ms for the
+  reading's redraw now advances a mock clock by `REDRAW_AFTER`. The kit
+  raises no `ui.close`, so the return after a close is tested through
+  `paneBack`.

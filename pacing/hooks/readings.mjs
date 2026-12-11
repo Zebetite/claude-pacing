@@ -592,6 +592,14 @@ async function autoCompactPress($, ac, v) {
 export const PANE_ID = 'pacing';
 // at the pane's first draw, a reading younger than this is not taken again
 export const PANE_FRESH = 60 * 1000;
+// a pane drawn again this soon after its last draw is one coming back, not
+// opening: it draws what is held (see "the first draw since it opened")
+export const PANE_BACK = 10 * 60 * 1000;
+// a pane's first draw since it opened, by when it was last drawn and the
+// time until the held reading turns stale (staleIn): 'open' takes fresh
+// figures, 'held' draws what is held, 'stale' a pane back whose reading
+// is stale, which takes them too
+export const paneBack = (now, drawnAt, stale) => (now - drawnAt >= PANE_BACK ? 'open' : stale === 0 ? 'stale' : 'held');
 // The pane's Refresh shows only while a figure is stale (the user's word,
 // 0.9.66): the pane follows every request, a compaction and the other local
 // sessions' readings by itself, and a press is for what none of those
@@ -841,8 +849,24 @@ function sayLevel($, was, j, session = null, now = Date.now(), said = null) {
   if (said && j.level !== 'stop') said.at = now;
 }
 
-// a redraw of the band; an engine without it has nothing to redraw
-function redraw($) { try { $.ui.invalidate('ui.render'); } catch { /* no band */ } }
+// A redraw of the band and the pane, a short moment later: the asks of one
+// burst (a reading, the context, a surface attaching, the stale timer) are
+// one draw. The user's word (0.9.85): "pane loaded several times ...
+// happened when i entered the session when being away for a while", each
+// ask a repaint of its own. `now`: at once, for a press the person waits on.
+// An engine without the band has nothing to redraw; one without timers
+// draws at each ask, and a timer that never fired is not waited on.
+export const REDRAW_AFTER = 200;
+let redrawDue = null;
+function redraw($, now = false) {
+  const draw = () => { try { $.ui.invalidate('ui.render'); } catch { /* no band */ } };
+  if (redrawDue && (now || Date.now() - redrawDue.at > 5 * REDRAW_AFTER)) { try { redrawDue.timer.cancel(); } catch { /* fired */ } redrawDue = null; now = true; }
+  if (now) { draw(); return; }
+  if (redrawDue) return;
+  const due = { at: Date.now(), timer: null };
+  redrawDue = due;
+  try { due.timer = $.clock.after(REDRAW_AFTER, () => { if (redrawDue === due) redrawDue = null; draw(); }); } catch { redrawDue = null; draw(); }
+}
 
 // shares that add up to 100: whole percents by the largest remainder
 const percents = values => {
@@ -1632,7 +1656,8 @@ async function openPane($, st, got) {
   if (await $.store.get(PANE_CLOSED)) { st.paneDue = false; return; }
   let list = null;
   try { list = await $.session.surfaces(); } catch { list = null; }
-  if (Array.isArray(list) && !list.length) { st.paneDue = true; return; }
+  st.noView = Array.isArray(list) && !list.length;
+  if (st.noView) { st.paneDue = true; return; }
   st.paneDue = false;
   const bd = await breakdownNow($);
   if (bd) got(bd);
@@ -1644,10 +1669,64 @@ async function openPane($, st, got) {
   // when switching sessions. An open answering the person's prompt is
   // placed at any width, so it is opened again at the next prompt.
   st.paneWhy = r && r.isPlaced === false ? String(r.reason || '') : null;
-  if (st.paneWhy !== null && paneTooNarrow(st.paneWhy)) st.paneDue = true;
+  // (and one that met no view: it waits for one, as /pacing-pane's does)
+  if (st.paneWhy !== null && (paneTooNarrow(st.paneWhy) || /no.surface/i.test(st.paneWhy))) st.paneDue = true;
 }
 // the engine's reason for an unasked pane left undrawn names the width floor
 export const paneTooNarrow = reason => /column/i.test(String(reason || ''));
+// The pane that waits (paneDue), asked for again on a timer. The user's
+// word (0.9.85): "another session did not open the pane at all and was
+// gone", entering a session whose process had stopped: the app attached
+// its view before the module was there to hear it, so no session.attach
+// came, and the pane waited for the person's next prompt. From a session's
+// start or a reload it is asked for every PANE_RETRY_EVERY for
+// PANE_RETRY_FOR, until it is placed (openPane clears paneDue) or closed.
+export const PANE_RETRY_EVERY = 3000;
+export const PANE_RETRY_FOR = 2 * 60 * 1000;
+function stopPaneRetry(st) { if (st.paneRetry) { try { st.paneRetry.cancel(); } catch { /* gone */ } st.paneRetry = null; } }
+function retryPane($, st, got) {
+  stopPaneRetry(st);
+  if (!st.paneDue) return;
+  let tries = Math.floor(PANE_RETRY_FOR / PANE_RETRY_EVERY);
+  try {
+    st.paneRetry = $.clock.every(PANE_RETRY_EVERY, () => {
+      if (st.paneOpening) return;
+      if (!st.paneDue || tries-- <= 0) { stopPaneRetry(st); return; }
+      st.paneOpening = true;
+      openPane($, st, got).catch(() => { /* the next try */ }).then(() => { st.paneOpening = false; if (!st.paneDue) stopPaneRetry(st); });
+    });
+  } catch { /* no timers: a surface attaching, or the next prompt */ }
+}
+// The pane gone while the person has not closed it (openPane asks
+// PANE_CLOSED): opened again, at a surface attaching and every
+// PANE_WATCH_EVERY. The user's word (0.9.85): "it did however now open pane
+// when revisiting session, but not when i came back to app". The engine
+// raises nothing when the app comes back to the foreground (no focus or
+// visibility event; a view that stayed attached raises no session.attach),
+// so a light look stands for it: one $.ui.panes() call, and nothing more
+// while the pane is listed. Never against the person: a pane still listed,
+// shown or not, placed or not (the side panel hidden, a view too narrow),
+// is left as it is; only one gone from the list (the app dropped it) is
+// opened again. The look stops while no surface is attached, and starts
+// again with the one that attaches. An engine without $.ui.panes is left
+// as it was.
+export const PANE_WATCH_EVERY = 10 * 1000;
+async function reopenPane($, st, got) {
+  if (st.paneOpening) return;
+  let panes;
+  try { panes = await $.ui.panes(); } catch { return; }
+  if (!Array.isArray(panes) || panes.some(x => x && x.id === PANE_ID)) return;
+  st.paneOpening = true;
+  try { await openPane($, st, got); } finally { st.paneOpening = false; }
+}
+function stopPaneWatch(st) { if (st.paneWatch) { try { st.paneWatch.cancel(); } catch { /* gone */ } st.paneWatch = null; } }
+// (`st.noView`: the engine listed no surface at its last ask, at the
+// pane's open or a surface attaching or detaching)
+function watchPane($, st, got) {
+  if (st.noView) { stopPaneWatch(st); return; }
+  if (st.paneWatch) return;
+  try { st.paneWatch = $.clock.every(PANE_WATCH_EVERY, () => { if (!st.noView) reopenPane($, st, got).catch(() => { /* the next look */ }); }); } catch { /* no timers: a surface attaching */ }
+}
 // the line drawn again as it stands, by the engine's clock
 async function redrawLine($, st) {
   const line = st.lineNow(await $.clock.now());
@@ -2427,11 +2506,13 @@ async function versionOnDisk($) { try { return versionOf(await $.fs.read($.plugi
 // store gained one or more per session for good. An ending session's go
 // (session.end). Once a day at a load: every `version:` key and the
 // `reloadedTo` key earlier versions left (a session still on one may write
-// them again until it reloads).
+// them again until it reloads), and the pane's old `panelClosed` (0.9.85).
 export const PRUNED = 'prunedAt';
 export const PRUNE_EVERY = 24 * 3600000;
 const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:', 'nudge:'];
 const RELOADED_OLD = 'reloadedTo';
+// the pane's closed mark under the name earlier versions gave it (PANE_CLOSED now)
+const PANEL_CLOSED_OLD = 'panelClosed';
 async function dropKeys($, id) {
   if (!id) return;
   for (const k of SESSION_KEYS) { try { await $.store.delete(k + id); } catch { /* no store */ } }
@@ -2443,7 +2524,7 @@ async function pruneKeys($) {
     if (typeof at === 'number' && now - at < PRUNE_EVERY) return;
     const keys = await $.store.keys();
     for (const key of keys) {
-      if (key.startsWith('version:') || key === RELOADED_OLD) await $.store.delete(key);
+      if (key.startsWith('version:') || key === RELOADED_OLD || key === PANEL_CLOSED_OLD) await $.store.delete(key);
     }
     await $.store.set(PRUNED, now);
   } catch { /* an engine without keys(): they stay */ }
@@ -2852,8 +2933,10 @@ export const register = on => {
   // the offer to compact: the one in the band ({ level, tokens }) or null, the
   // size at each level's last offer, and whether a person has typed here
   let offer = null;
-  // the pane drawn since it last opened: its first draw takes fresh figures
+  // the pane drawn since it last opened: its first draw takes fresh figures;
+  // and when it was last drawn (PANE_BACK)
   let paneDrawn = false;
+  let paneDrawnAt = -Infinity;
   let offered = {};
   let attended = false;
   // a /clear or a resume gave the process a new session id: what is kept in
@@ -3189,8 +3272,8 @@ export const register = on => {
       const switchRow = Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: [
         Text(target.urgent ? { color: 'warning', children: target.icon + ' ' + target.text } : { dimColor: true, children: target.icon + ' ' + target.text }),
         Button({ key: 'pacing-switch', label: 'Switch', variant: 'secondary',
-          onPress: () => { switchAnswered(); redraw($); later($, () => runSwitch($, pr, target)); } }),
-        Button({ key: 'pacing-switch-not-now', label: 'Not now', role: 'dismiss', dimColor: true, onPress: () => { switchAnswered(); redraw($); } }),
+          onPress: () => { switchAnswered(); redraw($, true); later($, () => runSwitch($, pr, target)); } }),
+        Button({ key: 'pacing-switch-not-now', label: 'Not now', role: 'dismiss', dimColor: true, onPress: () => { switchAnswered(); redraw($, true); } }),
       ] });
       return stack(switchRow);
     }
@@ -3198,7 +3281,7 @@ export const register = on => {
       const version = rl.row;
       const reloadRow = Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: [
         Text({ dimColor: true, children: reloadText(version) }),
-        Button({ key: 'pacing-reload-not-now', label: 'Not now', role: 'dismiss', dimColor: true, onPress: () => { reloadPutOff(version); redraw($); } }),
+        Button({ key: 'pacing-reload-not-now', label: 'Not now', role: 'dismiss', dimColor: true, onPress: () => { reloadPutOff(version); redraw($, true); } }),
       ] });
       return stack(reloadRow);
     }
@@ -3212,9 +3295,9 @@ export const register = on => {
       Text(urge ? { color: 'warning', children: words } : { dimColor: true, children: words }),
       // the compaction takes a minute: it runs after the press (later)
       Button({ key: 'pacing-compact', label: 'Compact now', variant: urge ? 'primary' : 'secondary',
-        onPress: () => { offerAnswered(shown, true); redraw($); if (claimCompact()) later($, async () => { if (await compactNow($, pr, shown)) await afterCompaction($, cs); }); } }),
+        onPress: () => { offerAnswered(shown, true); redraw($, true); if (claimCompact()) later($, async () => { if (await compactNow($, pr, shown)) await afterCompaction($, cs); }); } }),
       Button({ key: 'pacing-not-now', label: 'Not now', role: 'dismiss', dimColor: true,
-        onPress: () => { offerAnswered(shown, shown.level === 'now'); redraw($); } }),
+        onPress: () => { offerAnswered(shown, shown.level === 'now'); redraw($, true); } }),
     ] });
     return agentRow ? Box({ flexDirection: 'column', children: [offerRow, agentRow] }) : offerRow;
   });
@@ -3309,16 +3392,24 @@ export const register = on => {
   // goes to the pane's context bar)
   const paneContext = bd => { ctxNow = bd; };
   // a surface attached or detached: the room for the line asked again, and
-  // the pane that waited for a surface opened
+  // the pane that waited for a surface opened; one the app dropped while
+  // the person was away, opened again (reopenPane, 0.9.85)
   on('session.attach', async ($, e, next) => {
     const r = await next(e);
     try { st.surfaces = null; if (await learnSurfaces($, st)) await redrawLine($, st); } catch { /* the next measure */ }
+    // (none listed: learnSurfaces leaves st.surfaces unset)
+    st.noView = st.surfaces === null;
     if (st.paneDue) await openPane($, st, paneContext).catch(() => { /* no pane here */ });
+    else if (!st.noView) await reopenPane($, st, paneContext).catch(() => { /* no pane here */ });
+    watchPane($, st, paneContext);
     return r;
   });
   on('session.detach', async ($, e, next) => {
     const r = await next(e);
     try { st.surfaces = null; if (await learnSurfaces($, st)) await redrawLine($, st); } catch { /* the next measure */ }
+    // the last surface gone: the pane's look stops (watchPane)
+    st.noView = st.surfaces === null;
+    watchPane($, st, paneContext);
     return r;
   });
 
@@ -3436,8 +3527,12 @@ export const register = on => {
     })().catch(() => { /* none known, as before */ });
     (async () => { st.quiet = true; await pollSessions($, st, await $.clock.now()); })().catch(() => { /* none known */ });
     // the pane, unless the person closed it (see PANE_CLOSED); where the
-    // surface seats none, nothing is said
-    openPane($, st, paneContext).catch(() => { /* no pane here */ });
+    // surface seats none, nothing is said. One that waits is asked for
+    // again on a timer (retryPane), and one that goes is looked for
+    // (watchPane, 0.9.85)
+    st.paneOpening = true;
+    openPane($, st, paneContext).catch(() => { /* no pane here */ })
+      .then(() => { st.paneOpening = false; retryPane($, st, paneContext); watchPane($, st, paneContext); });
     // the model and effort last set in this session, should a reload have
     // started this memory over
     restoreSwitch($, ss).catch(() => { /* none kept */ });
@@ -3558,8 +3653,17 @@ export const register = on => {
       try { $.ui.status(lineNow(at)); } catch { /* the next measure draws it */ }
       redraw($);
     });
-    // the first draw since it opened: fresh figures, once
-    if (!paneDrawn) { paneDrawn = true; refreshPane(true); }
+    // the first draw since it opened: fresh figures, once. A pane back
+    // within PANE_BACK of its last draw (the app hides and shows it as the
+    // person leaves the session and comes back) draws what is held, and
+    // takes figures anew only where the held reading is stale (0.9.85)
+    if (!paneDrawn) {
+      paneDrawn = true;
+      const how = paneBack(now, paneDrawnAt, staleIn(reading, now, readingsFail(rd.health)));
+      if (how === 'open') refreshPane(true);
+      else if (how === 'stale' && !rd.running) refreshPane(false);
+    }
+    paneDrawnAt = now;
     // Compact, in the Context section: the row's Compact now (compactNow),
     // one at a time; the pause's timers end with it, as at the row's press
     const size = typeof contextTokens === 'number' ? contextTokens : ctxNow && ctxNow.totalTokens;
@@ -3581,10 +3685,10 @@ export const register = on => {
       // the transcript in the main view where the surface lets it move, else
       // in pacing's own pane (openAgent)
       onAgent: (id, words) => openAgent($, id, words),
-      onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
+      onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($, true); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
       onAutoCompact: v => autoCompactPress($, ac, v),
       // an agent's task list in Background tasks: a press folds or opens it
-      onTodo: id => { if (st.todoOpen.has(id)) st.todoOpen.delete(id); else st.todoOpen.add(id); redraw($); } });
+      onTodo: id => { if (st.todoOpen.has(id)) st.todoOpen.delete(id); else st.todoOpen.add(id); redraw($, true); } });
   });
   // the short help and the whole guide, as config.mjs prints them (markdown)
   on('command.run', { command: 'pacing-help' }, async ($) => {

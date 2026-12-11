@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, dayOf, enforcedOf, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
+import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, dayOf, enforcedOf, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
@@ -1580,6 +1580,198 @@ test('the pane waits for a surface: with none attached at the start nothing is o
   expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID])
 })
 
+// The pane on returning to a session (0.9.85). The user's words: "pane
+// loaded several times ... happened when i entered the session when being
+// away for a while", and "another session did not open the pane at all and
+// was gone", then "it did however now open pane when revisiting session,
+// but not when i came back to app".
+test('a burst of redraws is one draw, REDRAW_AFTER after the first ask (0.9.85)', async ($, on) => {
+  engine(on)
+  let drawn = 0
+  on('ui.invalidate', () => (drawn++, { value: undefined }))
+  on('session.end', (_: unknown, e: any) => ({ ...e }))
+  const clock = mock.clock(on, { now: T0 })
+  for (let i = 0; i < 3; i++) await $.session.end({ reason: 'clear', sessionId: 's' + i } as any)
+  expect(drawn).toBe(0)
+  await clock.advance(REDRAW_AFTER - 1)
+  expect(drawn).toBe(0)
+  await clock.advance(1)
+  expect(drawn).toBe(1)
+  await clock.advance(REDRAW_AFTER * 10)
+  expect(drawn).toBe(1)
+  // a later ask is a draw of its own
+  await $.session.end({ reason: 'clear', sessionId: 's9' } as any)
+  await clock.advance(REDRAW_AFTER)
+  expect(drawn).toBe(2)
+})
+
+test('a pane back within PANE_BACK of its last draw draws what is held; past it, or its reading stale, it takes fresh figures (paneBack, 0.9.85)', () => {
+  expect(paneBack(T0, -Infinity, 60000)).toBe('open')
+  expect(paneBack(T0 + PANE_BACK, T0, 60000)).toBe('open')
+  expect(paneBack(T0 + PANE_BACK - 1, T0, 60000)).toBe('held')
+  expect(paneBack(T0 + 5 * 60000, T0, 0)).toBe('stale')
+})
+
+test('the person back in the session: a view detaching and attaching and the pane drawn again take no reading and no context, and draw at most twice (0.9.85)', async ($, on) => {
+  engine(on)
+  // (offers' own, but for ui.invalidate, which this test counts)
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
+  on('fs.read', () => ({ value: '{}' }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  const opened: any[] = []
+  let usage = 0
+  let drawn = 0
+  const runs: string[] = []
+  on('session.usage', () => (usage++, { value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [{ kind: 'seven_day', percentUsed: 11, resetsAt: RESET }] } }))
+  on('ui.open', (_: unknown, e: any) => (opened.push(e), { value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: opened.map(o => ({ id: o.id, title: o.title, isShown: true, isPlaced: true })) }))
+  on('ui.invalidate', () => (drawn++, { value: undefined }))
+  let surfaces = ['desktop']
+  on('session.surfaces', () => ({ value: surfaces }))
+  on('session.attach', (_: unknown, e: any) => ({ ...e }))
+  on('session.detach', (_: unknown, e: any) => ({ ...e }))
+  on('process.run', (_: unknown, e: any) => (runs.push(JSON.stringify(e)), { value: answer('ahead', 10, { t: new Date(T0 + 5 * 60000).toISOString() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.prompt.submit({ text: 'work on', asUser: true })
+  await $.session.measure(measure(10, [], 182700))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await clock.advance(5 * 60000)
+  await $.command.run({ command: 'pacing-pane', args: '' } as any)
+  const ui = await $.ui.mount(PANE)
+  await clock.advance(REDRAW_AFTER * 5)
+  await ui.unmount()
+  const usageThen = usage
+  const runsThen = runs.filter(r => r.includes('budget.mjs')).length
+  // away a while, and back: the app's view goes and comes again, and the pane is drawn
+  surfaces = []
+  await $.session.detach({ clientId: 'desktop:default', reason: 'detach' } as any)
+  await clock.advance(5 * 60000)
+  const drawnThen = drawn
+  surfaces = ['desktop']
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  const back = await $.ui.mount(PANE)
+  await clock.advance(REDRAW_AFTER * 5)
+  await back.unmount()
+  expect(usage).toBe(usageThen)
+  expect(runs.filter(r => r.includes('budget.mjs')).length).toBe(runsThen)
+  // the mount's draw, and one more at most
+  expect(drawn - drawnThen).toBeLessThanOrEqual(1)
+  expect(opened.length).toBe(1)
+})
+
+test('a pane that waits at the start (no view yet) is asked for every PANE_RETRY_EVERY until placed, though no session.attach comes; for PANE_RETRY_FOR at most; closed by the person, never (0.9.85)', async ($, on) => {
+  engine(on)
+  offers(on)
+  const opened: any[] = []
+  const store = new Map<string, unknown>()
+  on('store.get', (_: unknown, e: any) => ({ value: store.get(e.key) }))
+  on('store.set', (_: unknown, e: any) => (store.set(e.key, e.value), { value: undefined }))
+  on('store.delete', (_: unknown, e: any) => (store.delete(e.key), { value: undefined }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000000 } } }))
+  let reason = ''
+  on('ui.open', (_: unknown, e: any) => (opened.push(e.id), { value: reason ? { isPlaced: false, reason } : { isPlaced: true } }))
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  let surfaces: string[] = []
+  on('session.surfaces', () => ({ value: surfaces }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
+  await clock.advance(1)
+  expect(opened).toEqual([])
+  await clock.advance(PANE_RETRY_EVERY)
+  expect(opened).toEqual([])
+  // the app's view came before the module: no attach is raised, the next try opens it
+  surfaces = ['desktop']
+  await clock.advance(PANE_RETRY_EVERY)
+  expect(opened).toEqual([PANE_ID])
+  // placed: no more tries
+  await clock.advance(PANE_RETRY_EVERY * 5)
+  expect(opened).toEqual([PANE_ID])
+  // undrawn (too narrow) at every try: asked for until PANE_RETRY_FOR, then left to the next prompt
+  reason = 'opened unasked: 144 columns, 98 now'
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
+  await clock.advance(1)
+  expect(opened.length).toBe(2)
+  await clock.advance(PANE_RETRY_FOR + PANE_RETRY_EVERY)
+  const tried = opened.length
+  expect(tried).toBeGreaterThan(2)
+  expect(tried).toBeLessThanOrEqual(2 + PANE_RETRY_FOR / PANE_RETRY_EVERY)
+  await clock.advance(PANE_RETRY_FOR)
+  expect(opened.length).toBe(tried)
+  // waiting, and closed by the person meanwhile: the tries open nothing and stop
+  reason = ''
+  surfaces = []
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
+  await clock.advance(1)
+  store.set(PANE_CLOSED, true)
+  surfaces = ['desktop']
+  await clock.advance(PANE_RETRY_FOR)
+  expect(opened.length).toBe(tried)
+})
+
+test('a pane the app dropped is opened again at a surface attaching and at the next look; a pane still listed (the panel hidden, undrawn) is left; closed by the person, never; no look while no surface is attached (0.9.85)', async ($, on) => {
+  engine(on)
+  offers(on)
+  const opened: any[] = []
+  const store = new Map<string, unknown>()
+  on('store.get', (_: unknown, e: any) => ({ value: store.get(e.key) }))
+  on('store.set', (_: unknown, e: any) => (store.set(e.key, e.value), { value: undefined }))
+  on('store.delete', (_: unknown, e: any) => (store.delete(e.key), { value: undefined }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1000000 } } }))
+  let listed: any[] = []
+  let looked = 0
+  on('ui.open', (_: unknown, e: any) => (opened.push(e.id), listed = [{ id: e.id, title: e.title, isShown: true, isFocused: false, isPlaced: true }], { value: { isPlaced: true } }))
+  on('ui.panes', () => (looked++, { value: listed }))
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  let surfaces: string[] = ['desktop']
+  on('session.surfaces', () => ({ value: surfaces }))
+  on('session.attach', (_: unknown, e: any) => ({ ...e }))
+  on('session.detach', (_: unknown, e: any) => ({ ...e }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true } as any)
+  await clock.advance(1)
+  expect(opened).toEqual([PANE_ID])
+  // up: the looks open nothing
+  await clock.advance(PANE_WATCH_EVERY * 3)
+  expect(opened).toEqual([PANE_ID])
+  expect(looked).toBeGreaterThanOrEqual(3)
+  // the person back in the app, the pane gone from the list: the next look opens it, once
+  listed = []
+  await clock.advance(PANE_WATCH_EVERY)
+  expect(opened).toEqual([PANE_ID, PANE_ID])
+  await clock.advance(PANE_WATCH_EVERY * 3)
+  expect(opened).toEqual([PANE_ID, PANE_ID])
+  // still listed but not drawn (the side panel hidden, a view too narrow): left, by the looks and by an attach
+  listed = [{ id: PANE_ID, title: PANE_TITLE, isShown: false, isFocused: false, isPlaced: false }]
+  await clock.advance(PANE_WATCH_EVERY * 3)
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  expect(opened).toEqual([PANE_ID, PANE_ID])
+  // gone, and a surface attaching: opened at once
+  listed = []
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID])
+  // closed by the person: neither the looks nor an attach open it
+  store.set(PANE_CLOSED, true)
+  listed = []
+  await clock.advance(PANE_WATCH_EVERY * 3)
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID])
+  // no surface attached: no look at all
+  store.delete(PANE_CLOSED)
+  surfaces = []
+  await $.session.detach({ clientId: 'desktop:default', reason: 'detach' } as any)
+  const before = looked
+  await clock.advance(PANE_WATCH_EVERY * 5)
+  expect(looked).toBe(before)
+  expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID])
+  // the view attaching again: the pane, and the looks again
+  surfaces = ['desktop']
+  await $.session.attach({ clientId: 'desktop:default' } as any)
+  expect(opened).toEqual([PANE_ID, PANE_ID, PANE_ID, PANE_ID])
+  await clock.advance(PANE_WATCH_EVERY)
+  expect(looked).toBeGreaterThan(before + 1)
+})
+
 // Live, another plugin's session.compact hook ran first and skipped pacing's:
 // a typed /compact went unseen, and the old offer stood at the old size.
 test('a compaction pacing does not hear: the context falling by half between two measures ends the row, and the offers start over', async ($, on) => {
@@ -2862,12 +3054,14 @@ test('a pane drawn before the load reading came in shows it when it comes; meanw
     limits: [{ kind: 'seven_day', percentUsed: 12, resetsAt: RESET }],
     state: { all: 9, reset: RESET }, answers: () => answer('ahead', 12),
   })
+  const clock = mock.clock(on, { now: T0 })
   await start($)
   const ui = await $.ui.mount(PANE)
   const first = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
   expect(first.some((s: string) => s === 'Reading the meters…' || s === '8%')).toBe(true)
   await settled(status, 0)
-  await new Promise(r => setTimeout(r, 50))
+  // (a redraw comes REDRAW_AFTER later: the asks of a burst are one draw)
+  await clock.advance(REDRAW_AFTER)
   const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
   expect(texts).toContain('8%')
   expect(texts.some((s: string) => /No reading yet|Reading the meters/.test(s))).toBe(false)

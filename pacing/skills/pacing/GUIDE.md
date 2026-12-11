@@ -336,8 +336,9 @@ model. The exact rules are in INTERNALS.md.
 ### The pane
 
 A pane beside the chat, drawn as a ship's console. It opens by itself
-when a session starts. Close it and it stays closed, in later sessions
-too, until you type `/pacing-pane`. From the top:
+when a session starts, as soon as the app shows the session, and again
+when the app has dropped it while you were away. Close it and it stays
+closed, in later sessions too, until you type `/pacing-pane`. From the top:
 
 - **The reactor**: how much of the week is used, with a white pointer at
   the budget line and a word, NOMINAL or OVER LINE, for which side of it
