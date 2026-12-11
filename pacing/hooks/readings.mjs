@@ -1,6 +1,5 @@
 import { paneView, TASK_MARKS, agentTranscriptView } from './pane.mjs';
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP, agentRowsOf, agentStatusText } from './agentview.mjs';
-import { quietCopy } from './copy.mjs';
 
 // Automatic readings: after a turn, the engine hands this module the session's
 // rate-limit windows (session.measure). When the weekly all-models window
@@ -205,28 +204,6 @@ async function configOf($) {
 async function settingOn($, key) { try { return (await configOf($))[key] !== false; } catch { return true; } }
 // the offers to compact (compactAsk)
 async function compactAskOn($) { return settingOn($, 'compactAsk'); }
-
-// The My Uploads copy stays quiet (0.9.86; the user's word: "Yes, build
-// it"). Each publish to the organization library also leaves a My Uploads
-// copy switched on, which the desktop app loads beside the organization
-// library copy: two of every hook, toast, status line and start line. A
-// copy that is not the organization library copy, while one that is is
-// installed and on, passes every event straight on: no pane, no status line,
-// no toasts, no commands. Decided once per load, at the first hook (copy.mjs
-// says how), and said once in the debug log; anything it cannot tell runs
-// the copy as before.
-const cq = { quiet: null };
-function quietNow($) {
-  if (cq.quiet) return cq.quiet;
-  let root = null;
-  try { root = $.plugin.root; } catch { /* no folder: the copy runs */ }
-  cq.quiet = quietCopy(root, { read: p => $.fs.read(p), list: async d => (await $.fs.list(d)).map(x => x.name) })
-    .then(why => {
-      if (why) { try { $.ui.log(why, { to: 'debug' }); } catch { /* no log */ } }
-      return !!why;
-    }, () => false);
-  return cq.quiet;
-}
 
 // what budget.mjs is run with for a reading from the hooks module; `dry`
 // computes from given figures and logs nothing. `m` is every meter the
@@ -3113,7 +3090,6 @@ export const register = on => {
   // call's result, and a toast while pacing's pane is not in view (0.9.81,
   // as the agents' other toasts: `/pacing notify off` quiets it).
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const key = 'call:' + (e.tool_use_id || '');
     let moved = null;
     try {
@@ -3164,7 +3140,6 @@ export const register = on => {
   // no step. A side session started or messaged from the main thread: watch
   // the side sessions for a minute, from the next refresh on.
   on('tool.call', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     // this call among the agent's calls under way (a part report is none)
     let under = null;
     try {
@@ -3253,7 +3228,6 @@ export const register = on => {
 
   // a subagent of the main thread starts (or a kept one is sent its next task)
   on('agent.spawn', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const r = await next(e);
     try {
       if (r && r.agentId && !e.parentAgentId && !e.isTeammate) {
@@ -3330,7 +3304,6 @@ export const register = on => {
   // pane's "Agents at work" shows them already (the user's word, 0.9.80:
   // "dont need this In the background: … when pane is open").
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const p = e.props || {};
     const running = runningAgents().filter(a => a.background);
     const background = running.length && await paneShown($, st) ? [] : running;
@@ -3387,7 +3360,6 @@ export const register = on => {
   // the user's word 0.9.66: the message goes). The engine's own compaction
   // (auto) is seen at the next measure (compactedBetween).
   on('command.run', { command: 'compact' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     // Heard while a turn runs, the command is queued behind it: the queued
     // one's toast stays, and the pane says Compacting… only once it runs.
     const now = !pr.working;
@@ -3438,7 +3410,6 @@ export const register = on => {
   // go with it: a reading's worth at most. And the store's keys under the
   // ending session's id are deleted (dropKeys).
   on('session.end', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     try {
       if (e.reason === 'clear' || e.reason === 'resume') {
         lastTurnAt = null; contextTokens = null; askedFor = null; askedAt = 0;
@@ -3472,7 +3443,6 @@ export const register = on => {
   // the pane that waited for a surface opened; one the app dropped while
   // the person was away, opened again (reopenPane, 0.9.85)
   on('session.attach', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const r = await next(e);
     try { st.surfaces = null; if (await learnSurfaces($, st)) await redrawLine($, st); } catch { /* the next measure */ }
     // (none listed: learnSurfaces leaves st.surfaces unset)
@@ -3483,7 +3453,6 @@ export const register = on => {
     return r;
   });
   on('session.detach', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const r = await next(e);
     try { st.surfaces = null; if (await learnSurfaces($, st)) await redrawLine($, st); } catch { /* the next measure */ }
     // the last surface gone: the pane's look stops (watchPane)
@@ -3495,7 +3464,6 @@ export const register = on => {
   // /model and /effort, pressed or typed: what they set, once they ran
   // without an error (see "the session's model and effort as last set")
   on('command.run', { command: 'model' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const r = await next(e);
     try { if (!commandFailed(r) && (await noteSet($, ss, 'model', e.args))) here.model = ss.model; } catch { /* not noted */ }
     // another model may have another auto-compact window
@@ -3503,7 +3471,6 @@ export const register = on => {
     return r;
   });
   on('command.run', { command: 'effort' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const r = await next(e);
     try { if (!commandFailed(r) && (await noteSet($, ss, 'effort', e.args))) here.effort = ss.effort; } catch { /* not noted */ }
     return r;
@@ -3513,7 +3480,6 @@ export const register = on => {
   // A new or resumed session runs no agents of this module's knowing; after
   // a reload, the ones kept in the store that the engine still runs come back.
   on('session.start', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     agents.clear();
     stopTick();
     fresh.clear();
@@ -3645,9 +3611,9 @@ export const register = on => {
   const sr = { rd, st, ctx: ctxText,
     status: now => (reading ? 'Pacing: ' + lineOf(liveLeft(reading, spend.total - liveFrom), sessionModel, tokens, agentTokens, now, true, runningAgents())
       + (reading.do ? '\nNow: ' + reading.do : '') : null) };
-  on('command.run', { command: 'pacing-status' }, async ($, e, next) => ((await quietNow($)) ? next(e) : statusAnswer($, sr)));
-  on('command.run', { command: 'pacing-usage' }, async ($, e, next) => ((await quietNow($)) ? next(e) : statusAnswer($, sr)));
-  on('command.describe', { command: 'pacing-usage' }, async ($, e, next) => next((await quietNow($)) ? e : { ...e, isHidden: true }));
+  on('command.run', { command: 'pacing-status' }, async ($) => statusAnswer($, sr));
+  on('command.run', { command: 'pacing-usage' }, async ($) => statusAnswer($, sr));
+  on('command.describe', { command: 'pacing-usage' }, async ($, e, next) => next({ ...e, isHidden: true }));
   // the pane: what /pacing-status says, a row each, then the context
   // (`session`: the session's model and effort, for the agents' model tags)
   const paneNow = (now, autoCompact = null, session = null, showModels = false) => {
@@ -3681,14 +3647,12 @@ export const register = on => {
   // a person's close keeps it closed in later sessions; a plugin's own, or an
   // unload, does not
   on('ui.close', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     if (e && e.id === PANE_ID) paneDrawn = false;
     if (closedByPerson(e)) stopPaneWatch(st);
     try { if (closedByPerson(e)) await $.store.set(PANE_CLOSED, true); } catch { /* it opens again next session */ }
     return next(e);
   });
-  on('command.run', { command: 'pacing-pane' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
+  on('command.run', { command: 'pacing-pane' }, async ($) => {
     try { await $.store.delete(PANE_CLOSED); } catch { /* asked for now, at least */ }
     // the look for a pane the app dropped, stopped at the person's close
     watchPane($, st, paneContext);
@@ -3714,7 +3678,6 @@ export const register = on => {
   // reading under PANE_FRESH old is fresh enough and is not taken again.
   // the transcript pane of the agent last pressed (openAgent)
   on('ui.render', { component: 'Pane', requestId: AGENT_PANE_ID }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     if (e.plugin && e.plugin !== 'pacing') return next(e);
     let now = Date.now();
     try { now = await $.clock.now(); } catch { /* the system's clock */ }
@@ -3724,7 +3687,6 @@ export const register = on => {
     return agentTranscriptView($.ui.resolve(e), { title: av.title || 'Agent', status: av.id ? agentStatusText(av.info, modelLabel) : '', rows: av.rows, deny: av.deny, slot: av.slot }, { surface: e.surface, now });
   });
   on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     if (e.plugin && e.plugin !== 'pacing') return next(e);
     st.paneGlance = !!(e.props && e.props.placement === 'widget');
     let now = Date.now();
@@ -3780,22 +3742,19 @@ export const register = on => {
       onTodo: id => { if (st.todoOpen.has(id)) st.todoOpen.delete(id); else st.todoOpen.add(id); redraw($, true); } });
   });
   // the short help and the whole guide, as config.mjs prints them (markdown)
-  on('command.run', { command: 'pacing-help' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
+  on('command.run', { command: 'pacing-help' }, async ($) => {
     let out = null;
     try { out = await scriptOut($, 'config.mjs', ['help']); } catch { /* said below */ }
     return { text: out && out.trim() ? out.trim() : 'Pacing: the help could not be read. `/pacing help` asks the session for it.', isTextDisplayOnly: true };
   });
-  on('command.run', { command: 'pacing-guide' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
+  on('command.run', { command: 'pacing-guide' }, async ($) => {
     let out = null;
     try { out = await scriptOut($, 'config.mjs', ['help', 'full']); } catch { /* said below */ }
     return { text: out && out.trim() ? out.trim() : 'Pacing: the guide could not be read. `/pacing help full` asks the session for it.', isTextDisplayOnly: true };
   });
   // the self-check, whole, in a code block: its lines are columns. Run
   // directly: it exits 1 on a failed check, where scriptOut would give nothing.
-  on('command.run', { command: 'pacing-doctor' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
+  on('command.run', { command: 'pacing-doctor' }, async ($) => {
     let out = '';
     try {
       const r = await $.process.run(['node', $.plugin.root + '/skills/pacing/scripts/doctor.mjs'], { timeoutMs: 20000 });
@@ -3805,8 +3764,7 @@ export const register = on => {
   });
   // what delegating saved this week, against the model the session runs on;
   // `detail` adds the table by role and model, in a code block (columns)
-  on('command.run', { command: 'pacing-saved' }, async ($, e, next) => {
-    if (await quietNow($)) return next(e);
+  on('command.run', { command: 'pacing-saved' }, async ($, e) => {
     const detail = /\bdetail\b/.test(String((e && e.args) || ''));
     let model = modelNow();
     if (!model) { try { model = await $.session.model(); } catch { /* saved.mjs takes the recommended one */ } }
@@ -3821,7 +3779,6 @@ export const register = on => {
     return { text: line + (rest.length ? '\n\n```\n' + rest.join('\n\n') + '\n```' : ''), isTextDisplayOnly: true };
   });
   on('prompt.submit', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     // a prompt starts a turn (a slash command may run none): see pr.working
     // and the count of what the session does itself starts over (workNote)
     if (!e.command && !String(e.text || '').trimStart().startsWith('/')) {
@@ -3895,7 +3852,6 @@ export const register = on => {
   });
 
   on('turn.complete', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const result = await next(e);
     // the agent in pacing's transcript pane answered: its last words too
     if (e.agentId && e.agentId === av.id) followAgent($, e.agentId);
@@ -4065,7 +4021,6 @@ export const register = on => {
   });
 
   on('turn.step', async function* ($, e, next) {
-    if (await quietNow($)) return yield* next(e);
     try {
       if (!e.agentId) {
         if (typeof e.model === 'string' && e.model) here.model = e.model;
@@ -4085,7 +4040,6 @@ export const register = on => {
   });
 
   on('session.measure', async ($, e, next) => {
-    if (await quietNow($)) return next(e);
     const result = await next(e);
     if (e.context && typeof e.context.tokens === 'number') {
       const before = contextTokens;

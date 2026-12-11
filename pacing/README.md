@@ -132,9 +132,9 @@ as `pacing@synced` under `/plugin` → Installed); new versions arrive the
 same way, and a running session says so in a row above the prompt: type
 `/reload-plugins` or open a new session. To try a local copy for one
 session: `claude --plugin-dir <this folder>`.
-A My Uploads copy of the plugin (a publish to the organization library
-leaves one) stays quiet while the organization library copy is installed
-and on, so it may be left installed.
+The app runs one pacing per name, so a My Uploads copy of the same
+version (a publish to the organization library leaves one) does no harm
+and need not be removed.
 
 Nothing to set up: the first session start creates the data folder with
 the default ladder, and takes over the files of an earlier standalone

@@ -3229,3 +3229,24 @@ did different things, and some dead weight.
   The engine lists no sessions to a module, so the times are what it has:
   `switch:` now keeps its `at`, and one kept before has the prune's time
   put on it.
+
+## The quiet copy is withdrawn (0.9.88)
+
+The rule of 0.9.86 silenced pacing altogether. In a session with both
+copies loaded ("Reloaded: 12 plugins"), pacing did nothing: no commands
+(`/pacing-pane` unknown, no `pacing-*` in `availableCommandNames`), no
+notes, no status line.
+
+- **The app runs one pacing per name.** In 114 session starts since 20
+  November, pacing's SessionStart hook never ran twice: the engine loads
+  one hooks module and one set of command hooks per plugin name, and it
+  may pick the My Uploads copy. 0.9.86 then made that one quiet, and no
+  other copy ran in its place.
+- **No copy is quiet.** Each publish leaves a My Uploads copy of the same
+  version, so running it is harmless: it is the same pacing. It need not
+  be removed.
+- **Removed.** `hooks/copy.mjs`, `quietNow` and its line at the top of
+  every hook in readings.mjs (each hook's body is as in 0.9.85, with the
+  0.9.87 changes kept), the early exit in `hook.mjs`, `tests/copy.test.mjs`
+  and the kit's two tests of the quiet copy. GUIDE.md and the plugin's
+  README say the one fact instead.
