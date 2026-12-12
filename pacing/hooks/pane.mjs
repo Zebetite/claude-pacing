@@ -798,7 +798,9 @@ export const paneView = (t, m, o = {}) => {
   // the headline's colour by what its words say (m.tone, toneColor): the
   // level's chip in it, the figure white, as in Modern (0.9.91)
   const tone = toneColor(m);
-  const chip = Box({ paddingX: 1, borderStyle: 'round', borderColor: tone, flexShrink: 1, minWidth: 0, children: [Text({ size: 'caption', weight: 'semibold', color: tone, wrap: 'wrap', children: m.levelText })] });
+  // (0.9.94, the user's word: "make green box much smaller": no edge round
+  // it, a dot and the words in a caption, in the level's colour)
+  const chip = Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', flexShrink: 1, minWidth: 0, children: [Text({ size: 'caption', color: tone, children: '●' }), Text({ size: 'caption', weight: 'semibold', color: tone, wrap: 'wrap', children: m.levelText })] });
 
   // the minimized form: the budget in its short words, as Modern's (0.9.91),
   // and the week's bar, nothing to press

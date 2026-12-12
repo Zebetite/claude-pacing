@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, checkSvg, ROBOT_SIZE, DONE_MARK, TONE_COLORS, TONE_STOPS, toneShade, LAYOUT_NAMES, toneColor, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_FILL, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { modernView, solidBarSvg, thinBarSvg, hairSvg, MODERN, BAR_H } from './modern.mjs'
+import { modernView, solidBarSvg, lineLabelSvg, thinBarSvg, hairSvg, MODERN, BAR_H } from './modern.mjs'
 import { firstOf, FIRST_LOOKS, FIRST_LOOK_AGAIN, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, compactPointOf, TONE_WORDS, finishedWords, layoutOf, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 // Sci Fi's context since 0.9.91: the size, then "compacts at Nk" under the bar;
@@ -1318,7 +1318,7 @@ test('the pane: /pacing-pane opens it; it shows the budget, what to do and the c
   const ui = await $.ui.mount(PANE)
   const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
   // the time or share left today, the level's chip beside it, the short words under them
-  expect(texts.slice(0, 3)).toEqual(['10%', 'Within budget', 'of the week left today'])
+  expect(texts.slice(0, 4)).toEqual(['10%', '●', 'Within budget', 'of the week left today'])
   // never in tokens or dollars, and no Now, parts of the context or largest results
   expect(texts.some((s: string) => /tokens|\$|NOW|LARGEST|Messages|by itself/.test(s))).toBe(false)
   // the meters: a figure each, the weekly one with its budget line
@@ -5190,7 +5190,9 @@ test('the pane says the budget as time left today, never in tokens or dollars; p
   // figure white; Sci Fi and Modern the same
   const tree = nodes(paneView(TABLE, raised, { surface: 'desktop' }))
   expect(tree.find(n => n.type === 'Text' && n.props.children === 'Close to budget · +3').props.color).toBe(toneColor(raised))
-  expect(tree.find(n => n.type === 'Box' && n.props.borderStyle === 'round').props.borderColor).toBe(toneColor(raised))
+  // (0.9.94: no edge round the chip, the user's "make green box much smaller"; a dot in its colour)
+  expect(tree.some(n => n.type === 'Box' && n.props.borderStyle === 'round' && n.props.borderColor === toneColor(raised))).toBe(false)
+  expect(tree.find(n => n.type === 'Text' && n.props.children === '●').props.color).toBe(toneColor(raised))
   expect(tree.find(n => n.type === 'Text' && n.props.size === 'title').props.color).toBe(undefined)
   // one scale by the points, linear within each band (the user's words: "close to budget should be a gradient from
   // normal color to next amber", "so 5-10 is amber to orange gradient and 10+ orange to red gradient"): green on the
@@ -5208,8 +5210,8 @@ test('the pane says the budget as time left today, never in tokens or dollars; p
   expect(toneColor({ tone: 'close' })).toBe(TONE_COLORS.close)
   for (const [all, tone] of [[18, 'ok'], [23, 'close'], [28, 'over'], [31, 'far'], [96, 'stop']] as const) {
     const m = paneModel({ j: { ...base, all, line: all === 96 ? 80 : 20, level: all === 96 ? 'stop' : 'throttle', weekLevel: all === 96 ? 'stop' : 'throttle' } })
-    const chip = nodes(modernView(TABLE, m, { surface: 'desktop' })).find(n => n.type === 'Box' && n.props.borderStyle === 'round')
-    expect([m.tone, chip.props.borderColor, chip.props.children[0].props.children]).toEqual([tone, toneColor(m), m.levelText])
+    const words = nodes(modernView(TABLE, m, { surface: 'desktop' })).find(n => n.type === 'Text' && n.props.children === m.levelText)
+    expect([m.tone, words.props.color, words.props.size]).toEqual([tone, toneColor(m), 'caption'])
   }
   // the model held by its own meter: the week's words stay; its meter has its
   // line, drawn loud; its words say only what changes, never the figures the
@@ -5835,8 +5837,9 @@ test('the Sci Fi headline has no dial (0.9.91, the user\'s word: "remove reactor
   const j = { all: 50, line: 73.3, level: 'ok', tokenUsd: 0.000008, paceUsd: 14.05, left: { points: 23.3, tokens: 16600000 } }
   const tree = nodes(paneView(TABLE, paneModel({ j }), { surface: 'desktop', now: T0 }))
   const texts = tree.filter(n => n.type === 'Text').map(n => n.props.children)
-  expect(texts.slice(0, 3)).toEqual(['9h 30m', 'Within budget', 'Est. left today'])
-  expect(texts.some(x => /stay on budget|●/.test(String(x)))).toBe(false)
+  expect(texts.slice(0, 4)).toEqual(['9h 30m', '●', 'Within budget', 'Est. left today'])
+  expect(texts.some(x => /stay on budget|● Within/.test(String(x)))).toBe(false)
+  expect(texts.filter(x => x === '●').length).toBe(1)
   expect(tree.some(n => n.type === 'Box' && n.props.alignItems === 'center' && n.props.flexDirection === 'column')).toBe(false)
   expect(tree.filter(n => n.type === 'Svg' && (n.props.width === 124 || /viewBox="0 0 160 160"/.test(n.props.source)))).toEqual([])
 })
@@ -8197,7 +8200,7 @@ test('Modern: the same model, flat; the figure with its level\'s chip, the meter
   const tree = nodes(modernView(TABLE, m, { surface: 'desktop', onAgent: () => {}, onTasks: () => {}, onRefresh: () => {} }))
   wellFormed(tree)
   expect(tree.filter(n => n.type === 'Text').map(n => n.props.children)).toEqual([
-    '7h 20m', 'Within budget', 'Est. left today',
+    '7h 20m', '●', 'Within budget', 'Est. left today',
     'Weekly', '55 %', 'line 73 % today', 'resets Thu 12:00',
     'Fable 5.2', '60 %', 'line 73 % today · takes hard tasks', 'resets Thu 12:00',
     '5-hour', '42 %', 'resets in 2h 10m',
@@ -8218,6 +8221,12 @@ test('Modern: the same model, flat; the figure with its level\'s chip, the meter
   expect(barOf(/^5-hour/)).toContain(MODERN.five)
   expect(barOf(/^Weekly/)).toContain('height="' + BAR_H + '"')
   expect(solidBarSvg(55, MODERN.week, 73.3)).toBe(barOf(/^Weekly/))
+  // (0.9.94, the user's word: "make other bars above same as context") every bar one shape, W by BAR_H, the line's
+  // label its own drawing above it
+  const ctxBar = String(svgs.find(n => /^Context/.test(String(n.props.alt))).props.source)
+  for (const re of [/^Weekly/, /^Fable 5.2/, /^5-hour/]) expect(barOf(re).match(/<svg[^>]*>/)[0]).toBe(ctxBar.match(/<svg[^>]*>/)[0])
+  expect(barOf(/^Weekly/)).not.toContain('<text')
+  expect(String(svgs.find(n => n.props.alt === 'Budget line 73%').props.source)).toBe(lineLabelSvg(73.3))
   expect(svgs.find(n => /^Context/.test(String(n.props.alt))).props.alt).toBe('Context 61% of the way to where it compacts')
   // the agents: the robot at ROBOT_SIZE, the done one a check mark; a thin bar of its steps
   expect(svgs.filter(n => /^An agent/.test(String(n.props.alt))).map(n => [n.props.alt, n.props.width])).toEqual([['An agent at work', ROBOT_SIZE], ['An agent done', ROBOT_SIZE]])

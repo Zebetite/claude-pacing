@@ -26,23 +26,30 @@ const num = n => (Math.round(n * 100) / 100).toString();
 const W = 480;
 // A solid rounded bar, 10 px high (8 until 0.9.93, the user's word: "make
 // modern bars a little taller"), filled to `pct` in `color` on a grey
-// track; with a budget line (`line`, a share of 100) a tick across it and
-// its label (`label`, "line") over it, clamped inside the drawing.
+// track; with a budget line (`line`, a share of 100) a tick across it.
+// Every bar is one shape, W by BAR_H, so the pane scales them alike: until
+// 0.9.94 the line's label sat in the bar's drawing, the bar fell between
+// pixels when scaled and looked thinner than the context's (the user's
+// word: "make other bars above same as context"); the label is its own
+// drawing above it now (lineLabelSvg).
 export const BAR_H = 10;
-export const solidBarSvg = memo('solid', (pct, color, line = null, label = 'line') => {
-  const top = line === null ? 0 : 14, h = top + BAR_H + (line === null ? 0 : 2);
+export const solidBarSvg = memo('solid', (pct, color, line = null) => {
   const fill = clamp(pct, 0, 100) / 100 * W;
-  let tick = '';
-  if (line !== null) {
-    const x = clamp(clamp(line, 0, 100) / 100 * W, 1, W - 1);
-    const tx = clamp(x, 14, W - 14);
-    tick = '<rect x="' + num(x - 1) + '" y="' + (top - 3) + '" width="2" height="' + (BAR_H + 5) + '" rx="1" fill="' + MODERN.tick + '"/>'
-      + '<text x="' + num(tx) + '" y="9" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" fill="' + MODERN.tick + '">' + label + '</text>';
-  }
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h + '">'
-    + '<rect x="0" y="' + top + '" width="' + W + '" height="' + BAR_H + '" rx="' + BAR_H / 2 + '" fill="' + MODERN.track + '"/>'
-    + (fill > 0 ? '<rect x="0" y="' + top + '" width="' + num(Math.max(BAR_H, fill)) + '" height="' + BAR_H + '" rx="' + BAR_H / 2 + '" fill="' + color + '"/>' : '')
+  const tick = line === null ? ''
+    : '<rect x="' + num(clamp(clamp(line, 0, 100) / 100 * W, 1, W - 1) - 1) + '" y="0" width="2" height="' + BAR_H + '" fill="' + MODERN.tick + '"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + BAR_H + '" viewBox="0 0 ' + W + ' ' + BAR_H + '">'
+    + '<rect x="0" y="0" width="' + W + '" height="' + BAR_H + '" rx="' + BAR_H / 2 + '" fill="' + MODERN.track + '"/>'
+    + (fill > 0 ? '<rect x="0" y="0" width="' + num(Math.max(BAR_H, fill)) + '" height="' + BAR_H + '" rx="' + BAR_H / 2 + '" fill="' + color + '"/>' : '')
     + tick + '</svg>';
+});
+// the budget line's label over its tick, clamped inside the drawing, with a
+// short stem down to the bar
+export const LABEL_H = 14;
+export const lineLabelSvg = memo('label', (line, label = 'line') => {
+  const x = clamp(clamp(line, 0, 100) / 100 * W, 1, W - 1), tx = clamp(x, 14, W - 14);
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + LABEL_H + '" viewBox="0 0 ' + W + ' ' + LABEL_H + '">'
+    + '<text x="' + num(tx) + '" y="9" text-anchor="middle" font-family="ui-sans-serif,system-ui,sans-serif" font-size="10" fill="' + MODERN.tick + '">' + label + '</text>'
+    + '<rect x="' + num(x - 1) + '" y="11" width="2" height="3" fill="' + MODERN.tick + '"/></svg>';
 });
 // an agent's progress: a thin bar, THIN_H px (4 until 0.9.93, the user's
 // word: "make agent modern bars taller"), `k` (0 to 1) of it lit
@@ -59,12 +66,15 @@ export const modernView = (t, m, o = {}) => {
   const { Box, Text, hasSvg, col, row, cap } = k;
   const head = text => Text({ size: 'caption', weight: 'semibold', dimColor: true, children: text });
   const between = (left, right, extra = {}) => row([left, right], { justifyContent: 'space-between', columnGap: 1, minWidth: 0, ...extra });
-  const bar = (pct, color, line, alt) => (hasSvg ? t.Svg({ source: solidBarSvg(pct, color, line ?? null), alt })
-    : Text({ color, children: barText([{ pct }], 24, line ?? null) }));
+  const bar = (pct, color, line, alt) => (!hasSvg ? Text({ color, children: barText([{ pct }], 24, line ?? null) })
+    : line == null ? t.Svg({ source: solidBarSvg(pct, color, null), alt })
+    : col([t.Svg({ source: lineLabelSvg(line), alt: 'Budget line ' + Math.round(line) + '%' }), t.Svg({ source: solidBarSvg(pct, color, line), alt })], { minWidth: 0 }));
   const colorOf = x => (x.pct >= 100 ? LEVEL_COLORS.stop : x.kind === 'premium' || x.loud ? MODERN.premium : x.kind === 'five' || x.five ? MODERN.five : MODERN.week);
   const tone = toneColor(m);
   // the level's chip: its words in its colour, a rounded edge round them
-  const chip = Box({ paddingX: 1, borderStyle: 'round', borderColor: tone, flexShrink: 1, minWidth: 0, children: [Text({ size: 'caption', weight: 'semibold', color: tone, wrap: 'wrap', children: m.levelText })] });
+  // (0.9.94, the user's word: "make green box much smaller": no edge round
+  // it, a dot and the words in a caption, in the level's colour)
+  const chip = Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', flexShrink: 1, minWidth: 0, children: [Text({ size: 'caption', color: tone, children: '●' }), Text({ size: 'caption', weight: 'semibold', color: tone, wrap: 'wrap', children: m.levelText })] });
 
   // the minimized form: the budget and the week's bar, nothing to press
   if (o.placement === 'widget') {

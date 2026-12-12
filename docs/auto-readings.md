@@ -3582,3 +3582,17 @@ compact.mjs `compactNow` one at a time (`claimCompact`). The Context
 section still says the size and where it compacts, read again before and
 after a typed /compact, and follows the engine's own compaction at the
 next measure.
+
+## A smaller level chip, ASCII setup previews (0.9.94)
+
+The user: "make green box much smaller". The headline's level chip lost its
+rounded edge in both layouts: a dot and the words in a caption, in the
+level's colour. And the layout previews in `/pacing setup` "looks broken
+layout": box-drawing and block characters are of uneven width in the app's
+preview font, so SETUP.md draws them in plain ASCII (a docs test keeps it).
+
+And "modern context bar seems taller than other weekly and 5 hour. make
+other bars above same as context": the budget line's label sat in the
+bar's own drawing, so the scaled bar fell between pixels and looked
+thinner. Every Modern bar is now one shape, W by BAR_H, with the label
+drawn apart above it (modern.mjs `lineLabelSvg`).

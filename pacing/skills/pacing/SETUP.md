@@ -11,25 +11,28 @@ pacing runs on the defaults, and this changes them.
 
    In the same call, the question **Layout** (the side pane's look),
    options **Sci Fi** and **Modern**, the one step 1 shows marked
-   "(current)", each with its `preview`. Sci Fi:
+   "(current)", each with its `preview`, drawn in plain ASCII (box-drawing and block
+   characters are of uneven width in the app's preview font: a frame's
+   right edge and the bars broke). Sci Fi:
 
    ```
-   ┌─ PACING ──────────────────┐
-   │          9h 30m           │
-   │  Est. left to use today   │
-   │ Weekly  ▰▰▰▰▰▱▱▱¦▱  62 %  │
-   │ Fable   ▰▰▱▱▱▱▱▱¦▱  24 %  │
-   └───────────────────────────┘
+   /= PACING ======================
+   | 9h 30m  [Within budget]
+   | Est. left today
+   |
+   | Weekly  [/////////::::|::]  62 %
+   | Fable   [////:::::::::|::]  24 %
+   \===============================
    ```
 
    Modern:
 
    ```
-   9h 30m  [Within budget]
-   Est. left today · room in the week
-   ──────────────────────────────
-   Weekly     ██████░░░│░░  62 %
-   Fable 5.2  ██░░░░░░░│░░  24 %
+   9h 30m  (Within budget)
+   Est. left today - room in the week
+   ----------------------------------
+   Weekly     ==========-----|---  62 %
+   Fable 5.2  ====-----------|---  24 %
    ```
 
    A change is written as `layout scifi` or `layout modern` with the

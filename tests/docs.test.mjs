@@ -220,3 +220,10 @@ test('a switch of this session is told by the hooks module; steps only without i
   const examples = skill.slice(skill.indexOf('## 2. Report')).split('```')[1];
   assert.doesNotMatch(examples, /model menu|\/effort|switch the session/);
 });
+
+test('SETUP.md draws the layout previews in plain ASCII (0.9.94: box-drawing and block characters broke in the app\'s preview)', () => {
+  const setup = fs.readFileSync(path.join(skillDir, 'SETUP.md'), 'utf8');
+  const blocks = [...setup.matchAll(/```\n([\s\S]*?)```/g)].map(m => m[1]).filter(b => /Weekly/.test(b));
+  assert.equal(blocks.length, 2);
+  for (const b of blocks) assert.match(b, /^[\x20-\x7e\n]*$/, b);
+});
