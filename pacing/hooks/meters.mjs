@@ -58,8 +58,6 @@ export async function configOf($) {
 }
 // a toggle of config.json: on unless it says false; any failure: on
 async function settingOn($, key) { try { return (await configOf($))[key] !== false; } catch { return true; } }
-// the offers to compact (compactAsk)
-export async function compactAskOn($) { return settingOn($, 'compactAsk'); }
 
 // ---- a new install (0.9.91) ----
 // config.mjs writes first-run.json as it creates config.json where there

@@ -6,7 +6,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, checkSvg, ROBOT_SIZE, DONE_MARK, TONE_COLORS, TONE_STOPS, toneShade, LAYOUT_NAMES, toneColor, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_FILL, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
 import { modernView, solidBarSvg, lineLabelSvg, thinBarSvg, hairSvg, MODERN, BAR_H } from './modern.mjs'
-import { firstOf, FIRST_LOOKS, FIRST_LOOK_AGAIN, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, compactPointOf, TONE_WORDS, finishedWords, layoutOf, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
+import { firstOf, FIRST_LOOKS, FIRST_LOOK_AGAIN, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, unattended, statusText, fullText, HEAD_MAX, levelPhrase, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, compactPointOf, TONE_WORDS, finishedWords, layoutOf, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 // Sci Fi's context since 0.9.91: the size, then "compacts at Nk" under the bar;
 // joined back as "<size>, compacts at Nk" for the tests that follow it
@@ -907,15 +907,15 @@ test('/pacing-status names models, not tier numbers: from an older budget.mjs th
   expect(fullText({ ...j, tierNames: { 2: 'Opus 5.5 medium' } }, [{ tier: 2, share: 100 }], 2, now).startsWith('⚪side session on Opus 5.5 medium - ')).toBe(true)
 })
 
-// ---- the offer to compact ----
+// ---- the band above the prompt ----
 
 const BAND = {
   plugin: 'pacing', component: 'AbovePrompt', requestId: 'pacing', surface: 'desktop',
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
 } as const
-// the engine beneath for the offers: what compacted and with which
-// instructions, the toasts, the order of it all, and
-// the config file the module reads (never the real one)
+// the engine beneath for the band and the pane: what compacted and with
+// which instructions (nothing, since 0.9.95), the toasts, the order of it
+// all, and the config file the module reads (never the real one)
 const offers = (on: any, opts: { config?: string; compacted?: { tokensBefore?: number; tokensAfter?: number } } = {}) => {
   const seen = { compacts: [] as string[], toasts: [] as string[], order: [] as string[], entered: [] as string[] }
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
@@ -928,242 +928,7 @@ const offers = (on: any, opts: { config?: string; compacted?: { tokensBefore?: n
   on('prompt.submit', (_: unknown, e: any) => (seen.order.push('turn'), seen.entered.push(e.text), { text: e.text }))
   return seen
 }
-// the band's text as drawn now, or undefined; mounted and unmounted again
-const bandText = async ($: any) => {
-  const ui = await $.ui.mount(BAND)
-  const t = await ui.find({ type: 'Text', text: /session is/ })
-  await ui.unmount()
-  return { text: t?.text as string | undefined }
-}
-
-// Live, a press hook that waited 10 s was dropped ("ui.press hook skipped:
-// ran past its 10s budget") and the command it had queued with it: /compact
-// takes a minute. So the press returns before its command has run.
-test('Compact now in the desktop app: the direct call is refused, so /compact runs as if typed, after the press and not within it; while a turn runs a toast says it waits', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  big(on)
-  const toasts: string[] = [], fills: string[] = [], runs: string[] = []
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  // the compaction answers only when the test lets it: a minute, live
-  let done = () => {}
-  const compacting = new Promise<void>(r => { done = r })
-  on('command.run', async (_: unknown, e: any) => { runs.push('/' + e.command + ' ' + e.args); await compacting; return { text: '' } })
-  on('prompt.fill', (_: unknown, e: any) => (fills.push(e.text), { isFilled: true }))
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const said = toasts.length
-  const ui = await $.ui.mount(BAND)
-  // the next turn runs
-  await $.prompt.submit({ text: 'and on', asUser: true })
-  // the press is back with nothing run yet
-  await ui.press({ key: 'pacing-compact' })
-  expect(runs).toEqual([])
-  await clock.advance(1)
-  await ui.unmount()
-  expect(runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS])
-  expect(toasts.slice(said)).toEqual([])
-  expect((await bandText($)).text).toBe(undefined)
-  // no compaction started after a while (the session is busy): a toast says it runs when the session is free
-  await clock.advance(RUN_WAIT)
-  expect(toasts.slice(said)).toEqual([])
-  await clock.advance(COMPACT_RUN_WAIT - RUN_WAIT)
-  expect(toasts.slice(said)).toEqual(['🗜️ compacting: /compact runs as soon as the session is free.'])
-  expect(COMPACT_WAIT_TEXT).toBe('🗜️ compacting: /compact runs as soon as the session is free.')
-  done()
-  await clock.advance(1)
-  expect(fills).toEqual([])
-  expect(toasts.slice(said)).toEqual([COMPACT_WAIT_TEXT, '🗜️ compacted.'])
-})
-
-// the user's word: the toast that it soon runs is not wanted when it starts right away
-test('Compact now that starts right away: no toast that it waits, only that it compacted', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  big(on)
-  const toasts: string[] = []
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  let done = () => {}
-  const compacting = new Promise<void>(r => { done = r })
-  on('command.run', async () => { await compacting; return { text: '' } })
-  on('prompt.fill', () => ({ isFilled: true }))
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const said = toasts.length
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact' })
-  await clock.advance(1)
-  await ui.unmount()
-  // the engine starts the compaction at once: the module's hook on it runs
-  try { await $.session.compact({ trigger: 'manual', messages: [] } as any) } catch { /* this engine has none to give */ }
-  // a minute of compacting, and nothing said of waiting
-  await clock.advance(60000)
-  expect(toasts.slice(said)).toEqual([])
-  done()
-  await clock.advance(1)
-  expect(toasts.slice(said)).toEqual(['🗜️ compacted.'])
-})
-
-test('Compact now that the engine refuses both ways: its own reason in the toast, /compact in the box', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  big(on)
-  const toasts: string[] = [], fills: string[] = []
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('session.compact', () => { throw new Error('Not enough messages to compact.') })
-  on('command.run', () => { throw new Error('no such command here') })
-  on('prompt.fill', (_: unknown, e: any) => (fills.push(e.text), { isFilled: true }))
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(fills).toEqual(['/compact'])
-  // the engine's own words, whatever they are (the test engine words its own refusal)
-  expect(toasts.at(-1)).toMatch(/^❌ the compaction did not start: .+\. \/compact is in the box: press Enter to send it\.$/)
-  expect(toasts.at(-1)).not.toContain('turn runs')
-  expect(compactFailedText('Not enough messages to compact.', true)).toBe('❌ the compaction did not start: Not enough messages to compact. /compact is in the box: press Enter to send it.')
-  expect(compactFailedText('pacing: $.session.compact: not available', true)).toBe('❌ the compaction did not start: $.session.compact: not available. /compact is in the box: press Enter to send it.')
-  expect(compactFailedText(undefined, false)).toBe('❌ the compaction did not start. Type /compact to run it.')
-  expect(compactFailedText('x'.repeat(200), true)).toHaveLength('❌ the compaction did not start: '.length + 120 + '. /compact is in the box: press Enter to send it.'.length)
-})
-
-test('suggest: from 400 000 tokens, a calm row with Compact now; it compacts with the instructions and says the sizes', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  big(on)
-  const seen = offers(on, { compacted: { tokensBefore: 420000, tokensAfter: 38000 } })
-
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount(BAND)
-  const text = (await ui.find({ type: 'Text', text: /session is/ }))?.text
-  expect(text).toBe('🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.')
-  expect(text).toBe('🗜️ ' + offerText('suggest', 420000))
-  await ui.press({ key: 'pacing-compact' })
-  await clock.advance(1)
-  expect(seen.compacts).toEqual([COMPACT_INSTRUCTIONS])
-  expect(COMPACT_INSTRUCTIONS).toContain('the goal; the decisions made and why; the open items, in order; the files and commands that matter; what was tried and ruled out')
-  expect(seen.toasts).toEqual(['🗜️ compacted from 420k to 38k tokens.'])
-  await ui.unmount()
-  // the row is gone after the press
-  expect((await bandText($)).text).toBe(undefined)
-})
-
-test('urge: from 650 000 tokens, plainer words with what each turn sends again', async ($, on) => {
-  engine(on)
-  big(on)
-  offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 700000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const { text } = await bandText($)
-  expect(text).toBe('🗜️ This session is 700k tokens, and every turn sends all 700k again. Compact now to cut that.')
-})
-
-test('once per level: Not now holds until the session grows by 250 000 more; a new level comes at once', async ($, on) => {
-  engine(on)
-  big(on)
-  const seen = offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const first = await $.ui.mount(BAND)
-  expect((await first.find({ type: 'Text', text: /session is/ }))?.text).toContain('420k')
-  await first.press({ key: 'pacing-not-now' })
-  await first.unmount()
-  expect(seen.compacts).toEqual([])
-
-  for (const size of [430000, 525000, 645000]) {
-    await $.session.measure(measure(10, [], size))
-    await $.turn.complete(turn('claude-fable-5-2', 1))
-    expect((await bandText($)).text).toBe(undefined)
-  }
-  await $.session.measure(measure(10, [], 655000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('every turn sends all 655k again')
-  // the user's next prompt answers it: gone, and not back until 250 000 on
-  await $.prompt.submit({ text: 'go on', asUser: true })
-  expect((await bandText($)).text).toBe(undefined)
-  for (const size of [760000, 900000]) {
-    await $.session.measure(measure(10, [], size))
-    await $.turn.complete(turn('claude-fable-5-2', 1))
-    expect((await bandText($)).text).toBe(undefined)
-  }
-  await $.session.measure(measure(10, [], 910000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('every turn sends all 910k again')
-})
-
-test('now: a pause is warned of once per size; the next pause at about the same size brings no row and no notice', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  const seen = offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.advance(50 * 60000)
-  expect((await bandText($)).text).toContain('lapses in about 10 minutes')
-  await clock.advance(10 * 60000)
-  expect((await bandText($)).text).toContain('its cache has lapsed')
-  await $.prompt.submit({ text: 'back', asUser: true })
-  await $.session.measure(measure(10, [], 450000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.advance(75 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
-  await $.prompt.submit({ text: 'back again', asUser: true })
-  expect(seen.toasts).toEqual([])
-  expect(pauseDue(450000, 2, { now: 420000, nowPause: 1 })).toBe(false)
-  expect(pauseDue(420000, 1, { now: 420000, nowPause: 1 })).toBe(true)
-  expect(pauseDue(670000, 2, { now: 420000, nowPause: 1 })).toBe(true)
-  expect(pauseDue(420000, 1, {})).toBe(true)
-})
-
-test('never while a turn runs, never before a person has typed, gone after the user\'s own /compact', async ($, on) => {
-  engine(on)
-  big(on)
-  on('command.run', () => ({ text: '' }))
-  offers(on)
-  // a side session another session drives: its prompt is a peer's
-  await $.prompt.submit({ text: 'do the task', origin: { kind: 'peer' } } as any)
-  await $.session.measure(measure(10, [], 450000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toBe(undefined)
-  // a subagent's turn is no break of the session's
-  await $.prompt.submit({ text: 'now me', asUser: true })
-  await $.turn.complete(turn('claude-haiku-5-5', 1, 'a1'))
-  expect((await bandText($)).text).toBe(undefined)
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true } })
-  expect(await ui.find({ type: 'Text', text: /session is/ })).toBeFalsy()
-  await ui.unmount()
-  expect((await bandText($)).text).toContain('450k')
-  // the user compacts by hand: the row goes, and the offers start over
-  await $.command.run({ command: 'compact', args: '' })
-  expect((await bandText($)).text).toBe(undefined)
-})
-
-test('a large tool result in the main thread: no toast, and no line about it in /pacing-status (compacting is what the module offers)', async ($, on) => {
+test('a large tool result in the main thread: no toast, and no line about it in /pacing-status', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -1858,25 +1623,9 @@ test('the look stops once the person closed the pane, and /pacing-pane starts it
 })
 
 // Live, another plugin's session.compact hook ran first and skipped pacing's:
-// a typed /compact went unseen, and the old offer stood at the old size.
-test('a compaction pacing does not hear: the context falling by half between two measures ends the row, and the offers start over', async ($, on) => {
-  engine(on)
-  big(on)
-  offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 450000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('450k')
-  // no session.compact reaches pacing; the next measure is small
-  await $.session.measure(measure(10, [], 40000))
-  expect((await bandText($)).text).toBe(undefined)
-  // grown again to 450k: offered again, as after a compaction it heard
-  await $.session.measure(measure(10, [], 450000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('450k')
-  // a drop that is no compaction: the row stays
-  await $.session.measure(measure(10, [], 420000))
-  expect((await bandText($)).text).toContain('450k')
+// a typed /compact went unseen. A measure that fell so far is taken for one
+// (the pane's breakdown starts over: see the context bar's tests).
+test('a compaction pacing does not hear: the context falling by half, and by 50 000 tokens or more, between two measures', () => {
   expect(COMPACT_DROP).toBe(50000)
   expect(compactedBetween(350000, 40000)).toBe(true)
   expect(compactedBetween(90000, 40000)).toBe(true)
@@ -1885,92 +1634,41 @@ test('a compaction pacing does not hear: the context falling by half between two
   expect(compactedBetween(null, 40000)).toBe(false)
 })
 
-test('now: left idle, the row warns 10 minutes before the cache lapses and again once it has; Compact now works between turns', async ($, on) => {
+// No offer to compact (0.9.95, the user's word: "remove compact now"): at
+// any size, and with `compact on` left in config.json from before, the band
+// has no row for it, an idle hour brings none, and nothing is compacted.
+test('no offer to compact (0.9.95): at 700k tokens with compact on, no row in the band, none after an idle hour, nothing compacted', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
-  const seen = offers(on, { compacted: { tokensBefore: 420000, tokensAfter: 41000 } })
-
+  const seen = offers(on, { config: JSON.stringify({ compactAsk: true }) })
+  const runs: string[] = []
+  on('command.run', (_: unknown, e: any) => (runs.push('/' + e.command), { text: '' }))
+  // what the band draws: its texts and its buttons' keys
+  const band = async () => {
+    const ui = await $.ui.mount(BAND)
+    const texts = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
+    const keys = (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key ?? b.props?.key))
+    await ui.unmount()
+    return [...texts, ...keys]
+  }
   await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
+  await $.session.measure(measure(10, [], 700000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  // the suggest row first; the user lets it be
-  expect((await bandText($)).text).toContain('Compacting now makes every later turn cheaper')
-  await clock.advance(49 * 60000)
-  expect((await bandText($)).text).toContain('Compacting now makes every later turn cheaper')
-  await clock.advance(1 * 60000)
-  expect((await bandText($)).text).toBe('💤 This session is 420k tokens, and its cache lapses in about 10 minutes. Then the next turn stores all of it again. Compacting now is cheaper.')
-  expect((await bandText($)).text).toBe('💤 ' + nowText(420000, false))
-  await clock.advance(10 * 60000)
-  const ui = await $.ui.mount(BAND)
-  expect((await ui.find({ type: 'Text', text: /session is/ }))?.text).toBe('💤 This session is 420k tokens and its cache has lapsed, so the next turn stores all of it again. Compacting first is cheaper.')
-  await ui.press({ key: 'pacing-compact' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.compacts).toEqual([COMPACT_INSTRUCTIONS])
-  expect(seen.toasts).toEqual(['🗜️ compacted from 420k to 41k tokens.'])
-  // the prompt after it: no second notice of the pause
-  const r = await $.prompt.submit({ text: 'back again', asUser: true })
-  expect(r.text).toBe('back again')
-  expect(seen.toasts.length).toBe(1)
-})
-
-test('now, Not now: the row goes and the lapse does not bring it back; the notice after the pause is not repeated', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  const seen = offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.advance(50 * 60000)
-  const ui = await $.ui.mount(BAND)
-  expect((await ui.find({ type: 'Text', text: /session is/ }))?.text).toContain('lapses in about 10 minutes')
-  await ui.press({ key: 'pacing-not-now' })
-  await ui.unmount()
-  await clock.advance(20 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
-  const r = await $.prompt.submit({ text: 'as I typed it', asUser: true })
-  expect(r.text).toBe('as I typed it')
-  expect(seen.compacts).toEqual([])
-  expect(seen.toasts).toEqual([])
-})
-
-test('now: a prompt before the lapse ends the timers; a small session sets none', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.advance(20 * 60000)
-  await $.prompt.submit({ text: 'quick one', asUser: true })
-  await clock.advance(50 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
-
-  await $.session.measure(measure(10, [], 120000))
-  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'all of it', toolUses: [] }] } as any)
-  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await clock.settle()
+  expect(await band()).toEqual([])
+  // left idle past the cache's hour: still nothing
   await clock.advance(70 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
-})
-
-test('off: no row, no timers, and no toast after the pause (0.9.81: the notice at the prompt went)', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  const seen = offers(on, { config: JSON.stringify({ compactAsk: false }) })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 540000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toBe(undefined)
-  await clock.advance(70 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
+  expect(await band()).toEqual([])
   const r = await $.prompt.submit({ text: 'after lunch', asUser: true })
+  expect(r.text).toBe('after lunch')
+  await $.session.measure(measure(10, [], 960000))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
+  await clock.settle()
+  expect(await band()).toEqual([])
   expect(seen.compacts).toEqual([])
   expect(seen.toasts).toEqual([])
-  expect(r.text).toBe('after lunch')
+  expect(runs).toEqual([])
 })
 
 test('an older engine without the band, the timers or compaction: nothing throws, no toast, the prompt unchanged', async ($, on) => {
@@ -2118,7 +1816,7 @@ test('the count never sticks: the main turn ends its foreground agents, the engi
   expect(status.at(-1)).not.toContain('⏳')
 })
 
-test('a background agent after the turn ended: a row above the prompt, under the offer to compact, never over it', async ($, on) => {
+test('a background agent after the turn ended: a row above the prompt, alone in a session of 420k tokens (no offer to compact since 0.9.95)', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -2137,8 +1835,8 @@ test('a background agent after the turn ended: a row above the prompt, under the
   const ui = await $.ui.mount(BAND)
   const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
   await ui.unmount()
-  expect(texts).toEqual(['🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.', 'In the background: ⏳ researcher is running: a task 2m'])
-  // while a turn runs, neither shows
+  expect(texts).toEqual(['In the background: ⏳ researcher is running: a task 2m'])
+  // while a turn runs, it does not show
   const busy = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true } })
   expect(await busy.find({ type: 'Text' })).toBeFalsy()
   await busy.unmount()
@@ -2147,7 +1845,7 @@ test('a background agent after the turn ended: a row above the prompt, under the
   const panes = await $.ui.mount(BAND)
   const left = (await panes.findAll({ type: 'Text' })).map((t: any) => t.text)
   await panes.unmount()
-  expect(left).toEqual(['🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.'])
+  expect(left).toEqual([])
 })
 
 test('notify off: no toasts; the line still shows the agents', async ($, on) => {
@@ -2434,7 +2132,7 @@ const switchReading = (extra: Record<string, unknown> = {}) => answer('ahead', 1
 // the engine beneath for a switch: the commands run, what the session runs
 // on (it follows /model and /effort), the box filled, the toasts, the config
 // (`read`: what the session read answers instead; `failRun` may change as the test goes)
-const switchEngine = (on: any, opts: { model?: string; effort?: string; config?: string; failRun?: boolean | (() => boolean); sticky?: boolean; busy?: Promise<void>; read?: () => string | undefined } = {}) => {
+const switchEngine = (on: any, opts: { model?: string; effort?: string; config?: string | (() => string); failRun?: boolean | (() => boolean); sticky?: boolean; busy?: Promise<void>; read?: () => string | undefined } = {}) => {
   const seen = { runs: [] as string[], fills: [] as string[], toasts: [] as string[], ms: [] as (number | undefined)[], model: opts.model ?? 'claude-fable-5-2', effort: opts.effort ?? 'high' }
   on('command.run', async (_: unknown, e: any) => {
     if (typeof opts.failRun === 'function' ? opts.failRun() : opts.failRun) throw new Error('no such command here')
@@ -2447,7 +2145,7 @@ const switchEngine = (on: any, opts: { model?: string; effort?: string; config?:
   })
   on('session.model', () => ({ value: opts.read ? opts.read() : seen.model }))
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'CLAUDE_EFFORT' ? seen.effort : e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', (_: unknown, e: any) => ({ value: opts.config !== undefined && /[\\/]\.claude[\\/]pacing[\\/]config\.json$/.test(String(e.path)) ? opts.config : '{}' }))
+  on('fs.read', (_: unknown, e: any) => ({ value: opts.config !== undefined && /[\\/]\.claude[\\/]pacing[\\/]config\.json$/.test(String(e.path)) ? (typeof opts.config === 'function' ? opts.config() : opts.config) : '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), seen.ms.push(e.timeoutMs), { value: undefined }))
   on('prompt.fill', (_: unknown, e: any) => (seen.fills.push(e.text), { isFilled: true }))
@@ -2867,7 +2565,7 @@ test('the switch that cannot run fills the box for the user to send; one that di
   expect(switchedText(REC_OPUS_HIGH, 'claude-fable-5-2', 'high')).toBe('❌ the switch did not take; the session still runs on Fable 5.2. The model menu does it: Opus 5.5, effort high.')
 })
 
-test('one row at a time: Fable out is a toast, and the offer to compact has the band; a calm effort row waits behind the offer', async ($, on) => {
+test('one row at a time: Fable out is a toast, a session of 420k tokens gets no offer to compact (0.9.95), and a calm effort row has the band', async ($, on) => {
   engine(on)
   let next = switchReading({ premiumOut: true, recommend: REC_OPUS_HIGH })
   on('process.run', () => ({ value: next }))
@@ -2877,16 +2575,12 @@ test('one row at a time: Fable out is a toast, and the offer to compact has the 
   await $.session.measure(measure(10, [], 420000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
   expect(seen.toasts).toEqual(['🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.'])
-  expect(await switchText($)).toBe('🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.')
-  // the session on Opus 5.5 high, medium recommended: the effort row, under the offer
+  expect(await switchText($)).toBe(undefined)
+  // the session on Opus 5.5 high, medium recommended: the effort row, at once
   next = switchReading({ recommend: { model: 'claude-opus-5-5', label: 'Opus 5.5', effort: 'medium' } })
   await clock.advance(31 * 60000)
   await $.session.measure(measure(10, [], 420000))
   await $.turn.complete(turn('claude-opus-5-5', 1))
-  expect(await switchText($)).toBe('🗜️ This session is 420k tokens. Compacting now makes every later turn cheaper.')
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-not-now' })
-  await ui.unmount()
   expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
 })
 
@@ -5031,8 +4725,6 @@ test('every toast leads with the icon of its kind where "Pacing: " stood, and ke
     ['🔁', switchedText(REC_OPUS_HIGH, 'claude-opus-5-5', 'high')],
     ['❌', switchedText(REC_OPUS_HIGH, 'claude-fable-5-2', 'high')],
     ['📦', reloadText('0.9.12')],
-    ['🗜️', compactedText(320000, 40000)],
-    ['🗜️', compactedText(0, 0)],
   ]
   for (const [icon, text] of texts) {
     expect(text.startsWith(icon + ' ')).toBe(true)
@@ -5048,8 +4740,6 @@ test('every toast leads with the icon of its kind where "Pacing: " stood, and ke
   expect(texts[4][1]).toBe('🔁 this session now runs on Opus 5.5 high.')
   expect(texts[5][1]).toBe('❌ the switch did not take; the session still runs on Fable 5.2. The model menu does it: Opus 5.5, effort high.')
   expect(texts[6][1]).toBe('📦 Pacing 0.9.12 is installed: type /reload-plugins to load it, or open a new session.')
-  expect(texts[7][1]).toBe('🗜️ compacted from 320k to 40k tokens.')
-  expect(texts[8][1]).toBe('🗜️ compacted.')
   // a reading's state in one colour: stop or the model out, over the line, within it
   expect(levelIcon({ level: 'stop' })).toBe('🔴')
   expect(levelIcon({ level: 'ahead', premiumOut: true })).toBe('🔴')
@@ -5340,7 +5030,7 @@ test('one reading at a time: while an agent\'s end has a reading in flight, a me
   expect(runs).toBe(3)
 })
 
-test('a /clear starts the conversation\'s memory over: the offer goes, no pause notice for the old size, and the ending session\'s keys leave the store', async ($, on) => {
+test('a /clear starts the conversation\'s memory over: no notice for the old size, and the ending session\'s keys leave the store', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -5353,14 +5043,11 @@ test('a /clear starts the conversation\'s memory over: the offer goes, no pause 
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 420000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('420k')
   await $.session.end({ reason: 'clear', sessionId: 's1', resume: {} } as any)
-  expect((await bandText($)).text).toBe(undefined)
   expect(Object.keys(store).filter(k => k.endsWith(':s1'))).toEqual([])
   expect(store['version:s2']).toBe('0.9.10')
   // two hours on, the first prompt of the new conversation: nothing of 420k tokens idle
   await clock.advance(2 * 3600000)
-  expect((await bandText($)).text).toBe(undefined)
   const said = seen.toasts.length
   await $.prompt.submit({ text: 'something new', asUser: true })
   expect(seen.toasts.slice(said)).toEqual([])
@@ -5379,19 +5066,23 @@ test('a session that ends for good deletes its keys and keeps its memory (a relo
   expect(store).toEqual({ 'unused': { week: 'w', step: 10 } })
 })
 
-test('a notification\'s prompt while the person is away does not end "someone is here": the offer comes at that turn\'s end', async ($, on) => {
+test('a notification\'s prompt while the person is away does not end "someone is here": the switch row comes at that turn\'s end', async ($, on) => {
   engine(on)
-  big(on)
-  offers(on)
+  let next = switchReading()
+  on('process.run', () => ({ value: next }))
+  const clock = mock.clock(on, { now: T0 })
+  switchEngine(on)
   await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 200000))
+  await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toBe(undefined)
+  expect(await switchText($)).toBe(undefined)
   // a background agent is done: its notification starts a turn nobody typed
+  next = switchReading({ recommend: { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'medium' } })
+  await clock.advance(31 * 60000)
   await $.prompt.submit({ text: 'an agent is done', origin: { kind: 'task-notification' } } as any)
-  await $.session.measure(measure(10, [], 420000))
+  await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('420k')
+  expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
 })
 
 test('at a load, once a day: the version keys and reloadedTo that versions before 0.9.84 left, and the room keys of 0.9.81 to 0.9.89, are deleted; other keys stay', async ($, on) => {
@@ -5574,10 +5265,9 @@ test('config.json is read once for a main turn\'s end, whatever asks; the home f
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 420000))
   const before = seen.config
-  // the turn's end asks whether the switch offer is on, then the offers to compact
+  // the turn's end asks whether the switch offer is on
   await $.turn.complete(turn('claude-fable-5-2', 1))
   expect(seen.config - before).toBe(1)
-  expect((await bandText($)).text).toContain('420k')
   // a second turn's end: once again, and the home folder still asked for once
   await $.session.measure(measure(10, [], 430000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
@@ -5587,25 +5277,20 @@ test('config.json is read once for a main turn\'s end, whatever asks; the home f
 
 test('a setting changed during a turn holds at that turn\'s end, though it was read a moment before', async ($, on) => {
   engine(on)
-  big(on)
+  on('process.run', () => ({ value: switchReading({ recommend: { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'medium' } }) }))
   // the clock stands still: what was read stays fresh by the clock
   mock.clock(on, { now: T0 })
-  let config = '{}'
-  const seen = countedFiles(on, () => config)
+  let config = JSON.stringify({ switchAsk: false })
+  switchEngine(on, { config: () => config })
   await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 100000))
+  await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(seen.config).toBeGreaterThan(0)
-  // `/pacing compact off`, in the next turn
-  config = JSON.stringify({ compactAsk: false })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toBe(undefined)
-  // and on again
+  expect(await switchText($)).toBe(undefined)
+  // `/pacing switch on`, in the next turn
   config = '{}'
-  await $.session.measure(measure(10, [], 425000))
+  await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('425k')
+  expect(await switchText($)).toBe('🔁 Switch to medium effort: the reading recommends it.')
 })
 
 test('between turns config.json is kept for 3 seconds: asked again within them it is not read, after them it is, and a change holds from then', async ($, on) => {
@@ -5643,46 +5328,6 @@ test('the texts of a tool\'s answer are read in one place: `text`, then the cont
   expect(sessionRows({ result: { content: [{ type: 'text', text: 'not json' }, { type: 'text', text: '[{"sessionId":"s1"}]' }] } })).toEqual([{ sessionId: 's1' }])
   const usage = JSON.stringify({ plan: { windows: [{ label: 'Weekly · all models', percentUsed: 12, resetsAt: RESET }] } })
   expect(usageOf({ text: 'not json', result: [{ type: 'text', text: usage }] })!.all).toBe(12)
-})
-
-// the actions stood inside the drawing, written anew at every draw
-test('the band only draws: drawn twice nothing has run and the row stands; Compact now pressed in both drawings is one compaction', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  big(on)
-  const seen = offers(on, { compacted: { tokensBefore: 420000, tokensAfter: 38000 } })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const one = await $.ui.mount(BAND)
-  const two = await $.ui.mount({ ...BAND, requestId: 'pacing-2' } as any)
-  expect((await one.find({ type: 'Text', text: /session is/ }))?.text).toContain('420k')
-  expect((await two.find({ type: 'Text', text: /session is/ }))?.text).toContain('420k')
-  await clock.advance(1)
-  expect(seen.compacts).toEqual([])
-  expect(seen.toasts).toEqual([])
-  // both pressed before the first has run
-  await one.press({ key: 'pacing-compact' })
-  await two.press({ key: 'pacing-compact' })
-  await clock.advance(1)
-  await one.unmount()
-  await two.unmount()
-  expect(seen.compacts).toEqual([COMPACT_INSTRUCTIONS])
-  expect(seen.toasts).toEqual(['🗜️ compacted from 420k to 38k tokens.'])
-  expect((await bandText($)).text).toBe(undefined)
-})
-
-// a measure is the session's own: its input names no agent
-test('a measure that fell by half ends the row whatever else its input carries', async ($, on) => {
-  engine(on)
-  big(on)
-  offers(on)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 450000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect((await bandText($)).text).toContain('450k')
-  await $.session.measure({ ...measure(10, [], 40000), agentId: 'a1' } as any)
-  expect((await bandText($)).text).toBe(undefined)
 })
 
 // ---- the pane's drawings ----
@@ -6655,8 +6300,8 @@ test('an agent keeps its colour and robot as another ends: of three the first en
 
 // ---- no Compact in the pane (0.9.93) ----
 
-// The user's word, 0.9.93: "remove the compact button". The offer to
-// compact is the band's row (Compact now); the pane says the size alone.
+// The user's word, 0.9.93: "remove the compact button"; the band's offer to
+// compact went too (0.9.95). The pane says the size alone.
 test('the pane has no Compact button and no "Compacting…" in either layout, on any surface, however large the session', async ($, on) => {
   const bd = { ...BREAKDOWN, totalTokens: 900000, rawMaxTokens: 783000, maxTokens: 783000, modelWindow: 1000000, autocompactSource: 'settings' }
   for (const view of [paneView, modernView]) for (const surface of ['desktop', 'terminal']) for (const m of [paneModel({ bd, autoCompact: 750000 }), paneModel({ bd, autoCompact: 'off' }), paneModel({ tokens: 900000 } as any)]) {
@@ -7585,48 +7230,6 @@ test('the pane\'s context bar follows each request, not only a turn\'s end; the 
   expect(await shown()).toBe('23k, compacts at 750k')
 })
 
-test('a press on Compact now: the size it compacts at while it runs, then the size after, never a blank bar', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  let live = 420000
-  on('session.usage', (_: unknown, e: any) => ({ value: { startedAt: 0, context: { tokens: live, window: 1000000, percent: Math.round(live / 10000), ...(e && e.breakdown ? { breakdown: { ...BREAKDOWN, totalTokens: live, percentage: Math.round(live / 10000) } } : {}) }, rateLimits: [] } }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', () => ({ value: undefined }))
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  let release = () => {}
-  const held = new Promise<void>(r => { release = r })
-  on('session.compact', async () => {
-    await held
-    live = 41000
-    return { messages: [{ role: 'assistant', text: 'the summary', toolUses: [] }], tokensBefore: 426000, tokensAfter: 41000 }
-  })
-  const shown = async () => {
-    const ui = await $.ui.mount(PANE)
-    const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
-    await ui.unmount()
-    return used
-  }
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.settle()
-  expect(await shown()).toBe('420k, compacts at 750k')
-  // grown a little since the last measure: the pane shows the size while it runs
-  live = 426000
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact' })
-  await ui.unmount()
-  await clock.advance(1)
-  expect(await shown()).toBe('426k, compacts at 750k')
-  release()
-  await clock.advance(1)
-  await clock.settle()
-  expect(await shown()).toBe('41k, compacts at 750k')
-})
-
 // ---- compactions pacing does not hear (0.9.65) ----
 // Live, an organization's plugin ahead of pacing passes session.compact on
 // past it: "its session.compact hook was skipped". A press then said
@@ -7636,82 +7239,6 @@ test('a press on Compact now: the size it compacts at while it runs, then the si
 const liveUsage = (on: any, read: () => number) => on('session.usage', (_: unknown, e: any) => {
   const live = read()
   return { value: { startedAt: 0, context: { tokens: live, window: 1000000, percent: Math.round(live / 10000), ...(e && e.breakdown ? { breakdown: { ...BREAKDOWN, totalTokens: live, percentage: Math.round(live / 10000) } } : {}) }, rateLimits: [] } }
-})
-const paneUsed = async ($: any) => {
-  const ui = await $.ui.mount(PANE)
-  const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
-  await ui.unmount()
-  return used
-}
-
-test('Compact now with the session idle, the session.compact hook never heard: no toast that it waits, and the pane shows the size after', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  let live = 858000
-  liveUsage(on, () => live)
-  const toasts: string[] = []
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  let done = () => {}
-  const compacting = new Promise<void>(r => { done = r })
-  on('command.run', async () => { await compacting; live = 24000; return { text: '' } })
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 858000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.settle()
-  expect(await paneUsed($)).toBe('858k, compacts at 750k')
-  const said = toasts.length
-  const ui = await $.ui.mount(BAND)
-  await ui.press({ key: 'pacing-compact' })
-  await ui.unmount()
-  // a minute of compacting, and nothing said of waiting
-  await clock.advance(60000)
-  expect(toasts.slice(said)).toEqual([])
-  done()
-  await clock.advance(1)
-  await clock.settle()
-  expect(toasts.slice(said)).toEqual(['🗜️ compacted.'])
-  expect(await paneUsed($)).toBe('24k, compacts at 750k')
-})
-
-test('a /compact queued behind a turn: the toast that it waits is called off when the turn ends first', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  liveUsage(on, () => 858000)
-  const toasts: string[] = []
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  let done = () => {}
-  const compacting = new Promise<void>(r => { done = r })
-  on('command.run', async () => { await compacting; return { text: '' } })
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 858000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.settle()
-  const said = toasts.length
-  const ui = await $.ui.mount(BAND)
-  // the next turn runs, and Compact now is pressed meanwhile
-  await $.prompt.submit({ text: 'and on', asUser: true })
-  await ui.press({ key: 'pacing-compact' })
-  await ui.unmount()
-  await clock.advance(1000)
-  // the turn ends within the wait: /compact starts now
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  await clock.advance(COMPACT_RUN_WAIT)
-  expect(toasts.slice(said)).toEqual([])
-  done()
-  await clock.advance(1)
-  expect(toasts.slice(said)).toEqual(['🗜️ compacted.'])
 })
 
 test('review 0.9.53, the bars: loud only a whole point past the line, the tag from the figure itself, the arrows inside the drawing', () => {
@@ -7897,25 +7424,6 @@ test('review 0.9.53: an agent given its next task within a minute of finishing h
   expect(await rows()).toEqual([])
 })
 
-test('review 0.9.53: a compaction pacing hears ends the pause timers', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading() }))
-  switchEngine(on, { effort: 'medium' })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 450000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(String((await bandText($)).text)).toContain('450k tokens')
-  // /compact is typed
-  await $.command.run({ command: 'compact', args: '' })
-  expect((await bandText($)).text).toBe(undefined)
-  // and an hour on nothing says the session is 450k tokens
-  await clock.advance(50 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
-  await clock.advance(11 * 60000)
-  expect((await bandText($)).text).toBe(undefined)
-})
-
 // ---- five suspicions a review left (0.9.54) ----
 
 test('a workflow\'s agents, which no list of the engine names, stay in the line through the main turn\'s end, the settles and a compaction; their end is told; one that never ends goes when stale', async ($, on) => {
@@ -7992,43 +7500,6 @@ test('a terminal draws the week\'s budget line on its bar as ┃, as the per-mod
   // the minimized form's bar too
   const mini = nodes(paneView(TABLE, paneModel({ j }), { surface: 'terminal', placement: 'widget' })).filter(n => n.type === 'Text' && /[█░]/.test(String(n.props.children))).map(n => String(n.props.children))
   expect(mini[0]).toContain('┃')
-})
-
-test('a precompute compacts nothing: a queued /compact still waits, and the toast that says so still comes', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  big(on)
-  const toasts: string[] = [], runs: string[] = []
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('session.compact', (_: unknown, e: any) => {
-    if (e.trigger === 'precompute') return { messages: [{ role: 'assistant', text: 'kept for later', toolUses: [] }] }
-    throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet')
-  })
-  let done = () => {}
-  const compacting = new Promise<void>(r => { done = r })
-  on('command.run', async (_: unknown, e: any) => { runs.push('/' + e.command + ' ' + e.args); await compacting; return { text: '' } })
-  on('prompt.fill', () => ({ isFilled: true }))
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 420000))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const said = toasts.length
-  const ui = await $.ui.mount(BAND)
-  await $.prompt.submit({ text: 'and on', asUser: true })
-  await ui.press({ key: 'pacing-compact' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS])
-  // the session is busy, and the engine computes a compaction ahead of time meanwhile
-  await $.session.compact({ trigger: 'precompute', messages: [{ role: 'user', text: 'work', toolUses: [] }] } as any)
-  await clock.advance(COMPACT_RUN_WAIT)
-  expect(toasts.slice(said)).toEqual([COMPACT_WAIT_TEXT])
-  done()
-  await clock.advance(1)
-  expect(toasts.slice(said)).toEqual([COMPACT_WAIT_TEXT, '🗜️ compacted.'])
 })
 
 // ---- two possible bugs, checked (0.9.58) ----
@@ -8201,8 +7672,8 @@ test('Modern: the same model, flat; the figure with its level\'s chip, the meter
   wellFormed(tree)
   expect(tree.filter(n => n.type === 'Text').map(n => n.props.children)).toEqual([
     '7h 20m', '●', 'Within budget', 'Est. left today',
-    'Weekly', '55 %', 'line 73 % today', 'resets Thu 12:00',
-    'Fable 5.2', '60 %', 'line 73 % today · takes hard tasks', 'resets Thu 12:00',
+    'Weekly', '55 %', 'line 73 % today', 'Thu 12:00',
+    'Fable 5.2', '60 %', 'line 73 % today · takes hard tasks', 'Thu 12:00',
     '5-hour', '42 %', 'resets in 2h 10m',
     'Context', '183k', 'compacts at 300k', '117k left',
     'Agents', 'reader: read the logs', '2/4 · 3m', 'Haiku 5.5 medium', 'verifier: the suite', '1m', 'Sonnet 5.5 medium',
@@ -8502,7 +7973,7 @@ test('/pacing nudge off (workNudge, 0.9.91): no line for the session\'s own work
   on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
   const clock = mock.clock(on, { now: T0 })
   // a new install's config.json
-  let config = JSON.stringify({ compactAsk: false, agentNotices: false, workNudge: false })
+  let config = JSON.stringify({ agentNotices: false, workNudge: false })
   const seen = editEngine(on, { config: () => config })
   await $.session.measure(measure(10, [], BIG))
   await $.prompt.submit({ text: 'change the scripts', asUser: true })

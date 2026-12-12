@@ -1,12 +1,12 @@
 import { agentTranscriptView, paneView } from './pane.mjs';
 import { modernView } from './modern.mjs';
 import { AGENT_PANE_ID, agentStatusText } from './agentview.mjs';
-import { ICON, TOAST_LONG, levelIcon, CACHE_TTL, unattended, PANE_ID, levelStepText, levelToastText, LEVEL_RANK, levelToastDue, REDRAW_AFTER, redraw, idOf, tierMix, spentUsd, ASK_AGAIN, fullReadingAsk, HEAD_MAX, levelPhrase, tokensText, timeText, ROOM_CLAUSE, budgetText, budgetWords, costText, LINE_MAX, LINE_MAX_NARROW, NARROW, lineMaxOf, MSG_MAX, REFRESH_EVERY, SETTLE_EVERY, POLL_EVERY, WATCH_FOR, chars, roleOf, modelLabel, dur, runOn, paneShown, HELD_SWITCH_AT, MODEL_SAY_GAP, heldFar } from './common.mjs';
-import { CONFIG_FRESH, configStale, configOf, compactAskOn, readingArgv, storedReading, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, limitsNow, runReading, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine, takeReading, noticesOn, switchOn, enforceOn, FIRST_LOOKS, FIRST_LOOK_AGAIN, firstMemory, firstOf, firstArgv, lookFirst } from './meters.mjs';
+import { ICON, TOAST_LONG, levelIcon, unattended, PANE_ID, levelStepText, levelToastText, LEVEL_RANK, levelToastDue, REDRAW_AFTER, redraw, idOf, tierMix, spentUsd, ASK_AGAIN, fullReadingAsk, HEAD_MAX, levelPhrase, tokensText, timeText, ROOM_CLAUSE, budgetText, budgetWords, costText, LINE_MAX, LINE_MAX_NARROW, NARROW, lineMaxOf, MSG_MAX, REFRESH_EVERY, SETTLE_EVERY, POLL_EVERY, WATCH_FOR, chars, roleOf, modelLabel, dur, runOn, paneShown, HELD_SWITCH_AT, MODEL_SAY_GAP, heldFar } from './common.mjs';
+import { CONFIG_FRESH, configStale, configOf, readingArgv, storedReading, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, limitsNow, runReading, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine, takeReading, noticesOn, switchOn, enforceOn, FIRST_LOOKS, FIRST_LOOK_AGAIN, firstMemory, firstOf, firstArgv, lookFirst } from './meters.mjs';
 import { RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure } from './card.mjs';
-import { effortNow, keepSwitch, restoreSwitch, commandFailed, noteSet, EFFORT_ORDER, SWITCH_LARGE, switchOffer, READ_BACK_LAG, later, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText, runSwitch } from './switch.mjs';
+import { effortNow, keepSwitch, restoreSwitch, commandFailed, noteSet, EFFORT_ORDER, SWITCH_LARGE, switchOffer, READ_BACK_LAG, later, RUN_WAIT, switchWaitText, switchedText, runSwitch } from './switch.mjs';
 import { leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, detail, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, liveAgents, settleAgents, freeSlot, keepUnder, keptAgents, keepAgents, restoreAgents, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, startTick, idleAt, stopTickOf, redrawLine, pollSessions, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, modeNow, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, recordAgent, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows, noteTask, endTask, restoreTasks } from './agents.mjs';
-import { SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, breakdownNow, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText, autoCompactCheck, compactNow, afterCompaction } from './compact.mjs';
+import { COMPACT_DROP, compactedBetween, contextLines, breakdownNow, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText, autoCompactCheck, afterCompaction } from './compact.mjs';
 import { PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, pickLayout, learnSurfaces, openPane, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, retryPane, PANE_WATCH_EVERY, reopenPane, stopPaneWatch, watchPane, viewDeniedText, av, followAgent, openAgent, AGENT_PANE_TITLE, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, claimWelcome, endWelcome } from './panes.mjs';
 import { EDIT_TOOLS, SHELL_TOOLS, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_GAP, workFile, turnCount, nudgeBy, workNudge, workNote } from './nudge.mjs';
 import { statusText, tierName, fullText, lineOf, SHARED_EVERY, liveLeft, sharedOf, takeShared } from './status.mjs';
@@ -34,15 +34,6 @@ import { scriptOut, measureWhy, usageText, statusAnswer } from './commands.mjs';
 // the module reads them itself through the desktop app's usage tool (see
 // "every meter, read by the module itself"), and where that tool does not
 // answer budget.mjs carries the per-model figure over from the last reading.
-//
-// A warning after a pause: a long session costs most right after a break.
-// Once the prompt cache has expired, the next turn stores the whole history
-// again at the write price. When the user submits a prompt after such a pause
-// and the session holds 300 000 tokens or more, one toast says so, once per
-// pause. It shows as the prompt is submitted, before the request goes out.
-// Where the engine has the question dialog and the offers are on, the dialog
-// takes its place and offers to compact first (see "an offer to compact"):
-// the prompt waits for the answer and then goes on exactly as typed.
 //
 // This file registers the hooks and holds the wiring; the parts live in
 // the files it imports (each says at its top what it holds; common.mjs
@@ -231,9 +222,8 @@ export const register = on => {
   const marked = text => (text && readingsFail(rd.health) ? staleLine(text, st.max) : text);
   // the reading at load on its way (the pane says so)
   let loading = false;
-  // for the row at a pause: when the main thread's last turn ended (a
-  // subagent's turn keeps only its own cache warm), and the session's size
-  // at the last measure
+  // when the main thread's last turn ended (a subagent's turn keeps only
+  // its own cache warm), and the session's size at the last measure
   let lastTurnAt = null;
   let contextTokens = null;
   // the request for a full reading: which figure it was made for, and when
@@ -255,41 +245,28 @@ export const register = on => {
   // alone). Unknown before the first request: both run, as before.
   const here = { model: null, effort: null };
   const modelNow = () => ss.model || sessionModel;
-  // the offer to compact: the one in the band ({ level, tokens }) or null, the
-  // size at each level's last offer, and whether a person has typed here
-  let offer = null;
   // the pane drawn since it last opened: its first draw takes fresh figures;
   // and when it was last drawn (PANE_BACK)
   let paneDrawn = false;
   let paneDrawnAt = -Infinity;
-  let offered = {};
+  // whether a person has typed here
   let attended = false;
   // a /clear or a resume gave the process a new session id: what is kept in
   // the store under the id is written again at the next prompt
   let rekey = false;
-  // the pause's timers
-  let timers = [];
-  const clearTimers = () => { for (const t of timers) { try { t.cancel(); } catch { /* gone */ } } timers = []; };
   // the last breakdown of the context (see "what fills the session's context")
   let ctxNow = null;
-  const forget = () => { offer = null; offered = {}; ctxNow = null; };
-  // what afterCompaction resets and sets: the offers and pause timers, and
-  // the context the pane draws
-  const cs = { reset: () => { forget(); clearTimers(); },
+  const forget = () => { ctxNow = null; };
+  // what afterCompaction resets and sets: the context the pane draws
+  const cs = { reset: () => { forget(); },
     take: bd => { ctxNow = bd; if (typeof bd.totalTokens === 'number') contextTokens = bd.totalTokens; } };
   // what a press's work reads and writes (see "what the band's buttons do");
-  // `waited` calls off the toast that a queued /compact waits, set while one
-  // is queued; `compacting`: a compaction the band's Compact now asked for
-  // is under way (claimCompact; compactNow clears it)
   // working: whether a turn of the session runs (prompt.submit to
-  // turn.complete), for the toast that /compact waits (typedCompact)
-  const pr = { ss, here, waited: null, compacting: false, working: false,
-    compacted: v => { offer = null; offered = {}; if (typeof v === 'number') { contextTokens = v; ctxNow = contextAt(ctxNow, v); } } };
+  // turn.complete), for a /compact typed while one runs (queued behind it)
+  const pr = { ss, here, working: false };
   // Claude Code's auto-compact window (see "Claude Code's auto-compact
   // window"): what its check reads and writes
   const ac = { on: false, due: false, model: null, want: null, told: false, busy: false };
-  // one compaction at a time: whether this press may start one
-  const claimCompact = () => (pr.compacting ? false : (pr.compacting = true));
   // the background tasks (see "background tasks"): by id, their write to the
   // store, and the slow timer that draws their times again
   const tasks = new Map();
@@ -567,28 +544,18 @@ export const register = on => {
 
   // What a press changes in the band's own memory, at once; its work runs
   // after the press (later; see "what the band's buttons do"). The switch
-  // row answered, by any of its buttons. An offer to compact answered, by
-  // Compact now or Not now: gone, and offered at its size; the pause's timers
-  // with it (`timersToo`: Compact now at any level, Not now on a now row).
-  // The new-version row put off for that version.
+  // row answered, by any of its buttons. The new-version row put off for
+  // that version.
   const switchAnswered = () => { sw = null; };
-  const offerAnswered = (shown, timersToo) => { if (timersToo) clearTimers(); offer = null; offered[shown.level] = shown.tokens; };
   const reloadPutOff = version => { rl.dismissed.add(version); rl.row = null; };
-  // A now row drawn: the pause counts as told at this size (pauseDue).
-  // Noted as it is drawn, not as the timer raises it: a row raised is not a
-  // row shown (an engine without the band, a survey over it, a subagent's
-  // transcript in view, an urgent switch in its place), and nothing but its
-  // drawing tells the module which. It sets the same two values at every
-  // draw of the same row.
-  const nowDrawn = shown => { offered.now = shown.tokens; offered.nowPause = shown.pause; };
 
-  // the band above the prompt: the suggest, urge and now offers, and under
-  // them a row for background agents still at work. Hidden while a turn
-  // runs, under a survey, and over a subagent's transcript.
-  // One action row at a time, by urgency: the offer to compact, then the
-  // switch row (less effort; another model is a toast, see switchOffer),
-  // then the new-version row (see "a new version"). The background agents'
-  // row goes under it.
+  // the band above the prompt: one action row, and under it a row for
+  // background agents still at work. Hidden while a turn runs, under a
+  // survey, and over a subagent's transcript.
+  // One action row at a time: the switch row (less effort; another model is
+  // a toast, see switchOffer), then the new-version row (see "a new
+  // version"). The background agents' row goes under it. No offer to
+  // compact (0.9.95, the user's word: "remove compact now").
   // The background agents' row only while pacing's pane is not in view: the
   // pane's "Agents at work" shows them already (the user's word, 0.9.80:
   // "dont need this In the background: … when pane is open").
@@ -596,7 +563,7 @@ export const register = on => {
     const p = e.props || {};
     const running = runningAgents().filter(a => a.background);
     const background = running.length && await paneShown($, st) ? [] : running;
-    if ((!offer && !sw && !rl.row && !background.length) || p.hasSurvey || p.isWorking || (p.view && p.view.agentId) || (e.plugin && e.plugin !== 'pacing')) return next(e);
+    if ((!sw && !rl.row && !background.length) || p.hasSurvey || p.isWorking || (p.view && p.view.agentId) || (e.plugin && e.plugin !== 'pacing')) return next(e);
     const { Box, Text, Button } = $.ui.resolve(e);
     let now = Date.now();
     if (background.length) { try { now = await $.clock.now(); } catch { /* the system's clock */ } }
@@ -604,7 +571,7 @@ export const register = on => {
       ? Text({ dimColor: true, children: backgroundText(background, now, typeof p.bodyColumns === 'number' ? p.bodyColumns : MSG_MAX) })
       : null;
     const stack = row => (agentRow ? Box({ flexDirection: 'column', children: [row, agentRow] }) : row);
-    if (sw && (sw.urgent || !offer)) {
+    if (sw) {
       const target = sw;
       const switchRow = Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: [
         Text(target.urgent ? { color: 'warning', children: target.icon + ' ' + target.text } : { dimColor: true, children: target.icon + ' ' + target.text }),
@@ -614,7 +581,7 @@ export const register = on => {
       ] });
       return stack(switchRow);
     }
-    if (!offer && rl.row) {
+    if (rl.row) {
       const version = rl.row;
       const reloadRow = Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: [
         Text({ dimColor: true, children: reloadText(version) }),
@@ -622,24 +589,10 @@ export const register = on => {
       ] });
       return stack(reloadRow);
     }
-    if (!offer) return Box({ flexDirection: 'column', children: [agentRow] });
-    const shown = offer;
-    const urge = shown.level !== 'suggest';
-    const words = shown.level === 'now' ? ICON.pause + ' ' + nowText(shown.tokens, shown.lapsed) : ICON.compacted + ' ' + offerText(shown.level, shown.tokens);
-    // the one thing a drawing notes (nowDrawn says why it cannot be noted sooner)
-    if (shown.level === 'now') nowDrawn(shown);
-    const offerRow = Box({ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, children: [
-      Text(urge ? { color: 'warning', children: words } : { dimColor: true, children: words }),
-      // the compaction takes a minute: it runs after the press (later)
-      Button({ key: 'pacing-compact', label: 'Compact now', variant: urge ? 'primary' : 'secondary',
-        onPress: () => { offerAnswered(shown, true); redraw($, true); if (claimCompact()) later($, async () => { if (await compactNow($, pr, shown)) await afterCompaction($, cs); }); } }),
-      Button({ key: 'pacing-not-now', label: 'Not now', role: 'dismiss', dimColor: true,
-        onPress: () => { offerAnswered(shown, shown.level === 'now'); redraw($, true); } }),
-    ] });
-    return agentRow ? Box({ flexDirection: 'column', children: [offerRow, agentRow] }) : offerRow;
+    return Box({ flexDirection: 'column', children: [agentRow] });
   });
 
-  // A /compact, typed or a press's (the band's, run as if typed): the offers start over, the agents are counted again from the
+  // A /compact the person typed: the agents are counted again from the
   // engine's list (none without it), and the pane shows the size after it.
   // Heard at the command, not at session.compact or at a compaction's row
   // (session.append): an organization's plugin ahead of pacing passes both
@@ -648,14 +601,13 @@ export const register = on => {
   // the user's word 0.9.66: the message goes). The engine's own compaction
   // (auto) is seen at the next measure (compactedBetween).
   on('command.run', { command: 'compact' }, async ($, e, next) => {
-    // Heard while a turn runs, the command is queued behind it: the queued
-    // one's toast stays, and the pane's size is read only once it runs.
+    // Heard while a turn runs, the command is queued behind it: the pane's
+    // size is read only once it runs.
     const now = !pr.working;
     // The pane first shows the size it compacts at (the user's word, 0.9.50:
     // "update the context value first to show 400k"), then the size after
     // it; no "Compacting…" (0.9.93: the pane's Compact button went).
     if (now) {
-      if (pr.waited) { pr.waited(); pr.waited = null; }
       try {
         const u = await $.session.usage();
         const c = u && u.context;
@@ -665,10 +617,9 @@ export const register = on => {
     }
     let r;
     try { r = await next(e); } finally { redraw($); }
-    // a press reads the context itself once its /compact has run (its
-    // caller's afterCompaction); a failed /compact changed nothing
-    if (!commandFailed(r) && !pr.compacting) {
-      // the offers start over and the context is read again: the engine
+    // a failed /compact changed nothing
+    if (!commandFailed(r)) {
+      // the context is read again: the engine
       // has installed the new conversation once the command has run
       await afterCompaction($, cs);
       try {
@@ -689,7 +640,7 @@ export const register = on => {
 
   // The session ends. A /clear or a resume goes on in this process under a
   // new session id, and no session.start fires for it: what the module held
-  // of the old conversation (its size, its pause, the offers, each model's
+  // of the old conversation (its size, its pause, each model's
   // share) carried into the new one, so an empty conversation was told it
   // held 400k tokens and had sat idle. That memory starts over here; the
   // reading, the agents at work and the model set stay, they are the
@@ -701,7 +652,6 @@ export const register = on => {
       if (e.reason === 'clear' || e.reason === 'resume') {
         lastTurnAt = null; contextTokens = null; askedFor = null; askedAt = 0;
         forget();
-        clearTimers();
         sw = null;
         switchSeen.clear();
         finished.clear();
@@ -1098,10 +1048,9 @@ export const register = on => {
       // only a prompt that starts a turn, typed by the user
       const typed = !e.turnId && !e.isMeta && !e.command && !String(e.text || '').trimStart().startsWith('/')
         && !unattended(e.origin);
-      // a person in front of the session: the offers are theirs to answer.
+      // a person in front of the session: the rows are theirs to answer.
       // Once one has typed it stays so: a notification's prompt (a background
-      // agent done, while they are away) turned it off, and the row before
-      // the cache lapses, made for that hour away, never came.
+      // agent done, while they are away) does not turn it off.
       if (!e.turnId && !e.isMeta && !unattended(e.origin)) attended = true;
       if (rekey) {
         rekey = false;
@@ -1109,16 +1058,6 @@ export const register = on => {
         keepAgents($, st);
         keepUnder($, tk.kept);
       }
-      // the user compacting or handing over already: the band's offer is answered
-      const cmd = e.command ? e.command.name + ' ' + (e.command.args || '') : String(e.text || '').trimStart();
-      if (offer && /^\/?(compact\b|pacing handover\b)/.test(cmd)) {
-        offered[offer.level] = offer.tokens;
-        offer = null;
-        redraw($);
-      }
-      // any prompt starts a turn: the pause is over, and a row it raised goes
-      clearTimers();
-      if (offer && (typed || offer.level === 'now')) { offer = null; redraw($); }
       // what the session is told beside this prompt, in blocks the user does
       // not see; the prompt's own text is never touched
       const notes = [];
@@ -1155,13 +1094,11 @@ export const register = on => {
     // the agent in pacing's transcript pane answered: its last words too
     if (e.agentId && e.agentId === av.id) followAgent($, e.agentId);
     if (!e.agentId) {
-      // the turn is over: a /compact queued behind it starts now, and says
-      // no more that it waits
+      // the turn is over: a /compact queued behind it starts now
       pr.working = false;
-      if (pr.waited) { pr.waited(); pr.waited = null; }
       // the turn may have changed a setting: read again, once for this turn's end
       configStale();
-      try { lastTurnAt = await $.clock.now(); } catch { /* no clock: no warning */ }
+      try { lastTurnAt = await $.clock.now(); } catch { /* no clock */ }
       // the turn's own model: from here it, not the one last set, is the model
       if (e.usage && e.usage.model) {
         sessionModel = e.usage.model;
@@ -1281,31 +1218,6 @@ export const register = on => {
         } else if (o && !switchSeen.has(o.key)) { switchSeen.add(o.key); sw = o; redraw($); }
       } catch { /* an engine without the band: the start line says it */ }
     }
-    // A large session is offered a compaction in the band, once per level
-    // and step of growth.
-    if (!e.agentId && attended && typeof contextTokens === 'number') {
-      try {
-        const level = offerLevel(contextTokens);
-        const on_ = level ? await compactAskOn($) : false;
-        if (on_ && offerDue(level, contextTokens, offered) && !(offer && offer.level === level)) {
-          offer = { level, tokens: contextTokens };
-          offered[level] = contextTokens;
-          redraw($);
-        }
-        // now: while it sits idle, before the cache lapses and once it has
-        clearTimers();
-        if (on_) {
-          const pause = lastTurnAt, size = contextTokens;
-          const raise = lapsed => () => {
-            if (lastTurnAt !== pause || !pauseDue(size, pause, offered)) return;
-            offer = { level: 'now', tokens: size, lapsed, pause };
-            redraw($);
-          };
-          timers.push($.clock.after(CACHE_TTL - LAPSE_LEAD, raise(false)));
-          timers.push($.clock.after(CACHE_TTL, raise(true)));
-        }
-      } catch { /* an engine without the band: nothing drawn */ }
-    }
     // a start that found neither config.json nor the flag of a new install
     // (firstLook): one more look, after this turn's end has read config.json
     if (!e.agentId && !fi.settled) { try { await firstLook($, fi, 0); } catch { /* the next turn's end */ } }
@@ -1349,13 +1261,10 @@ export const register = on => {
       // figure (whole thousands) moved. (After forget() below, ctxNow is
       // this measure's total alone until the turn's end takes a breakdown.)
       const shown = ctxNow ? Math.round(ctxNow.totalTokens / 1000) : null;
-      // the offers start over, as at a compaction pacing heard (a measure
-      // is the session's own: its input names no agent)
+      // a compaction pacing did not hear: the last breakdown goes (a
+      // measure is the session's own: its input names no agent)
       const compacted = compactedBetween(before, contextTokens);
-      if (compacted) {
-        forget();
-        clearTimers();
-      }
+      if (compacted) forget();
       ctxNow = contextAt(ctxNow, contextTokens, e.context.window);
       if (compacted || shown !== Math.round(contextTokens / 1000)) redraw($);
     }
@@ -1403,13 +1312,13 @@ export const register = on => {
 // every name the module exported before the split (0.9.89), from where it lives now
 export {
   ICON, TOAST_LONG, levelIcon, unattended, PANE_ID, levelStepText, levelToastText, LEVEL_RANK, levelToastDue, REDRAW_AFTER, tierMix, spentUsd, fullReadingAsk, HEAD_MAX, levelPhrase, tokensText, timeText, ROOM_CLAUSE, budgetText, budgetWords, costText, LINE_MAX, LINE_MAX_NARROW, NARROW, lineMaxOf, MSG_MAX, REFRESH_EVERY, SETTLE_EVERY, POLL_EVERY, WATCH_FOR, chars, roleOf, modelLabel, dur, HELD_SWITCH_AT, MODEL_SAY_GAP, heldFar,
-  SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText,
+  COMPACT_DROP, compactedBetween, contextLines, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText,
   CONFIG_FRESH, readingArgv, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine,
   FIRST_LOOKS, FIRST_LOOK_AGAIN, firstOf, firstArgv, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree,
   PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, viewDeniedText, AGENT_PANE_TITLE,
   RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure,
   leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, freeSlot, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, idleAt, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows,
-  commandFailed, SWITCH_LARGE, switchOffer, READ_BACK_LAG, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText,
+  commandFailed, SWITCH_LARGE, switchOffer, READ_BACK_LAG, RUN_WAIT, switchWaitText, switchedText,
   EDIT_TOOLS, SHELL_TOOLS, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_GAP, workFile, nudgeBy, workNudge,
   measureWhy, usageText,
   statusText, tierName, fullText, lineOf, SHARED_EVERY, liveLeft, sharedOf,

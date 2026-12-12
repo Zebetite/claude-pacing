@@ -35,10 +35,10 @@ The pictures are drawn by the pane's own code with sample figures.
   Budget: 2h 10m left today · usage: Weekly 36% Fable 40%
   ```
 
-- **Quiet by default.** A new install shows no toasts about subagents
-  and no offers to compact. You get a toast when the budget gets more
-  than 5 points over its line or the week is nearly used. Nothing is
-  compacted or switched without your click.
+- **Quiet by default.** A new install shows no toasts about subagents,
+  and pacing never offers to compact: `/compact` is yours to type. You
+  get a toast when the budget gets more than 5 points over its line or
+  the week is nearly used. Nothing is switched without your click.
 
 ## Install
 

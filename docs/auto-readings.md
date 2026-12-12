@@ -3596,3 +3596,44 @@ other bars above same as context": the budget line's label sat in the
 bar's own drawing, so the scaled bar fell between pixels and looked
 thinner. Every Modern bar is now one shape, W by BAR_H, with the label
 drawn apart above it (modern.mjs `lineLabelSvg`).
+
+## No offer to compact (0.9.95)
+
+The user: "remove compact now". 0.9.93 took the pane's Compact button
+away; now the band's offer goes too, and with it every way pacing had of
+starting a compaction itself.
+
+- **No row above the prompt.** The suggest row from 400 000 tokens, the
+  urge row from 650 000 and the now row before and after the cache lapses
+  of an idle session are gone, with their Compact now and Not now
+  (readings.mjs `offer`, `offered`, `offerAnswered`, `nowDrawn` and the
+  pause's timers; compact.mjs `offerLevel`, `offerDue`, `pauseDue`,
+  `offerText`, `nowText`, `LAPSE_LEAD`; common.mjs `CACHE_TTL`). The band
+  keeps the Switch row, the new-version row and the background agents'
+  row.
+- **No press path.** compact.mjs `compactNow`, the typed fallback and its
+  refused-reason toast (`compactFailedText`), `compactedText`,
+  `COMPACT_INSTRUCTIONS`, and the "runs as soon as the session is free"
+  toast of a queued /compact (switch.mjs `COMPACT_WAIT_TEXT`,
+  `COMPACT_RUN_WAIT`) are gone. A /compact the person types still shows
+  in the pane: the size it compacts at, then the size after it
+  (`afterCompaction`), and a compaction pacing does not hear still shows
+  at the next measure (`compactedBetween`).
+- **No setting.** `compactAsk` is retired (models.mjs `RETIRED`): an
+  older config.json keeps it, ignored and never named by the doctor.
+  `/pacing compact on` and `off` answer one line, "pacing no longer
+  offers to compact (0.9.95): compact on and compact off change nothing;
+  type /compact when you want to compact.", and write nothing; an apply
+  run that holds one (an older setup) prints that line and goes on. A new
+  install's quiet settings are `agentNotices` and `workNudge`, and setup's
+  notices question writes `notify on + nudge on`.
+- **What stays.** The auto-compact window (`/pacing autocompact`), the
+  pane's context bar with its colour from 300 000 tokens (it never read
+  the setting), and the advice the session itself is given (budget.mjs
+  and the route skill: compact at the next natural break from 400 000
+  tokens), which is text for the session and not a row.
+
+And "resets Thu 12:00 make text smaller": caption is already the smallest
+text size, so the user chose shorter words. Modern's Weekly and Fable 5.2
+rows say the day and hour alone ("Thu 12:00"); the 5-hour row keeps
+"resets in 2h 10m", which says what it is.

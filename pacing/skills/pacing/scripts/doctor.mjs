@@ -164,7 +164,7 @@ const checkSettings = () => {
     return { status: 'warn', found, fix: problems.length ? 'type /pacing setup to set it again' : 'remove it from config.json: nothing reads it', problems: loaded.problems, unknown };
   }
   const onOff = v => (v === false ? 'off' : 'on');
-  return { status: 'ok', found: 'compact ' + onOff(cfg.compactAsk) + ', notify ' + onOff(cfg.agentNotices) + ', switch ' + onOff(cfg.switchAsk)
+  return { status: 'ok', found: 'notify ' + onOff(cfg.agentNotices) + ', switch ' + onOff(cfg.switchAsk)
     + ', enforce ' + onOff(cfg.enforceRouting) + ', nudge ' + onOff(cfg.workNudge) + ', ' + setting(cfg, 'tiers').length + ' tiers' };
 };
 

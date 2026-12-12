@@ -84,24 +84,29 @@ describe('the ladder', () => {
     assert.deepEqual([c.premium, c.fallback], [null, null]);
     assert.match(s.config([]).out, /^per-model meter: none; when it is full: none \(the remaining tiers move up\)$/m);
   }));
-  test('the offers to compact: on by default, off and on again, kept by reset', withHome(s => {
-    // a config.json from before 0.9.91, which says nothing of it (a new
-    // install starts with it off: tests/welcome.test.mjs)
-    s.writeConfig({});
-    assert.match(s.config([]).out, /^offers to compact a large session: on$/m);
-    s.config(['compact', 'off']);
-    assert.equal(cfgOf(s).compactAsk, false);
-    assert.match(s.config([]).out, /^offers to compact a large session: off$/m);
-    s.config(['reset']);
-    assert.equal(cfgOf(s).compactAsk, false);
-    s.config(['apply', 'compact', 'on']);
-    assert.equal(cfgOf(s).compactAsk, true);
-    const r = s.config(['compact', 'maybe']);
-    assert.equal(r.code, 1);
-    assert.match(r.out, /compact on \| compact off/);
-    // a value that is no switch is dropped with a note, and the default stands
+  test('no offer to compact (0.9.95): compact on and off answer one line and change nothing; an old compactAsk is ignored', withHome(s => {
+    const GONE = 'pacing no longer offers to compact (0.9.95): compact on and compact off change nothing; type /compact when you want to compact.';
+    // a config.json from before, with the setting it had
+    s.writeConfig({ compactAsk: false });
+    const before = s.read('config.json');
+    for (const v of ['on', 'off']) {
+      const r = s.config(['compact', v]);
+      assert.deepEqual([r.code, r.out, r.err], [0, GONE + '\n', ''], v);
+      assert.equal(s.read('config.json'), before, v);
+    }
+    // in an apply run: its line, and the other settings applied
+    const ap = s.config(['apply', 'notify', 'on', '+', 'compact', 'on']);
+    assert.equal(ap.code, 0);
+    assert.ok(ap.out.startsWith(GONE + '\n'), ap.out);
+    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).compactAsk], [true, false]);
+    // show says nothing of it, and a value that is no switch brings no note
     s.writeConfig({ ...cfgOf(s), compactAsk: 'sometimes' });
-    assert.match(s.config([]).out, /the offers to compact are not on or off: the default is used/);
+    const show = s.config([]).out;
+    assert.doesNotMatch(show, /compact a large session|offers to compact/);
+    assert.doesNotMatch(show, /config\.json/);
+    // reset leaves it out
+    s.config(['reset']);
+    assert.equal('compactAsk' in cfgOf(s), false);
   }));
   test('the auto-compact window: 750k by default; tokens as 600000, 600k or 0.6M, auto or off; kept by reset; refused out of bounds', withHome(s => {
     s.config(['init']);
@@ -123,9 +128,9 @@ describe('the ladder', () => {
     s.config(['reset']);
     assert.equal(cfgOf(s).autoCompact, 'off');
     // in an apply run, with another setting
-    const ap = s.config(['apply', 'autocompact', '500k', '+', 'compact', 'off']);
+    const ap = s.config(['apply', 'autocompact', '500k', '+', 'nudge', 'off']);
     assert.equal(ap.code, 0);
-    assert.deepEqual([cfgOf(s).autoCompact, cfgOf(s).compactAsk], [500000, false]);
+    assert.deepEqual([cfgOf(s).autoCompact, cfgOf(s).workNudge], [500000, false]);
     // the bounds, and words it does not take: one line, exit 1, nothing written
     for (const [v, re] of [['50k', /^the auto-compact window must be from 100k to 1M tokens, not 50k$/], ['2M', /^the auto-compact window must be from 100k to 1M tokens, not 2M$/],
       ['soon', /^autocompact <tokens> \| auto \| off: a window from 100k to 1M, such as 750000, 750k or 0\.75M; not soon$/]]) {

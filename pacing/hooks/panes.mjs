@@ -52,8 +52,8 @@ export const closedByPerson = e => !!e && e.id === PANE_ID && !!e.origin && e.or
 // session's models, the agents running (`running`: a text each, or
 // { text, id } where a press on the row opens that agent's transcript), how
 // full the context is, and the background tasks (`tasks`, taskRows). No
-// Compact button (0.9.93, the user's word: "remove the compact button"):
-// the offer to compact is the band's row.
+// Compact button (0.9.93, the user's word: "remove the compact button"),
+// and no offer to compact in the band either (0.9.95).
 // Where the session compacts by itself, in tokens, for the Context section
 // (0.9.91, the user's word: "auto compact settings not in layout and text
 // saying when it compacts"; the − and + went from the pane): `autoCompact`,
@@ -254,7 +254,9 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
     } else m.budget = { big: '–', sub: 'No budget figure yet', short: 'No budget figure yet' };
     // (Modern's sub-rows: the line today, and the reset)
     const weekReset = j.reset ? Date.parse(j.reset) : NaN;
-    const resetText = weekReset > now ? 'resets ' + resetDayText(weekReset) : '';
+    // the day and hour alone, no "resets" (0.9.95, the user's word: "resets Thu 12:00 make text smaller";
+    // caption is the smallest size, so shorter words)
+    const resetText = weekReset > now ? resetDayText(weekReset) : '';
     const lineText = typeof j.line === 'number' ? 'line ' + Math.round(j.line) + ' % today' : '';
     if (typeof j.all === 'number') {
       m.meters.push({ label: 'Weekly', pct: j.all, line: typeof j.line === 'number' ? j.line : null, kind: 'week', lineText, reset: resetText,

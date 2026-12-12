@@ -1,82 +1,25 @@
-// Compaction: the offer to compact, what fills the session's context,
-// Claude Code's auto-compact window, and what a press to compact does.
-// Part of the hooks module (see common.mjs).
+// Compaction: a compaction seen, what fills the session's context, and
+// Claude Code's auto-compact window. Part of the hooks module (see
+// common.mjs).
 
-import { ICON, TOAST_LONG, kTok, kText, redraw } from './common.mjs';
+import { ICON, TOAST_LONG, kText, redraw } from './common.mjs';
 import { configOf } from './meters.mjs';
-import { commandFailed, sameModel, COMPACT_RUN_WAIT, COMPACT_WAIT_TEXT, whileWaiting } from './switch.mjs';
+import { commandFailed, sameModel } from './switch.mjs';
 
-// ---- an offer to compact ----
-// A large session pays for its size on every turn: each turn sends the whole
-// history again (at the cache's read price while it is warm, at the write
-// price once it has lapsed). So the module offers to compact, at three levels:
-//   suggest  from 400 000 tokens, once a turn has ended: one calm line in the
-//            band above the prompt, with Compact now and Not now. It never
-//            interrupts and stays until answered or the next prompt.
-//   urge     from 650 000 tokens: the same band, plainer words, the cost, and
-//            the warning colour.
-//   now      a session of 300 000 tokens or more left idle: the same band in
-//            the warning colour, 10 minutes before the cache lapses and again
-//            once it has, so the person can compact before the next turn pays
-//            to store it all again. Timers set when a turn ends; any prompt
-//            ends them.
-// Why not ask when the prompt is sent: the engine refuses a compaction from a
-// prompt.submit hook ("it would compact under the turn this hook is
-// holding"), so the prompt cannot be held for one, and resending it would
-// lose what came with it. The toast that said it then, after the pause
-// ("its cache has lapsed … /compact first is cheaper"), went with 0.9.81: it
-// came once the turn that pays was under way. No dialog: the question
-// dialog interrupts, and one raised while nobody is there resolves itself
-// when the person is away.
-// Once per level; again only after the session grew by a further 250 000
-// tokens (a row every 100 000 tokens and at every pause came too often). So between two compactions the size is
-// offered at 400 000, 650 000 and 900 000. A pause is told once per such
-// step too, by the row: a second pause at about the same size is not told
-// again (pauseDue).
-// Never while a turn runs, never in a
-// subagent, and only once a person has typed in the session (a side session
-// another session drives has nobody to ask). `/pacing compact off` turns the
-// offers off.
-export const SUGGEST_AT = 400000;
-export const URGE_AT = 650000;
-export const OFFER_STEP = 250000;
-export const COMPACT_INSTRUCTIONS = 'Keep what this session must not lose: the goal; the decisions made and why; '
-  + 'the open items, in order; the files and commands that matter; what was tried and ruled out.';
-// the band's level for a session of this size, or null
-export const offerLevel = tokens => (tokens >= URGE_AT ? 'urge' : tokens >= SUGGEST_AT ? 'suggest' : null);
-// whether a level may be offered now, given the size at its last offer
+// ---- a compaction seen ----
+// No offer to compact (0.9.95, the user's word: "remove compact now"): the
+// band above the prompt has no row for it, the session is left idle
+// without a warning before its cache lapses, and a compaction is the
+// person's own /compact or Claude Code's by itself (its auto-compact
+// window, below). The session is still told to compact a large
+// conversation (budget.mjs, the route skill): that is text for it, not a row.
 // A compaction pacing did not hear: the session's context fell by half or
 // more, and by 50 000 tokens or more, between two measures. Live, another
 // plugin's hook on session.compact runs first and skips pacing's, so a
-// /compact the person types is not seen; a /clear is the same to the offers.
+// /compact the person types is not seen; a /clear is the same to the pane.
 export const COMPACT_DROP = 50000;
 export const compactedBetween = (before, after) => typeof before === 'number' && typeof after === 'number'
   && before - after >= COMPACT_DROP && after <= before / 2;
-export const offerDue = (level, tokens, offered) => !!level && (offered[level] == null || tokens >= offered[level] + OFFER_STEP);
-// whether a pause may be told (the now row): the first at this size, the
-// same pause again (before the lapse, then after it), or 250 000 tokens on
-export const pauseDue = (tokens, pause, offered) => offered.now == null || (pause != null && offered.nowPause === pause)
-  || (typeof tokens === 'number' && tokens >= offered.now + OFFER_STEP);
-export const offerText = (level, tokens) => (level === 'urge'
-  ? 'This session is ' + kTok(tokens) + ' tokens, and every turn sends all ' + kTok(tokens) + ' again. Compact now to cut that.'
-  : 'This session is ' + kTok(tokens) + ' tokens. Compacting now makes every later turn cheaper.');
-// now: the cache lapses LAPSE_LEAD before it does, and once it has
-export const LAPSE_LEAD = 10 * 60 * 1000;
-export const nowText = (tokens, lapsed) => (lapsed
-  ? 'This session is ' + kTok(tokens) + ' tokens and its cache has lapsed, so the next turn stores all of it again. Compacting first is cheaper.'
-  : 'This session is ' + kTok(tokens) + ' tokens, and its cache lapses in about ' + Math.round(LAPSE_LEAD / 60000) + ' minutes. Then the next turn stores all of it again. Compacting now is cheaper.');
-export const compactedText = (before, after) => (before && after
-  ? ICON.compacted + ' compacted from ' + kTok(before) + ' to ' + kTok(after) + ' tokens.'
-  : ICON.compacted + ' compacted.');
-// Compact now that the engine refused: its reason (one line, 120 characters
-// at most), and /compact in the box to send, where the box took it
-export const compactFailedText = (reason, filled) => {
-  // the engine's words may carry the plugin's name already ("pacing: $.session…")
-  const why = typeof reason === 'string' ? reason.replace(/\s+/g, ' ').trim().replace(/^pacing:\s*/i, '') : '';
-  const short = why.length > 120 ? why.slice(0, 119) + '…' : why;
-  return ICON.failed + ' the compaction did not start' + (short ? ': ' + short.replace(/[.\s]+$/, '') : '') + '. '
-    + (filled ? '/compact is in the box: press Enter to send it.' : 'Type /compact to run it.');
-};
 
 // ---- what fills the session's context ----
 // The engine breaks the window down by category as /context does
@@ -85,8 +28,7 @@ export const compactFailedText = (reason, filled) => {
 // where it compacts by itself, the Messages row's total, and the fixed parts
 // (system prompt, tools, memory, skills) largest first. Categories are told
 // apart by `kind`; the Messages row is the one the engine names so (its name
-// is the only mark it has). No split of the large results: compacting is
-// what the module offers when the session is large (the user's word).
+// is the only mark it has). No split of the large results (the user's word).
 export const contextLines = bd => {
   const lines = [];
   if (bd && typeof bd.totalTokens === 'number') {
@@ -222,66 +164,10 @@ export async function autoCompactCheck($, ac, model) {
   } catch { /* the next start or change */ } finally { ac.busy = false; }
 }
 
-// ---- what the band's compaction buttons do ----
-// (as "what the band's buttons do" in switch.mjs: `pr` is the copy's memory
-// a press reads and writes)
-// /compact as if typed (command.run, queued until the session is free); it
-// resolves once the compaction has run, and throws where none started. The
-// toast that it waits is called off as the compaction starts (the
-// /compact hook as it runs, or the turn's end), so it shows only while the
-// session is busy.
-async function typedCompact($, pr) {
-  // Only while a turn runs: an idle session starts /compact at once, and
-  // the session.compact hook that would call the toast off may never run
-  // (an organization's plugin ahead of pacing passes the event on past it,
-  // seen live 0.9.65), so it said "runs as soon as the session is free"
-  // over a compaction already under way. A turn's end calls it off too.
-  const waited = pr.working ? whileWaiting($, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT) : () => {};
-  pr.waited = waited;
-  try {
-    const ran = await $.command.run({ command: 'compact', args: COMPACT_INSTRUCTIONS });
-    if (commandFailed(ran)) throw new Error((ran && ran.text) || 'the /compact command failed');
-  } finally { waited(); if (pr.waited === waited) pr.waited = null; }
-}
-// The direct call did not compact (`err`). The engine rejects it while a
-// turn runs, and in the desktop app always: "$.session.compact: not
-// available in a headless (-p / SDK) session yet: compaction here runs
-// inside a turn" (seen live), while a typed /compact works there. So
-// /compact runs as if typed; only where that fails too does a toast give the
-// engine's reason and /compact go in the box. Whether a compaction ran. The
-// one place for it: the band's Compact now comes here.
-async function compactTyped($, pr, err) {
-  try { await typedCompact($, pr); return true; } catch (err2) {
-    let filled = false;
-    try { const f = await $.prompt.fill({ text: '/compact', mode: 'replace' }); filled = !f || f.isFilled !== false; } catch { /* the toast alone */ }
-    $.ui.toast(compactFailedText((err2 && err2.message) || (err && err.message), filled), { timeoutMs: TOAST_LONG });
-    return false;
-  }
-}
-// Compact now, for the offer `shown` ({ tokens }: the band's row): the
-// compaction, and a toast with the sizes.
-// Whether it ran as a typed /compact, which hands back no sizes: the
-// caller reads the context again (afterCompaction).
-// `pr.compacting` is set by the press that asked (see register: one at a
-// time) and cleared here, however it ends.
-export async function compactNow($, pr, shown) {
-  try {
-    let r;
-    try { r = await $.session.compact({ instructions: COMPACT_INSTRUCTIONS }); } catch (err) {
-      if (await compactTyped($, pr, err)) { $.ui.toast(ICON.compacted + ' compacted.'); pr.compacted(null); return true; }
-      return false;
-    }
-    if (r && r.skip) { $.ui.toast(ICON.failed + ' the compaction did not run: ' + r.skip, { timeoutMs: TOAST_LONG }); return; }
-    $.ui.toast(compactedText((r && r.tokensBefore) || shown.tokens, r && r.tokensAfter));
-    pr.compacted((r && r.tokensAfter) || null);
-    return false;
-  } finally { pr.compacting = false; redraw($); }
-}
-// After a /compact: a typed one (the /compact hook) or a press's (its
-// caller), not session.compact alone: an organization's plugin ahead of
-// pacing passes that on past it. The offers start over, as at a compaction seen at a
-// measure, and the context is read again for the pane (`cs`, see
-// register); where the read gives nothing, the next measure gives the size.
+// After a /compact the person typed (the /compact hook), not session.compact
+// alone: an organization's plugin ahead of pacing passes that on past it.
+// The context is read again for the pane (`cs`, see register); where the
+// read gives nothing, the next measure gives the size.
 export async function afterCompaction($, cs) {
   cs.reset();
   try { const bd = await breakdownNow($); if (bd) cs.take(bd); } catch { /* the next measure */ }

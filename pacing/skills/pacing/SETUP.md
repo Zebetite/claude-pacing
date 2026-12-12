@@ -38,11 +38,11 @@ pacing runs on the defaults, and this changes them.
    A change is written as `layout scifi` or `layout modern` with the
    rest in step 4; on "Keep the defaults", by itself.
 
-   Where step 1 shows the offers to compact, the toasts about running
-   subagents or the nudge as off (a new install starts with the three
-   off), ask one more question in the same call: **Turn the notices on**
-   or **Keep them off**. On the first, write `notify on + compact on +
-   nudge on` as in step 4, on "Keep the defaults" too, and say so.
+   Where step 1 shows the toasts about running subagents or the nudge
+   as off (a new install starts with both off), ask one more question
+   in the same call: **Turn the notices on** or **Keep them off**. On
+   the first, write `notify on + nudge on` as in step 4, on "Keep the
+   defaults" too, and say so.
 3. On "Change the models", ask, with the current values first, marked
    "(current)":
    - the tiers (2 to 6), and each tier's model and effort;
@@ -64,6 +64,6 @@ pacing runs on the defaults, and this changes them.
    `remove <n>`, `weight <n>`, `next on|off`, `premium <model>|none`,
    `fallback <model> <effort>|none`, `reader <model> <effort>|ladder`,
    `verifier <model> <effort>|ladder`, `autocompact <tokens>|auto|off`,
-   `notify on|off`, `compact on|off`, `nudge on|off`, `layout scifi|modern`. It stops at the first one that is
+   `notify on|off`, `nudge on|off`, `layout scifi|modern`. It stops at the first one that is
    refused and says which. Show the result. Give no step for the model
    menu: the plugin hands work to subagents on the right models itself.

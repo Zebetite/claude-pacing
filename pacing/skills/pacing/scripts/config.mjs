@@ -215,7 +215,6 @@ const show = c => {
   console.log('reader agent: ' + readerText(c) + ' (bulky reading)');
   console.log('verifier agent: ' + verifierText(c) + ' (plain test runs; checks to judge: the lowest tier)');
   console.log('next-session model switch: ' + (c.setNextModel === false ? 'off' : 'on'));
-  console.log('offers to compact a large session: ' + (c.compactAsk === false ? 'off' : 'on'));
   console.log('toasts about running subagents: ' + (c.agentNotices === false ? 'off' : 'on'));
   console.log('offers to switch this session to the recommended model or effort: ' + (c.switchAsk === false ? 'off' : 'on'));
   console.log('role agents held to the routing\'s model and effort: ' + (c.enforceRouting === false ? 'off' : 'on'));
@@ -226,6 +225,8 @@ const show = c => {
   console.log('data folder: ' + dataDir);
 };
 const fail = m => { console.log(m); process.exit(1); };
+// what compact on|off answers since the offers to compact went
+const COMPACT_GONE = 'pacing no longer offers to compact (0.9.95): compact on and compact off change nothing; type /compact when you want to compact.';
 const checkModel = m => { if (!MODELS[m]) fail('model must be one of ' + Object.keys(MODELS).join(', ')); };
 const checkEffort = e => { if (!EFFORTS.includes(e)) fail('effort must be one of ' + EFFORTS.join(', ')); };
 const tierNo = (c, a) => { const n = Number(a); if (!(Number.isInteger(n) && n >= 1 && n <= c.tiers.length)) fail('tier must be 1 to ' + c.tiers.length); return n; };
@@ -355,7 +356,8 @@ if (cmd === 'apply') {
     }
     // an agent record or a note answers in a line of its own; a setting shows
     // the whole config, once at the end
-    if (['agent', 'note'].includes(bare(g)[0])) process.stdout.write(r.stdout);
+    // (and compact, which sets nothing since 0.9.95: its one line)
+    if (['agent', 'note', 'compact'].includes(bare(g)[0])) process.stdout.write(r.stdout);
     else settings = true;
   }
   configNotes = [];
@@ -773,11 +775,11 @@ switch (cmd || 'show') {
     }); show(cfg);
     break;
   }
+  // The offers to compact went (0.9.95, the user's word: "remove compact
+  // now"): compact on and compact off, from an older setup or habit, answer
+  // so and change nothing. A config.json's compactAsk is ignored (RETIRED).
   case 'compact': {
-    mutate(cfg => {
-      if (a !== 'on' && a !== 'off') fail('compact on | compact off');
-      cfg.compactAsk = a === 'on';
-    }); show(cfg);
+    console.log(COMPACT_GONE);
     break;
   }
   // the pane's Models this session: hidden unless set on (paneModels; the
@@ -847,7 +849,6 @@ switch (cmd || 'show') {
       const c = defaults();
       c.installed = keep.installed || c.installed;
       if (keep.setNextModel === false) c.setNextModel = false;
-      if (keep.compactAsk === false) c.compactAsk = false;
       if (keep.agentNotices === false) c.agentNotices = false;
       if (keep.switchAsk === false) c.switchAsk = false;
       if (keep.enforceRouting === false) c.enforceRouting = false;
@@ -862,5 +863,5 @@ switch (cmd || 'show') {
     break;
   }
   default:
-    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | enforce on|off | nudge on|off | models on|off | layout scifi|modern | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | first [fit|welcome|done] | handover [new|done]');
+    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | notify on|off | switch on|off | enforce on|off | nudge on|off | models on|off | layout scifi|modern | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | first [fit|welcome|done] | handover [new|done]');
 }

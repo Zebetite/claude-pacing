@@ -39,7 +39,7 @@ describe('a new install: the flag and the quiet settings', () => {
   test('the first start creates config.json with the notices off, and the flag, once', withHome(s => {
     assert.equal(start(s, 'a').includes('WELCOME'), false);
     const c = cfgOf(s);
-    assert.deepEqual([c.agentNotices, c.compactAsk, c.workNudge], [false, false, false]);
+    assert.deepEqual([c.agentNotices, c.workNudge, 'compactAsk' in c], [false, false, false]);
     // the rest as the defaults have it: the switch toasts, the hold, the ladder, Fable above it
     assert.deepEqual([c.switchAsk, c.enforceRouting, c.setNextModel, c.premium, c.autoCompact], [true, true, true, 'fable', 750000]);
     assert.deepEqual(c.tiers.map(t => t.model + ' ' + t.effort), ['opus high', 'opus medium', 'sonnet medium']);
@@ -52,7 +52,6 @@ describe('a new install: the flag and the quiet settings', () => {
     s.config(['init']);
     assert.deepEqual([s.read('config.json'), s.read('first-run.json')], [cfgText, flagText]);
     const show = s.config([]).out;
-    assert.match(show, /^offers to compact a large session: off$/m);
     assert.match(show, /^toasts about running subagents: off$/m);
     assert.match(show, /^nudge when the session does an agent's work itself: off$/m);
     assert.match(show, /^offers to switch this session to the recommended model or effort: on$/m);
@@ -63,19 +62,19 @@ describe('a new install: the flag and the quiet settings', () => {
       const s = sandbox();
       try {
         assert.equal(s.config(cmd).code, 0, cmd.join(' '));
-        assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).compactAsk, cfgOf(s).workNudge, s.exists('first-run.json')], [false, false, false, true], cmd.join(' '));
+        assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).workNudge, s.exists('first-run.json')], [false, false, true], cmd.join(' '));
       } finally { s.cleanup(); }
     }
   });
   test('the notices come back with their commands, and reset keeps what is off', withHome(s => {
     s.config(['init']);
-    const r = s.config(['apply', 'notify', 'on', '+', 'compact', 'on', '+', 'nudge', 'on']);
+    const r = s.config(['apply', 'notify', 'on', '+', 'nudge', 'on']);
     assert.equal(r.code, 0);
-    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).compactAsk, cfgOf(s).workNudge], [true, true, true]);
+    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).workNudge], [true, true]);
     assert.match(r.out, /^nudge when the session does an agent's work itself: on$/m);
     s.config(['nudge', 'off']);
     s.config(['reset']);
-    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).compactAsk, cfgOf(s).workNudge], [true, true, false]);
+    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).workNudge], [true, false]);
     const bad = s.config(['nudge', 'maybe']);
     assert.deepEqual([bad.code, bad.out.trim(), bad.err], [1, 'nudge on | nudge off', '']);
     // a value that is no switch is dropped with a note, and the default (on) stands
@@ -100,7 +99,6 @@ describe('an install from before: nothing changes', () => {
     assert.equal(s.exists('first-run.json'), false);
     // a key it lacks reads as before: on
     const show = s.config([]).out;
-    assert.match(show, /^offers to compact a large session: on$/m);
     assert.match(show, /^toasts about running subagents: on$/m);
     assert.match(show, /^nudge when the session does an agent's work itself: on$/m);
     // and nothing a new install is given once reaches it
@@ -121,7 +119,7 @@ describe('an install from before: nothing changes', () => {
     // damaged: the defaults as they were (on), a copy kept, no flag
     s.write('config.json', '{ not json');
     s.config(['weight', '2']);
-    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).compactAsk, cfgOf(s).workNudge], [true, true, true]);
+    assert.deepEqual([cfgOf(s).agentNotices, cfgOf(s).workNudge], [true, true]);
     assert.equal(s.exists('first-run.json'), false);
   }));
 });

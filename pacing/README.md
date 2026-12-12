@@ -38,11 +38,11 @@ needs Node.js 18 or later.
 - the pacing pane beside the chat, in the desktop app; a click on an
   agent there opens its transcript in a pane of its own;
 - a toast when the budget gets more than 5 points over its line or the
-  week is nearly used, and now and then a row above the prompt that offers to compact a
-  large session or to switch to less effort; a session that runs on
-  Fable gets a toast that recommends Opus 5.5 high when Fable is out, or
-  20 points or more over its line (nothing is compacted or switched
-  without your click);
+  week is nearly used, and now and then a row above the prompt that offers to
+  switch to less effort; a session that runs on Fable gets a toast that
+  recommends Opus 5.5 high when Fable is out, or 20 points or more over
+  its line (nothing is switched without your click; pacing never offers
+  to compact);
 - one line from Claude when it hands work to a subagent, saying which
   agent, which model and what for, and the result in the same session;
   independent parts of a task go to several agents at once, so the work
@@ -152,9 +152,9 @@ install of this skill (`~/.claude/skills/pacing`) if there is one. The
 pane shows your budget; `/pacing:pacing setup` changes the models.
 
 **First run.** A new install (no `config.json` in the data folder
-before) starts quiet: the toasts about subagents, the offers to compact
-and the nudge to hand work over are off (`notify`, `compact`, `nudge`;
-`/pacing:pacing setup` turns them on with one question), and the status
+before) starts quiet: the toasts about subagents and the nudge to hand
+work over are off (`notify`, `nudge`; `/pacing:pacing setup` turns
+them on with one question), and the status
 line, the pane and the toast when Fable is out or far over its line
 stay. In its first session the pane shows a welcome once, until **Got
 it**: "This week: 36 % used, the budget line is at 47 % today." and two

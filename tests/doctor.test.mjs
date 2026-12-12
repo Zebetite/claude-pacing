@@ -32,7 +32,7 @@ const healthy = () => {
   writeLog(s, [reading(-200, { source: undefined, full: undefined }), e]);
   writeState(s, { ...e, delta: -5, next: { model: 'fable', label: 'Fable 5.2', effort: 'high' } });
   s.writeConfig({ tiers: [{ model: 'fable', label: 'Fable 5.2', effort: 'high' }, { model: 'opus', label: 'Opus 5.5', effort: 'medium' }, { model: 'sonnet', label: 'Sonnet 5.5', effort: 'medium' }],
-    lastDayWeight: 1.5, setNextModel: true, compactAsk: true, agentNotices: true, switchAsk: true, autoReload: true, agentsPanel: 'auto', premium: 'fable',
+    lastDayWeight: 1.5, setNextModel: true, agentNotices: true, switchAsk: true, autoReload: true, agentsPanel: 'auto', premium: 'fable',
     fallback: { model: 'opus', effort: 'high' }, reader: { model: 'haiku', effort: 'medium' }, verifier: { model: 'haiku', effort: 'medium' }, installed: '2026-11-01' });
   s.write('rate.json', JSON.stringify({ v: 2, reset: RESET, from: 10, to: 16, usd: 0.0738, carried: null }) + '\n');
   s.write(agentsFile(s), record(-60) + record(-30, { resumed: true }));
@@ -68,7 +68,7 @@ describe('doctor.mjs', () => {
       isOk(r, 'reading', /^the last is 10 min old, automatic and full$/);
       isOk(r, 'per-model', /^Fable 5\.2 read 10 min ago, at 30 %$/);
       isOk(r, 'week', /^resets Thu 19 Nov 12:00, in 6 days; the log agrees$/);
-      isOk(r, 'settings', /^compact on, notify on, switch on, enforce on, nudge on, 3 tiers$/);
+      isOk(r, 'settings', /^notify on, switch on, enforce on, nudge on, 3 tiers$/);
       isOk(r, 'next model', /^a reading sets settings\.json; no desktop app preset found$/);
       isOk(r, 'token rate', /^learned, \$0\.0123 per point, from 6 points this week$/);
       isOk(r, 'agents', /^2 records, the last 30 min ago$/);
@@ -200,13 +200,14 @@ describe('doctor.mjs', () => {
   test('settings: an unknown key and a value no command writes are named', () => {
     const s = healthy();
     try {
-      s.writeConfig({ compactAsk: true, colour: 'blue', speed: 2 });
+      s.writeConfig({ switchAsk: true, colour: 'blue', speed: 2 });
       isWarn(doctor(s), 'settings', /^unknown settings: colour, speed -> remove it from config\.json: nothing reads it$/);
-      s.writeConfig({ switchAsk: 'yes', compactAsk: 'no', theme: 1 });
-      isWarn(doctor(s), 'settings', /^the offers to compact are not on or off, and 1 more; unknown setting: theme -> type \/pacing setup to set it again$/);
-      // the panel's setting is gone: an old key is ignored, never named
-      s.writeConfig({ compactAsk: false, agentsPanel: 'off', tiers: [{ model: 'opus', effort: 'high' }, { model: 'haiku', effort: 'low' }] });
-      isOk(doctor(s), 'settings', /^compact off, notify on, switch on, enforce on, nudge on, 2 tiers$/);
+      s.writeConfig({ switchAsk: 'yes', workNudge: 'no', theme: 1 });
+      isWarn(doctor(s), 'settings', /^the offers to switch model or effort are not on or off, and 1 more; unknown setting: theme -> type \/pacing setup to set it again$/);
+      // the panel's setting and the offers to compact (0.9.95) are gone: an
+      // old key is ignored, never named, whatever it holds
+      s.writeConfig({ compactAsk: 'no', agentsPanel: 'off', tiers: [{ model: 'opus', effort: 'high' }, { model: 'haiku', effort: 'low' }] });
+      isOk(doctor(s), 'settings', /^notify on, switch on, enforce on, nudge on, 2 tiers$/);
     } finally { s.cleanup(); }
   });
 

@@ -99,9 +99,9 @@ lower tiers. `/pacing-status` shows how much each model is used.<!-- /help -->
 in the desktop app, a pane beside the chat with the time left today, the
 meters and the agents at work, in one of two layouts; a toast when the budget gets more than 5 points over its
 line or the week is nearly used; now and then a row above the prompt that
-offers to compact a large session or to switch to less effort, and for a
-session on Fable a toast that recommends another model when Fable is out
-or far over its line (nothing is compacted or switched without your click);
+offers to switch to less effort, and for a session on Fable a toast that
+recommends another model when Fable is out or far over its line (nothing
+is switched without your click);
 and one line from Claude when it hands work to a subagent. Work that
 splits into independent parts goes to several agents at once, so it is
 done sooner. The recommended model and effort for *new* sessions are
@@ -111,11 +111,10 @@ after an automatic one when that default moves onto Fable or off it;
 `/pacing next off` turns that off.
 
 **The first run.** A new install starts quiet: the toasts about
-subagents, the offers to compact and the nudge to hand work over are
-off. The status line, the pane and the toast when Fable is out or far
-over its line are as described here. `/pacing setup` turns the notices
-on with one question (or `/pacing notify on`, `/pacing compact on` and
-`/pacing nudge on`). In the first session the pane shows a welcome, first
+subagents and the nudge to hand work over are off. The status line, the
+pane and the toast when Fable is out or far over its line are as
+described here. `/pacing setup` turns the notices on with one question
+(or `/pacing notify on` and `/pacing nudge on`). In the first session the pane shows a welcome, first
 in it, until you press **Got it** or the session ends:
 
     This week: 36 % used, the budget line is at 47 % today.
@@ -491,16 +490,16 @@ has no colour of its own:
 | ⚠️ | the weekly meter, or Fable's, got more than 5 points over its budget line |
 | 🔴 | the week is nearly used, or Fable is out until the reset |
 | 🔁 | the session's model or effort was switched |
-| ❌ | something did not happen: a switch that did not take, a compaction that did not run |
+| ❌ | something did not happen: a switch that did not take, an auto-compact window that was not set |
 | 📦 | a new version waits for `/reload-plugins` |
-| 🗜️ | the session was compacted |
-| 💤 | the session's cache lapsed in a pause |
 
-A start, a switch and a compaction stay 4 seconds; the
+A start and a switch stay 4 seconds; the
 others stay 15, and holding the pointer over a toast keeps it. A row
 above the prompt leads with the same icon as the toast for the same
-matter. One row shows at a time: a switch away from a model that is out
-or held first, then the offer to compact, then the new-version row.
+matter. One row shows at a time: the Switch row first, then the new-version
+row. The plugin never offers to compact (since 0.9.95): `/compact` is
+yours to type, and Claude Code compacts by itself at its auto-compact
+window.
 
 A level toast comes only when the level gets worse, to more than 5
 points over the budget line or to the week nearly used. It says the pane's bands, by the
@@ -547,7 +546,7 @@ again at the new model's price. The toast then says so, with what it
 costs of the budget (`A switch stores this session's 400k tokens again
 (about 20m of the budget): compact first.`), so that the switch stores
 only the summary. Pressed while the session is busy, a switch of effort
-or a compaction runs as soon as the session is free, and a toast says so.
+runs as soon as the session is free, and a toast says so.
 `/pacing switch off` turns both the toast and the row off.
 
 ## The role agents and delegation
@@ -662,7 +661,7 @@ in the toasts, the row above the prompt, the pane and `/pacing-status`.
 An agent shows the moment the session calls it, and a reload of the
 plugins keeps a running agent as it was. An agent that works on in the
 background after the turn ends gets a row above the prompt, under the
-offer to compact: `In the background: ⏳ implementer: Auto-reload on
+Switch row or the new-version row: `In the background: ⏳ implementer: Auto-reload on
 plugin update, editing step 2 of 4, 2m`. The session also says in one
 line which agent it started, on which model and effort, and for what.
 
@@ -742,26 +741,15 @@ window, since a window can be large or small:
 | from 400 000 | compact the conversation at the next natural break (`/compact`), then go on in this session, whatever the next task is: the work stays and every later turn sends less. A task unrelated to the session's work is a reason to compact first, not to leave |
 | from 650 000 | compact first if that has not been done; a next task with a clear outcome goes whole to one fresh agent, without asking you, and its outcome comes back here. A new session is never offered: the session names one only when it cannot be compacted or you ask for one, and writes a handover then |
 
-**An offer to compact.** When a turn ends in a session of 400 000 tokens
-or more, a row above the prompt says how large it is, with **Compact
-now** and **Not now**. From 650 000 tokens the row is in the warning
-colour and says what each turn sends again. It never interrupts, and it
-comes again only after the session has grown by another 250 000 tokens:
-at 400 000, 650 000 and 900 000 between two compactions. Left idle, the
-row turns to the warning colour 10 minutes before the cache lapses, and
-again once it has: compacting then costs less than the next turn storing
-it all again. Each size gets one warning about a pause: the next pause at
-about the same size brings no row and no toast. Compact now keeps the goal, the
-decisions and why, the open items, the files and commands that matter,
-and what was ruled out; one line then gives the size before and after.
-`/pacing compact off` turns the row off. A compaction you type yourself,
-or a `/clear`, ends the row too: the plugin sees the session's size fall
-by half or more. A `/clear` or a resume also starts the plugin's memory
-of the conversation over: its size, the pause, the offers made.
-
-**After a pause.** Nothing is said when you send a prompt after a long
-pause: Claude Code lets no plugin compact while a prompt waits to be
-sent, which is why the offer to compact warns before the cache lapses.
+**No offer to compact.** The plugin has no row or button that offers to
+compact (the row above the prompt went with 0.9.95, the pane's Compact
+button with 0.9.93), and says nothing when you come back after a pause.
+You compact by typing `/compact`, and Claude Code compacts by itself at
+its auto-compact window (`/pacing autocompact`). The session itself is
+still told what the table above says, and may suggest `/compact` to you
+at a natural break. After a `/compact` the pane shows the size it
+compacted at, then the size after it. A `/clear` or a resume starts the
+plugin's memory of the conversation over: its size and its pause.
 
 **A whole task to one agent.** From 650 000 tokens every step the session
 takes itself costs a turn of its full size. So the session writes a brief
@@ -779,8 +767,8 @@ agents of its own.
 
 **Bulky reading.** Bulky reading (logs, test output, many files) goes to
 the reader agent for the same reason: what the agent reads never enters
-the session's context. When the session grows large anyway, the plugin
-offers to compact it (the offer to compact above).
+the session's context. When the session grows large anyway, the session
+suggests `/compact` at the next natural break (the table above).
 
 **What fills the context.** `/pacing-status` ends with the session's
 context: the total against the window and the point where it compacts by
@@ -891,7 +879,6 @@ Every other command works as before; the whole list:
 | `/pacing models on`, `/pacing models off` | shows or hides the pane's Models this session (hidden by default) |
 | `/pacing layout scifi`, `/pacing layout modern` | how the side pane is drawn: Sci Fi (HUD frames and segmented bars; the default) or Modern (flat sections and solid bars). The pane redraws in it at the turn's end; a pick in the welcome redraws it at once |
 | `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default; off in a new install) or off: when one starts and when one ends; the status line and the row above the prompt still show them |
-| `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default; off in a new install) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |
 | `/pacing autocompact 750k`, `/pacing autocompact auto`, `/pacing autocompact off` | where Claude Code compacts a session by itself: pacing sets its `/autocompact` at each session start and when the model changes, so the session compacts at this figure (Claude Code compacts a buffer of about 33k short of the window it is given, so pacing gives it that much more; 750k by default; 100k to 1M, as 750000, 750k or 0.75M). auto: Claude Code's own default (the pane then shows one dim line saying so, with no − or +). off: pacing leaves `/autocompact` alone, and the pane shows one dim line saying so |
 | `/pacing premium opus`, `/pacing premium none` | names the model the plan's per-model meter belongs to (Fable by default), or says the plan has none |
 | `/pacing fallback opus high`, `/pacing fallback none` | the tier that takes the top place while that meter is used up (Opus 5.5 high by default); none lets the remaining tiers move up |
@@ -949,5 +936,5 @@ Each thing has one name in the guide and in everything the plugin shows:
 | role agent | one of the four the plugin brings: reader, verifier, implementer, researcher |
 | side session | a session this one started in the desktop app; its status line leads with `sub`, and it counts among the Subagents |
 | status line | the plugin's line in the footer |
-| row | a line above the prompt with buttons, named by what it offers: the Switch row, the offer to compact, the new-version row; a button by its label, **Switch** |
+| row | a line above the prompt with buttons, named by what it offers: the Switch row, the new-version row; a button by its label, **Switch** |
 | toast | a message that shows for a few seconds and goes |

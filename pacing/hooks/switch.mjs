@@ -141,8 +141,8 @@ export const READ_BACK_LAG = 2000;
 // Work a press starts and must not wait for. A press hook that has waited
 // 10 s is dropped, and the command it queued with it (live: "ui.press hook
 // skipped: ran past its 10s budget", and no switch). A queued command waits
-// for the session to be free: /compact itself takes a minute, and a /model
-// queued behind one waits as long. So a press returns at once and its work
+// for the session to be free: a /model queued behind a /compact waits a
+// minute. So a press returns at once and its work
 // runs from a timer, which no dispatch waits on.
 export function later($, work) {
   const run = () => { Promise.resolve().then(work).catch(() => { /* its own toasts say what failed */ }); };
@@ -150,12 +150,7 @@ export function later($, work) {
 }
 // a queued command that has not run after this long gets a toast saying it waits
 export const RUN_WAIT = 1500;
-// /compact answers only once the compaction is over, a minute on: its toast
-// waits longer, and is called off as the compaction starts (the user's word:
-// no "runs as soon as" when it starts right away)
-export const COMPACT_RUN_WAIT = 4000;
 export const switchWaitText = target => ICON.switched + ' the switch to ' + target.label + (target.effort ? ' ' + target.effort : '') + ' runs as soon as the session is free.';
-export const COMPACT_WAIT_TEXT = ICON.compacted + ' compacting: /compact runs as soon as the session is free.';
 export const switchedText = (target, nowModel, nowEffort, was = null) => (sameModel(nowModel, target.model)
   ? ICON.switched + ' this session now runs on ' + modelLabel(nowModel) + (nowEffort ? ' ' + nowEffort : target.effort ? ' ' + target.effort : '')
     + (typeof was === 'string' && was && !sameModel(was, target.model) ? '; the model menu may still show ' + modelLabel(was) : '') + '.'
@@ -167,12 +162,7 @@ export const switchedText = (target, nowModel, nowEffort, was = null) => (sameMo
 // Button's onPress is handed the press and no `$`, so the drawing gives
 // each button a one-line closure over its own `$` that calls one of these.
 // `pr` is what a press reads and writes of the copy's memory (see
-// register): the model and effort last set and run on (ss, here), what
-// calls off the toast of a queued /compact (waited), and compacted(tokens)
-// after a compaction: the offers start over, and the pane's context keeps
-// the size the /compact hook set (the user's word, 0.9.50: the value
-// before and after a compaction, by the engine or by a press), at
-// `tokens` where known.
+// register): the model and effort last set and run on (ss, here).
 
 // A toast when a queued command has not run after `wait`: the session is
 // busy, and the command runs when it is free. Answers what calls it off.

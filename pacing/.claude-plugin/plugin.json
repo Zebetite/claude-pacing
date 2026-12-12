@@ -1,6 +1,6 @@
 {
   "name": "pacing",
-  "version": "0.9.94",
+  "version": "0.9.95",
   "icon": "./.claude-plugin/icon.png",
   "license": "MIT",
   "homepage": "https://github.com/Zebetite/claude-pacing",

@@ -60,7 +60,6 @@ export const defaults = () => ({
   tiers: [tier('opus', 'high'), tier('opus', 'medium'), tier('sonnet', 'medium')],
   lastDayWeight: 1.5,
   setNextModel: true,
-  compactAsk: true,
   agentNotices: true,
   switchAsk: true,
   enforceRouting: true,
@@ -73,13 +72,13 @@ export const defaults = () => ({
   verifier: { model: 'haiku', effort: 'medium' },
 });
 // What a new install's config.json holds (0.9.91): the defaults, with the
-// notices off that a first day does not need: the toasts about subagents,
-// the offers to compact and the nudge to hand work over. Written into the
+// notices off that a first day does not need: the toasts about subagents
+// and the nudge to hand work over. Written into the
 // file as it is created (config.mjs), so it holds for that install alone: a
 // config.json from before keeps what it has, and a key it lacks reads as
 // the default above, on. The status line, the pane and the toast when the
 // per-model meter's model is out or held stay as they are.
-export const QUIET = { compactAsk: false, agentNotices: false, workNudge: false };
+export const QUIET = { agentNotices: false, workNudge: false };
 export const newInstall = () => ({ ...defaults(), ...QUIET });
 // what /autocompact takes: a window from 100 000 to 1 000 000 tokens
 // the pane's two layouts, as the setting names them (the user's words: Sci Fi and Modern)
@@ -114,7 +113,6 @@ export const checkConfig = raw => {
   drop('reader', helperOk, 'the reader\'s model is not a known model and effort');
   drop('verifier', helperOk, 'the verifier\'s model is not a known model and effort');
   drop('setNextModel', v => typeof v === 'boolean', 'the next-session switch is not on or off');
-  drop('compactAsk', v => typeof v === 'boolean', 'the offers to compact are not on or off');
   drop('agentNotices', v => typeof v === 'boolean', 'the toasts about running subagents are not on or off');
   drop('switchAsk', v => typeof v === 'boolean', 'the offers to switch model or effort are not on or off');
   drop('enforceRouting', v => typeof v === 'boolean', 'the routing held for role agents is not on or off');
@@ -129,7 +127,8 @@ export const checkConfig = raw => {
 // key is one no command reads (doctor.mjs names it), except a RETIRED one: a
 // setting since removed, left in older files and ignored. A new setting goes
 // in SETTINGS; a removed one moves to RETIRED.
-export const SETTINGS = ['tiers', 'lastDayWeight', 'premium', 'fallback', 'reader', 'verifier', 'setNextModel', 'compactAsk',
+export const SETTINGS = ['tiers', 'lastDayWeight', 'premium', 'fallback', 'reader', 'verifier', 'setNextModel',
   'agentNotices', 'switchAsk', 'enforceRouting', 'workNudge', 'autoCompact', 'layout', 'paneModels', 'installed', 'primary'];
-// (autoReload, 0.9.81: the new-version notice is always the row above the prompt)
-export const RETIRED = ['agentsPanel', 'autoReload'];
+// (autoReload, 0.9.81: the new-version notice is always the row above the prompt;
+// compactAsk, 0.9.95: pacing no longer offers to compact)
+export const RETIRED = ['agentsPanel', 'autoReload', 'compactAsk'];

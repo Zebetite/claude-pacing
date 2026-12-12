@@ -22,23 +22,19 @@ export const ICON = {
   stop: '🔴', // the week nearly used, or the per-model meter's model out
   better: '🟢', // on or under the budget line again
   switched: '🔁', // the session's model or effort switched, or a switch on offer
-  failed: '❌', // what did not happen: a switch that did not take, a compaction that did not run
+  failed: '❌', // what did not happen: a switch that did not take, an auto-compact window not set
   waiting: '📦', // a new version waiting for /reload-plugins
-  compacted: '🗜️', // compacted, or a compaction on offer
-  pause: '💤', // the cache lapsed, or is about to, in a pause
+  compacted: '🗜️', // no toast or row leads with it since 0.9.95 (compacted, or a compaction on offer)
+  pause: '💤', // no row leads with it since 0.9.95 (the cache lapsed, or was about to, in a pause)
   room: '💡', // no toast leads with it since 0.9.90 (room in the per-model meter, said to a session below it)
 };
-// Routine toasts (started, a switch or a compaction the person just pressed
-// for) stay the engine's 4 seconds; what should not be missed stays
-// TOAST_LONG: finished, a change of level, anything that did not happen or
-// needs a key.
+// Routine toasts (started, a switch the person just pressed for) stay the
+// engine's 4 seconds; what should not be missed stays TOAST_LONG: finished,
+// a change of level, anything that did not happen or needs a key.
 export const TOAST_LONG = 15000;
 // the icon of a reading's state: stop or the model out, over the line, within it
 export const levelIcon = j => (j.level === 'stop' || j.premiumOut ? ICON.stop
   : j.level === 'over' || j.level === 'throttle' || j.premiumHeld ? ICON.worse : ICON.better);
-// The engine tells a module nothing of the cache's lifetime (only a model
-// switch and a resumed session's start hear of it): an hour is assumed.
-export const CACHE_TTL = 60 * 60 * 1000;
 // prompts nobody typed: a pause before one is not the user's to act on, and a
 // warning there would use up the one the user should see
 // (a plugin's prompt counts as typed only when it carries the user's own words)
@@ -346,7 +342,7 @@ export const costText = (j, usd) => (!(usd > 0) || !j ? ''
 //   a toast when one starts and when one ends (`/pacing notify off` quiets
 //   the toasts; none while pacing's pane shows them);
 //   a background agent still running after the turn ended gets a row in the
-//   band above the prompt, under the offer to compact, never over it.
+//   band above the prompt, under the switch or new-version row, never over it.
 // Toasts and the row are one line each, within MSG_MAX.
 // The status line's agents part keeps within the room the surface gives it.
 // Where the desktop app or the mobile app draws the session, LINE_MAX_NARROW
