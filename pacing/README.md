@@ -37,8 +37,8 @@ needs Node.js 18 or later.
   unused), then the weekly meters;
 - the pacing pane beside the chat, in the desktop app; a click on an
   agent there opens its transcript in a pane of its own;
-- a toast when the budget gets far over its line or the week is nearly
-  used, and now and then a row above the prompt that offers to compact a
+- a toast when the budget gets more than 5 points over its line or the
+  week is nearly used, and now and then a row above the prompt that offers to compact a
   large session or to switch to less effort; a session that runs on
   Fable gets a toast that recommends Opus 5.5 high when Fable is out, or
   20 points or more over its line (nothing is compacted or switched
@@ -88,9 +88,11 @@ rules; `skills/pacing/SKILL.md` (reports and settings) and
 
 Open beside the chat from the session's start (`/pacing-pane` reopens
 it; with no view of the session attached yet, it waits and opens when
-one is): the week as a dial, the time left today to stay on budget, the
+one is): the time left today to stay on budget, the
 meters, the agents at work with their model and a bold bar of their steps,
-the context and the models. A click on an agent
+the context and where it compacts, and the models, in one of two layouts:
+Sci Fi (HUD frames, the default) or Modern (flat sections and solid bars),
+picked in the welcome or with `/pacing layout scifi|modern`. A click on an agent
 opens its transcript: in the terminal in the main view, in the desktop
 app in an "Agent transcript" pane that follows the agent while it runs.
 Sample figures
@@ -116,7 +118,7 @@ file list: the page shows a README's pictures as their descriptions):
 | `agents/*.md` | the four role agents the session delegates to: `reader`, `verifier`, `implementer`, `researcher`. One is kept while the next task builds on its last; the verifier and the researcher start fresh by default |
 | `skills/pacing/scripts/*.mjs` | `budget.mjs` (the rule), `config.mjs` (the ladder), `hook.mjs` (session start), `models.mjs` (the model table), `line.mjs` (the budget line, the pace and the trends, without files), `paths.mjs` (every path: Claude Code's folder, the data folder, a project's notes and handovers, the desktop app's files), `safe.mjs` (writes that several sessions can make at once without losing one), `doctor.mjs` (the self-check: is pacing working here, and what to do if not), `saved.mjs` (what handing work to agents on cheaper models saved this week), `estimate.mjs` (what this week's local sessions cost, from their transcripts: the first "Budget tokens" figure before the rate is learned) |
 | `hooks/hooks.json` | a SessionStart hook that creates the user's files at the first start (nothing is set up by hand), says "Pacing: within budget." when all is normal, one short line for a stale reading where the hooks module takes the next one by itself, and the last reading in full when something needs saying (over the line, Fable out or held, a stale reading without the module, a handover), hands the session the delegation rules in short (again after each compaction), and says when another session has been at work in the project; a SessionEnd hook that takes this session's mark off the project |
-| `hooks/readings.json`, `readings.mjs` | automatic readings after a turn, a status line with what is left of the budget and the weekly meters' usage (both always whole) and how many subagents run (that part shrinks to keep the line within 70 characters in the desktop app), the reports `/pacing-status` (also as `/pacing-usage`), `/pacing-doctor` and `/pacing-saved` without a model call, through a hooks module, on a Claude Code version that has them; an older one reads the file's empty `hooks` block and skips the module. `readings.mjs` registers the hooks; the parts are in the files beside it, each importing only those before it: `common.mjs`, `meters.mjs`, `card.mjs`, `switch.mjs`, `agents.mjs`, `compact.mjs`, `panes.mjs`, `nudge.mjs`, `status.mjs`, `commands.mjs`, and the drawings in `pane.mjs` and `agentview.mjs`. `readings.test.ts` tests it (`claude plugin test`) |
+| `hooks/readings.json`, `readings.mjs` | automatic readings after a turn, a status line with what is left of the budget and the weekly meters' usage (both always whole) and how many subagents run (that part shrinks to keep the line within 70 characters in the desktop app), the reports `/pacing-status` (also as `/pacing-usage`), `/pacing-doctor` and `/pacing-saved` without a model call, through a hooks module, on a Claude Code version that has them; an older one reads the file's empty `hooks` block and skips the module. `readings.mjs` registers the hooks; the parts are in the files beside it, each importing only those before it: `common.mjs`, `meters.mjs`, `card.mjs`, `switch.mjs`, `agents.mjs`, `compact.mjs`, `panes.mjs`, `nudge.mjs`, `status.mjs`, `commands.mjs`, and the drawings in `pane.mjs` (the Sci Fi layout and what both layouts share), `modern.mjs` (the Modern layout) and `agentview.mjs`. `readings.test.ts` tests it (`claude plugin test`) |
 
 The scripts run with `node` (Node.js 18 or later), which must be on the
 PATH of the shell Claude Code uses.
@@ -143,11 +145,22 @@ and need not be removed.
 Nothing to set up: the first session start creates the data folder with
 the default ladder, and takes over the files of an earlier standalone
 install of this skill (`~/.claude/skills/pacing`) if there is one. The
-pane shows your budget; `/pacing:pacing setup` changes the models. On a
-plan whose usage card has no per-model
-meter (no "Weekly · Fable" or similar line), run `/pacing:pacing
-premium none` once; on a plan that meters another model, name it
-(`premium opus`).
+pane shows your budget; `/pacing:pacing setup` changes the models.
+
+**First run.** A new install (no `config.json` in the data folder
+before) starts quiet: the toasts about subagents, the offers to compact
+and the nudge to hand work over are off (`notify`, `compact`, `nudge`;
+`/pacing:pacing setup` turns them on with one question), and the status
+line, the pane and the toast when Fable is out or far over its line
+stay. In its first session the pane shows a welcome once, until **Got
+it**: "This week: 36 % used, the budget line is at 47 % today." and two
+lines on what pacing does and where the settings are; where no pane has
+shown it, Claude says the same once at a session start. At the first
+reading in the desktop app the ladder is fitted to the plan: `premium
+none` where its usage has no per-model meter (no "Weekly · Fable" or
+similar line). Elsewhere run `/pacing:pacing premium none` once on such
+a plan; on a plan that meters another model, name it (`premium opus`).
+An install from before 0.9.91 keeps every setting it has.
 
 ## What is written where
 
@@ -156,8 +169,9 @@ folder, which an update replaces:
 
 | file | what |
 |---|---|
-| `config.json` | the ladder, the last-day weight, the per-model meter and its fallback, the reader's model, the next-session switch and the other settings (`compact`, `notify`, `switch`, `enforce`, `autocompact`) |
+| `config.json` | the ladder, the last-day weight, the per-model meter and its fallback, the reader's model, the next-session switch and the other settings (`compact`, `notify`, `switch`, `enforce`, `nudge`, `autocompact`) |
 | `log.jsonl`, `state.json` | the readings, and the last one for the hook |
+| `first-run.json` | marks a new install (written once, as `config.json` is created where there was none), and notes its welcome and the ladder's fit |
 | `line.json` | the newest reading's account-wide part (meters, budget line, what is left, the rate), which every session's status line takes in |
 | `rate.json`, `scan.json` | what a point of the weekly meter costs, as learned from the week's sessions, and where the last pass over each session's transcript left off, so the next one reads only what was added |
 | `BRIEF.local.md` | the user's own rules for subagents (never part of the plugin) |

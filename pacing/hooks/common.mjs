@@ -71,7 +71,8 @@ export const levelStepText = j => {
   if (j.level === 'throttle' && (j.routeLevel || 'throttle') === 'throttle') { const t2 = j.tierNames && j.tierNames[2]; return 'Most work goes to ' + (t2 ? t2 + ' ' : '') + 'subagents.'; }
   return '';
 };
-export const levelToastText = (was, j) => levelIcon(j) + ' ' + levelPhrase(was.level) + ' -> ' + levelPhrase(j.level)
+// (0.9.91: a level step inside one band, e.g. 5.2 points over, names the band once, not "a -> a")
+export const levelToastText = (was, j) => levelIcon(j) + ' ' + (bandWords(was) === bandWords(j) ? bandWords(j) : bandWords(was) + ' -> ' + bandWords(j))
   + (j.levelBy === 'premium' && j.premiumLabel ? ' (' + j.premiumLabel.split(' ')[0] + '\'s meter)' : '') + '. ' + levelStepText(j);
 // Only a level that got worse and calls for something is a toast (the user's
 // word: fewer messages): far over the line, or the week nearly used. A little
@@ -238,10 +239,31 @@ export const fullReadingAsk = j => (j && j.needFull
 // The case reported drew 33 characters before the ellipsis
 // ("🟡Tier 1 Sub Agent - 158% of Fable"), the circle counted as one.
 export const HEAD_MAX = 33;
+// The band the level is in, in the user's words: the pane's headline
+// (panes.mjs paneModel), the level's toast and the start line say the same
+// (the user's bands, 0.9.91: "Yes, same bands"). By the points of the meter
+// that set the level over its line (overOf), whole and at least 1 once over:
+// on or under it within budget, up to 5 over close to budget, up to 10 over
+// budget, past 10 far over budget; the week nearly used says so. Without the
+// figures, by the level. The routing levels and what is a toast stay as
+// they are. The start line's copy is line.mjs bandOf (tests/docs.test.mjs
+// holds the two equal: hooks import nothing from the scripts).
+export const BAND_WORDS = { ok: 'within budget', close: 'close to budget', over: 'over budget', far: 'far over budget', stop: 'the week is nearly used' };
+export const overBy = over => (typeof over === 'number' && over > 0 ? Math.max(1, Math.round(over)) : 0);
+export const bandOf = (level, over) => (level === 'stop' ? 'stop'
+  : typeof over !== 'number' ? ({ over: 'close', throttle: 'over' }[level] || 'ok')
+    : overBy(over) > 10 ? 'far' : overBy(over) > 5 ? 'over' : overBy(over) ? 'close' : 'ok');
+// the points over the line of the meter that set the level: the per-model
+// meter's where it did (levelBy), else the week's; null without the figures
+export const overOf = j => {
+  const at = j && (j.levelBy === 'premium' ? j.premium : j.all);
+  return typeof at === 'number' && typeof j.line === 'number' ? at - j.line : null;
+};
+export const bandWords = j => BAND_WORDS[bandOf(j.level, overOf(j))];
 // The levels in words that say which side of the budget line the week is:
 // "ahead" read as spending ahead of the budget, the opposite of its meaning.
-// One set of words, the pane's (paneModel's levelText), in the toasts too.
-const PHRASE = { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over the budget line', 'stop': 'the week is nearly used' };
+// Where a level is said without its points (the per-model meter's trend).
+const PHRASE = { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over budget', 'stop': 'the week is nearly used' };
 export const levelPhrase = level => PHRASE[level] || level || '';
 // What is left under today's budget line, wherever it shows: in tokens, by
 // the tokens per point of the weekly meter budget.mjs learned from what the

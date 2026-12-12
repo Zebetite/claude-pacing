@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { sandbox, scripts, RESET, FABLE_TOP, levelOf as printedLevel, lineOf as printedLine } from './helpers.mjs';
 import { MODELS, modelOf, meterLabel, defaults, setting } from '../pacing/skills/pacing/scripts/models.mjs';
 import { DAY, HOUR, r1, inForce, lineOf, paced, levelOf, below, trendOf, floorOf, sameWeek, pace, carriedPremium, premiumSince, fiveTrendOf,
-  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, premNextOf, premMediumOf, roleRouting, wordsOf, LEVEL_WORDS, PREM_FREE, PREM_FREE_KEEP, PREM_FREE_TREND, FULL_LINE, WEEK_FREE, WEEK_FREE_KEEP, UNUSED_KEEP, SCALE_FLOOR, UNUSED_MIN, ROUTINE_ROOM } from '../pacing/skills/pacing/scripts/line.mjs';
+  weeksOf, summarise, rateNext, rateOf, tierMaps, dateOf, badDateText, premRoomOf, premNextOf, premMediumOf, roleRouting, wordsOf, BAND_WORDS, PREM_FREE, PREM_FREE_KEEP, PREM_FREE_TREND, FULL_LINE, WEEK_FREE, WEEK_FREE_KEEP, UNUSED_KEEP, SCALE_FLOOR, UNUSED_MIN, ROUTINE_ROOM } from '../pacing/skills/pacing/scripts/line.mjs';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, (what || '') + ' ' + a + ' is not ' + b);
 // a week's allowance is 7.5 units by default: six days at 1 and the last 24 h
@@ -32,7 +32,7 @@ describe('the settings in force', () => {
       assert.deepEqual([s.readerCfg, s.verifierCfg], [{ model: 'haiku', effort: 'medium' }, { model: 'haiku', effort: 'medium' }]);
       assert.deepEqual([s.lastDayWeight, s.setNextModel, s.premium, s.premLabel], [1.5, true, 'fable', 'Fable 5.2']);
     }
-    assert.deepEqual(Object.keys(defaults()), ['tiers', 'lastDayWeight', 'setNextModel', 'compactAsk', 'agentNotices', 'switchAsk', 'enforceRouting', 'autoCompact', 'premium', 'fallback', 'reader', 'verifier']);
+    assert.deepEqual(Object.keys(defaults()), ['tiers', 'lastDayWeight', 'setNextModel', 'compactAsk', 'agentNotices', 'switchAsk', 'enforceRouting', 'workNudge', 'autoCompact', 'layout', 'premium', 'fallback', 'reader', 'verifier']);
     // a fresh object each time: a command changes the one it was handed
     defaults().tiers.push('x');
     assert.equal(defaults().tiers.length, 3);
@@ -676,10 +676,17 @@ describe('the week in sum', () => {
     assert.deepEqual(weeks[0].entries.map(e => e.all), [5, 30, 80]);
     const s = summarise(weeks[0], Date.parse(NEXT));
     // a day on pace, five at throttle, the last one ahead: in the words the
-    // user reads, "ahead" and "on pace" one share (0.9.81)
-    assert.deepEqual(s.shares, ['within budget 29 %', 'far over the budget line 71 %']);
-    assert.deepEqual(LEVEL_WORDS, { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over the budget line', 'stop': 'the week is nearly used' });
+    // user reads, "ahead" and "on pace" one share (0.9.81), the throttle by
+    // the pane's bands (0.9.91: 10 points over is over budget)
+    assert.deepEqual(s.shares, ['within budget 29 %', 'over budget 71 %']);
+    // the report's words for a level: the band by the points that give the
+    // level, by the level alone without them or where a trend raised it
+    assert.deepEqual(['ahead', 'on pace', 'over', 'throttle', 'stop'].map(l => wordsOf(l)), ['within budget', 'within budget', 'close to budget', 'over budget', 'the week is nearly used']);
+    assert.deepEqual([[-8, 'ahead'], [-2, 'on pace'], [3, 'over'], [5.2, 'throttle'], [7, 'throttle'], [10, 'throttle'], [12, 'throttle'], [30, 'stop']].map(([o, l]) => wordsOf(l, o)),
+      ['within budget', 'within budget', 'close to budget', 'close to budget', 'over budget', 'over budget', 'far over budget', 'the week is nearly used']);
+    assert.deepEqual([wordsOf('over', -3), wordsOf('throttle', -3), wordsOf('throttle', 3)], ['close to budget', 'over budget', 'over budget']);
     assert.deepEqual([wordsOf('over'), wordsOf('held')], ['close to budget', 'held']);
+    assert.ok([...new Set(['ahead', 'over', 'throttle', 'stop'].map(l => wordsOf(l))), wordsOf('throttle', 12)].every(w => Object.values(BAND_WORDS).includes(w)));
     assert.deepEqual([s.readings, s.last.all, s.over.length, s.peak.d], [3, 80, 1, 10]);
     // the week still running counts to now, not to its reset
     assert.deepEqual(summarise(weeks[1], Date.parse('2026-11-21T12:00:00.000Z')).shares, ['within budget 100 %']);

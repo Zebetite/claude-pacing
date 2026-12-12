@@ -40,8 +40,8 @@ a quarter of its line. From a line of 40 % on, the figures are the ones
 in the table.
 
 A specified change of several files or more than a few minutes goes to
-an implementer subagent on tier 1 (Opus 5.5 high) until the week is far
-over its budget line, beside the session, so you can go on talking to the
+an implementer subagent on tier 1 (Opus 5.5 high) until the week is more
+than 5 points over its budget line, beside the session, so you can go on talking to the
 session; a smaller one stays in the session. A Fable implementer costs the
 week about 2 to 2.7 times what an Opus 5.5 high one does for the same change, so
 it takes such changes only while the week itself has room (the first row).
@@ -96,8 +96,8 @@ pace. Once it reads `over`, work moves to
 lower tiers. `/pacing-status` shows how much each model is used.<!-- /help -->
 
 **What you will see.** A status line under the prompt after every turn;
-in the desktop app, a pane beside the chat with the week as a dial, the
-meters and the agents at work; a toast when the budget gets far over its
+in the desktop app, a pane beside the chat with the time left today, the
+meters and the agents at work, in one of two layouts; a toast when the budget gets more than 5 points over its
 line or the week is nearly used; now and then a row above the prompt that
 offers to compact a large session or to switch to less effort, and for a
 session on Fable a toast that recommends another model when Fable is out
@@ -110,6 +110,26 @@ app's default for new local sessions), after a reading you ask for, and
 after an automatic one when that default moves onto Fable or off it;
 `/pacing next off` turns that off.
 
+**The first run.** A new install starts quiet: the toasts about
+subagents, the offers to compact and the nudge to hand work over are
+off. The status line, the pane and the toast when Fable is out or far
+over its line are as described here. `/pacing setup` turns the notices
+on with one question (or `/pacing notify on`, `/pacing compact on` and
+`/pacing nudge on`). In the first session the pane shows a welcome, first
+in it, until you press **Got it** or the session ends:
+
+    This week: 36 % used, the budget line is at 47 % today.
+    Pacing hands work to subagents on cheaper models by itself, so the week lasts to its reset.
+    Settings: /pacing setup. The guide: /pacing-guide.
+
+Where no pane has shown it (a terminal, a view too narrow for the pane),
+Claude says the same once, at the first session start that has a
+reading. At the first reading with every meter the ladder is fitted to
+your plan: one whose usage has no per-model meter (no "Weekly · Fable"
+or similar line) gets `premium none`, and the welcome says so; one with
+such a meter keeps Fable above the ladder. An install from before 0.9.91
+keeps every setting it has and gets none of this.
+
 **A few words first** (the whole list is under "Words used here"):
 
 | word | means |
@@ -117,7 +137,8 @@ after an automatic one when that default moves onto Fable or off it;
 | budget line | how much of the week may be used by now; it steps up at midnight |
 | within budget | the weekly meter is at or under the budget line: tier 1 keeps judgment and quick work; bulky reading, test runs and contained hard tasks still go to subagents |
 | close to budget | up to 5 points past the line: the routing stays as it is |
-| far over the budget line | more than 5 points past it: nearly all work goes to cheaper models |
+| over budget | more than 5 and up to 10 points past it: nearly all work goes to cheaper models |
+| far over budget | more than 10 points past it: routed as over budget |
 | the week is nearly used | the weekly meter is at 95 % or more: wrap up |
 | Fable held | Fable's own meter is well past its budget line: Opus 5.5 high takes tier 1 and Fable is kept for the hardest tasks |
 | Fable out | Fable's own meter is at 100 %: used up until the weekly reset |
@@ -156,15 +177,18 @@ routine, trivial) go:
 |---|---|---|---|---|---|
 | within budget | at or under the budget line | tier 1 | tier 1, an implementer subagent | tier 2 | tier 1 |
 | close to budget | up to 5 points over the budget line | tier 1 | tier 1, an implementer subagent | tier 2 | tier 1 |
-| far over the budget line | more than 5 points over | tier 2, the session itself only for what tier 2 would get wrong | tier 2 | tier 2 | tier 2 |
+| over budget | more than 5 and up to 10 points over | tier 2, the session itself only for what tier 2 would get wrong | tier 2 | tier 2 | tier 2 |
+| far over budget | more than 10 points over | tier 2, the session itself only for what tier 2 would get wrong | tier 2 | tier 2 | tier 2 |
 | the week is nearly used | the weekly meter at 95 % or more | wrap up | | | |
 | Fable held (or whichever model the per-model meter belongs to) | that meter more than 5 points over the budget line, or its trend past 115 %, while Fable runs tier 1 | the fallback tier (Opus 5.5 high) takes tier 1 and Fable is kept for one contained hard task at a time; the weekly meter's level still decides the routing | | | |
 | Fable out | that meter at 100 %, on top of any level | the model drops out of the ladder and the fallback tier takes tier 1; the weekly meter's level still decides the routing | | | |
 
 Work steps down only once the weekly meter itself is more than 5 points
-over its line: close to budget routes as within budget. The level is the
+over its line: close to budget routes as within budget, and far over
+budget as over budget. The level is the
 meter's own distance from its line everywhere (the pane, a toast, the
-start line, the report): the trend is a figure beside it. The
+start line, the report), in the same words by the same points: the trend
+is a figure beside it. The
 session itself is recommended a step down only from 20 points over, or
 when the week is nearly used.
 
@@ -202,7 +226,7 @@ Opus 5.5 medium), unless specified changes go to Fable. The session's
 own effort stays as you set it.
 
 **Small work and bulky work.** Trivial work (a grep, a rename, one file
-summarised) stays in the session until the week is far over its line: starting a subagent
+summarised) stays in the session until the week is more than 5 points over its line: starting a subagent
 costs more on the weekly meter than doing a grep in the session. Bulky
 work is the exception at every level, however easy it is: log reading,
 test-suite runs and a pass over many files go to the lowest tier. What a
@@ -220,7 +244,7 @@ pane said within budget). It decides what goes unused (20 points or more:
 routine work at high effort; 10 or more: room for Fable). The per-model
 meter gets a trend of its own in the same way, from the readings that
 include it, and that one does move its level: past 100 %, at least close
-to budget; past 115 %, far over the budget line, which holds Fable (on
+to budget; past 115 %, far over budget, which holds Fable (on
 tier 1) or takes its room away, and the pane says so under Fable's bar.
 A projection only counts once the readings span 20 hours or more, so that
 they cover a night: a busy morning alone is shown as a trend but does not
@@ -277,7 +301,7 @@ shows the newest in the status line:
 
 That is what is left under today's budget line, as the time it lasts at
 the last hour's pace (`Budget: 40m over today` past the line; a toast says when
-it gets far over), then the two weekly meters' usage. `/pacing-status` shows the whole
+it gets more than 5 points over), then the two weekly meters' usage. `/pacing-status` shows the whole
 status line in words, with how this session's own use splits over the ladder's models
 (`🟡Fable 5.2 high 80%`), subagents included.<!-- /help -->
 
@@ -356,28 +380,32 @@ model. The exact rules are in INTERNALS.md.
 
 ### The pane
 
-A pane beside the chat, drawn as a ship's console. It opens by itself
+A pane beside the chat, in one of two layouts (below). It opens by itself
 when a session starts, as soon as the app shows the session, and again
 when the app has dropped it while you were away (a light look every 10
 seconds). Close it and it stays closed, in later sessions too, and the
 look stops, until you type `/pacing-pane`. From the top:
 
-- **The reactor**: how much of the week is used, with a white pointer at
-  the budget line and a word, NOMINAL or OVER LINE, for which side of it
-  you are on. Beside it, the time you have left to use today and stay on
-  budget ("9h 30m left to use today to stay on budget"; past the line,
-  "40m over today's budget"), never in tokens or dollars. While the week's
-  trend leaves room unused, it says so in place of "to stay on budget":
-  "9h 30m left to use today; room in the week".
+- **The headline**: the time you have left to use today and stay on
+  budget, an estimate at your pace, as a big figure ("9h 30m"), never in
+  tokens or dollars. Beside it a chip says where the week stands against
+  its budget line, by its points over it, in a colour from green to red:
+  "Within budget", "Close to budget · +3" (1 to 5 over), "Over budget · +8"
+  (to 10), "Far over budget · +13", or "The week is nearly used". Under
+  them "Est. left today" (past the line, "Est. over today"); while the
+  week's trend leaves room unused, it says so: "Est. left today · room in
+  the week". Both layouts draw it so.
 - **This week**: the weekly meter with its budget line, the per-model
   meter with its own, and the 5-hour window: when it resets, and when it
   would be full first at your pace.
-- **Context**: how full the session's context is, one figure, and from
-  300 000 tokens a **Compact** button. Under it, where Claude Code
-  compacts by itself ("Auto-compact at 750k"), with **−** and **+** (50k a
-  step) and **Auto**. A press saves the setting and sets it in Claude
-  Code at once. The terminal shows the words and the command instead.
-- **Agents at work**: each running agent as a small robot with its task;
+- **Context**: how full the session's context is and where it compacts
+  by itself ("183k, compacts at 300k"), its bar measured against that
+  point; with auto-compact left to Claude Code, its own point where known,
+  and with it off, the size alone. From 300 000 tokens a **Compact**
+  button. `/pacing autocompact` sets the point (see Commands). The
+  terminal shows the words and the command instead.
+- **Agents at work**: each running agent as a small robot with its task
+  (a check mark in its place once it is done);
   a click anywhere on its words or its time opens its
   transcript: in the terminal in the main view, in
   the desktop app in a pane of its own, "Agent transcript", with the task it
@@ -396,23 +424,28 @@ look stops, until you type `/pacing-pane`. From the top:
   run against its estimate. Then its model and effort (↑ or ↓ when
   stronger or weaker than the session's). Nothing is shown of its
   output: the card and the transcript say what it is doing. A finished
-  agent stays a minute with ✓ done. Long words, paths and links wrap
-  inside the pane.
-- **Background tasks**: each running agent's own task list, folded to
-  one row ("▸ update tests · 8 tasks, 3 done"); press it to open the
-  list (✓ done, ▸ under way, ○ to do) and again to fold it. Then shells,
-  monitors and workflows running in the background, how long each has
-  run, and for a minute after one ends, how it ended.
+  agent stays a minute with its check mark and how long it ran. Long
+  words, paths and links wrap inside the pane.
+- **Background tasks**: folded to one row, "▸ Background tasks · 2
+  running"; press it to open the section and again to fold it. Inside,
+  each running agent's own task list, folded to one row ("▸ update tests
+  · 8 tasks, 3 done"), which a press opens (✓ done, ▸ under way, ○ to
+  do); then shells, monitors and workflows running in the background, how
+  long each has run, and for a minute after one ends, how it ended.
 - **Models this session**: the share each model took. Hidden unless you
   turn it on: `/pacing models on` (`/pacing models off` hides it again).
 
-**Refresh** shows only while a figure is stale: no reading yet, readings
+**Refresh**, small text at the end of the Background tasks row (at the
+pane's end when there are none), shows only while a figure is stale: no reading yet, readings
 failing, the last reading 15 minutes old, or Fable's carried-over figure
 an hour old. Otherwise the pane follows every request, every compaction
 and your other sessions' readings by itself.
 
-The colours say how far over a budget line you are. From the line the
-weekly bar, the dial, the figures and the words blend from their normal
+The headline chip's colour follows the week's points over its line, in both
+layouts: green on the line, amber at 5 points over, orange at 10, red
+from 20 and when the week is nearly used, blending between them. The
+colours of the meters say how far over a budget line you are. From the line the
+weekly bar, its figure and its words blend from their normal
 colours to yellow, yellow at 5 points over; past that they run on to
 orange and red, red by 30 points over (on a bar, each cell by how far
 past the line it stands). Fable's meter is used more freely than the
@@ -421,7 +454,8 @@ words blend to yellow at 20 points over, stay yellow up to 40, turn
 orange by 60 and red by 80. Every shade keeps 30% of the normal colour
 it started from, so the yellows, oranges and reds stay a little
 softer. The budget line itself stays white
-(#EEEEEE) however far over. The context bar is green up to 300k tokens,
+(#EEEEEE) however far over. The context section's frame is a muted teal,
+so it sits back; its bar is a softer green up to 300k tokens,
 then blends to yellow, orange and red at its end, with some of its green
 kept all the way.
 
@@ -433,6 +467,18 @@ The pane measures the context again after each of your turns.
 too. In a terminal the pane has the same figures as rows of blocks,
 without the drawings.
 
+**Two layouts.** The same figures, drawn two ways; pick one in the
+welcome's **Sci Fi** and **Modern** buttons, in `/pacing setup`, or with
+`/pacing layout scifi` and `/pacing layout modern`:
+
+- **Sci Fi** (the default): a ship's console, each section in a HUD
+  frame of its own colour, segmented bars, headings in capitals.
+- **Modern**: flat sections parted by hairlines; the big figure with a
+  small chip in the level's colour; solid rounded bars with a labelled
+  tick at the budget line, and under each the line today ("line 73 %
+  today", Fable's state beside it) and its reset ("resets Thu 12:00");
+  the context's bar with "compacts at 300k" and "117k left".
+
 ### Toasts and rows
 
 Every toast of the plugin leads with one icon for its kind, since a toast
@@ -443,7 +489,7 @@ has no colour of its own:
 | ▶️ | an agent or a side session started |
 | ✅ | one finished |
 | ⏳ | still running: the row of an agent that works on in the background |
-| ⚠️ | the weekly meter, or Fable's, got far over its budget line |
+| ⚠️ | the weekly meter, or Fable's, got more than 5 points over its budget line |
 | 🔴 | the week is nearly used, or Fable is out until the reset |
 | 🔁 | the session's model or effort was switched |
 | ❌ | something did not happen: a switch that did not take, a compaction that did not run |
@@ -457,8 +503,10 @@ above the prompt leads with the same icon as the toast for the same
 matter. One row shows at a time: a switch away from a model that is out
 or held first, then the offer to compact, then the new-version row.
 
-A level toast comes only when the level gets worse, to far over the
-budget line or to the week nearly used, in the pane's own words. Going
+A level toast comes only when the level gets worse, to more than 5
+points over the budget line or to the week nearly used. It says the pane's bands, by the
+points over the line of the meter that set the level: close to budget (1
+to 5), over budget (to 10), far over budget (past 10). Going
 just over, coming back under, and Fable held or let
 back bring no toast: the status line and the pane show them. Where the
 session runs on Fable, the toast that recommends another model says it
@@ -565,7 +613,7 @@ What each may run on:
 
 | agent | runs on |
 |---|---|
-| implementer | what a specified change routes to (Fable 5.2 high while Fable's meter and the week have room, else tier 1; tier 2 once the week is far over its line); what routine work runs on too, when the session names that effort itself |
+| implementer | what a specified change routes to (Fable 5.2 high while Fable's meter and the week have room, else tier 1; tier 2 once the week is more than 5 points over its line); what routine work runs on too, when the session names that effort itself |
 | reader | its own model, or the lowest tier for unfamiliar code, never above it |
 | verifier | its own model for a plain run, or the lowest tier for a check to judge |
 | researcher | the routine tier, or the lowest for many pages |
@@ -601,7 +649,7 @@ and to hand that work over unless it needs your input
 on the way. Only what applies is named. The call itself is never stopped
 or changed. The line comes once a turn at most and not again within 30
 minutes, never for an agent's own calls, and not with `/pacing enforce
-off`.
+off` or `/pacing nudge off` (a new install starts with the nudge off).
 
 **Seeing them work.** While agents run, the status line leads with how
 many, and still shows the budget and the usage: `⏳ 2 Subagents ·
@@ -831,7 +879,7 @@ Every other command works as before; the whole list:
 | `/pacing usage now` | always reads the meters afresh |
 | `/pacing help` | the short help: what it does, the status line, the five commands you need (also on "usage help") |
 | `/pacing help full` | points to `/pacing-guide`, which shows this whole guide without using the model; where Claude Code lacks that command, the guide itself (also on "usage help full") |
-| `/pacing setup` | asks whether to keep the defaults, change the models (how many tiers, each one's model and effort, the next-session switch) or change auto-compact; writes config.json |
+| `/pacing setup` | asks whether to keep the defaults, change the models (how many tiers, each one's model and effort, the next-session switch) or change auto-compact, and while a notice is off whether to turn the notices on; writes config.json |
 | `/pacing set 2 opus xhigh` | changes one tier (models fable, opus, sonnet, haiku; efforts low, medium, high, xhigh, max) |
 | `/pacing add haiku low` | adds a tier at the bottom (up to six) |
 | `/pacing remove 3` | drops a tier (two must remain) |
@@ -841,9 +889,11 @@ Every other command works as before; the whole list:
 | `/pacing next on`, `/pacing next off` | lets the skill set, or stop setting, the default model of new sessions |
 | `/pacing switch on`, `/pacing switch off` | turns the Switch row on (the default) or off |
 | `/pacing enforce on`, `/pacing enforce off` | holds a role agent to the routing's model and effort (the default), or leaves each call as the session made it; off also stops the line that tells a session that makes a big change in a large context, reads bulky output or runs a long command itself to hand that work to the implementer, the reader or the verifier |
+| `/pacing nudge on`, `/pacing nudge off` | turns that line alone on (the default; off in a new install) or off: what tells a session that does an agent's work itself to hand it over; the hold on role agents stays as `enforce` has it |
 | `/pacing models on`, `/pacing models off` | shows or hides the pane's Models this session (hidden by default) |
-| `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default) or off: when one starts and when one ends; the status line and the row above the prompt still show them |
-| `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |
+| `/pacing layout scifi`, `/pacing layout modern` | how the side pane is drawn: Sci Fi (HUD frames and segmented bars; the default) or Modern (flat sections and solid bars). The pane redraws in it at the turn's end; a pick in the welcome redraws it at once |
+| `/pacing notify on`, `/pacing notify off` | turns the toasts about running subagents on (the default; off in a new install) or off: when one starts and when one ends; the status line and the row above the prompt still show them |
+| `/pacing compact on`, `/pacing compact off` | turns the offer to compact on (the default; off in a new install) or off: a row above the prompt with Compact now from 400 000 tokens, in the warning colour from 650 000, and a warning before the cache of an idle session lapses |
 | `/pacing autocompact 750k`, `/pacing autocompact auto`, `/pacing autocompact off` | where Claude Code compacts a session by itself: pacing sets its `/autocompact` at each session start and when the model changes, so the session compacts at this figure (Claude Code compacts a buffer of about 33k short of the window it is given, so pacing gives it that much more; 750k by default; 100k to 1M, as 750000, 750k or 0.75M). auto: Claude Code's own default (the pane then shows one dim line saying so, with no − or +). off: pacing leaves `/autocompact` alone, and the pane shows one dim line saying so |
 | `/pacing premium opus`, `/pacing premium none` | names the model the plan's per-model meter belongs to (Fable by default), or says the plan has none |
 | `/pacing fallback opus high`, `/pacing fallback none` | the tier that takes the top place while that meter is used up (Opus 5.5 high by default); none lets the remaining tiers move up |
@@ -863,9 +913,11 @@ folder and leaves that one alone. If `config.json` is edited by hand into
 something the commands would not write, the value in question falls back
 to its default and the report says which; a file that no longer parses
 is set aside as `config.json.damaged`. The first session start creates
-the configuration from the defaults (or takes over the files of an
-earlier standalone install of this skill) without a word: nothing is set
-up by hand.
+the configuration from the defaults, with the notices off (or takes over
+the files of an earlier standalone install of this skill) without a
+word: nothing is set up by hand. `first-run.json` beside it marks a new
+install, and notes its welcome and the ladder's fit (see "The first
+run").
 
 **A new version.** The desktop app installs a new version of the plugin
 in the background, and an open session keeps the old one until you type
@@ -890,7 +942,7 @@ Each thing has one name in the guide and in everything the plugin shows:
 | per-model meter | the plan's weekly meter for one model (`/pacing premium` names it, Fable by default), called by that model: `Fable` in the status line, "Fable's meter" in a sentence |
 | 5-hour window | the plan's "5-hour limit", shared by all models |
 | budget, budget line | the share of the week the days so far may use, drawn as a line that steps up at midnight. `Budget` is how long what is still under it lasts at the last hour's pace (`Budget: 2h 10m left today`; `Budget: 2h 10m today, room in the week` while the week's trend leaves some of the week unused); `Budget tokens`, shown until a pace is known, is the same in full-price tokens of tier 1's model (`~` while it is estimated); `Budget: 5%` is the same in points |
-| level | where the weekly meter stands against the budget line, in the same words in the pane, the toasts, the report and the start line: within budget, close to budget (up to 5 points over), far over the budget line, the week is nearly used (95 % or more). The log, the settings and the lines Claude routes by keep the older names: ahead and on pace (within budget), over, throttle, stop. The per-model meter's model is "held" or "out" |
+| level | where the weekly meter stands against the budget line. The pane, the toasts, the start line, the report and the tables here say it in bands by the points over the line: within budget, close to budget (up to 5 points over), over budget (more than 5, up to 10), far over budget (more than 10), the week is nearly used (95 % or more). The log, the settings and the lines Claude routes by keep the older names: ahead and on pace (within budget), over (close to budget), throttle (over budget, and far over budget from more than 10 points over), stop (the week is nearly used). The per-model meter's model is "held" or "out" |
 | reading | one look at the meters, logged; "full" when it has the per-model meter, "automatic" when the plugin took it. One is taken, never "measured" |
 | tier, ladder | a tier is one model with its effort; the ladder is the tiers in order, tier 1 on top. A model is named with its effort, `Opus 5.5 high` |
 | session's model | the model and effort this session runs on |

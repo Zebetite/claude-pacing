@@ -18,7 +18,7 @@ const LINE = HUD;
 // near the red of "stop"; a teal and an indigo now).
 export const PALETTE = ['#22d3ee', '#a78bfa', '#0d9488', '#6366f1', '#34d399', '#60a5fa', '#94a3b8'];
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-// A level's colour run: a lit bar or dial passes through these from its
+// A level's colour run: a lit bar passes through these from its
 // start to its end, so more of it lit shows more colours.
 export const SWEEPS = {
   '#22d3ee': ['#22d3ee', '#818cf8', '#e879f9'],
@@ -28,7 +28,15 @@ export const SWEEPS = {
   '#34d399': ['#34d399', '#22d3ee', '#818cf8'],
 };
 // each section's own accent: its heading and its figures
-export const ACCENTS = { week: '#22d3ee', models: '#a78bfa', agents: '#f472b6', context: '#34d399', tasks: '#60a5fa' };
+// (welcome: a new install's welcome, 0.9.91: near white, no level's colour;
+// context: since 0.9.91 half way between the green it had (#34d399) and a
+// muted slate (#94a3b8), the user's words: "change context frame color in sci
+// fi to more bland so it does not pop out as much", then "make context not as
+// bland, something in the middle of before")
+export const ACCENTS = { week: '#22d3ee', models: '#a78bfa', agents: '#f472b6', context: '#64bba9', tasks: '#60a5fa', welcome: '#e2e8f0' };
+// the context bar's own green, half way between the bright one it was
+// (#34d399) up to 0.9.90 and a dull one (#6ea58f)
+export const CONTEXT_FILL = '#51bc94';
 // the fill of a run of tool calls in an agent's transcript pane: darker than the section
 export const OUT_FILL = 'rgba(2,6,23,0.45)';
 // how strong an agent's own colour lies under its whole row while the
@@ -58,7 +66,7 @@ const blend = (a, b, k) => {
 // user's word). From the line it blends from its normal colour to yellow,
 // yellow at OVER_CALM points over (the user's word, 0.9.49: a blend from
 // the line, not a switch at 5); past that it runs on to orange and red, red
-// at OVER_RED points and beyond. A bar's or the dial's cells do the same,
+// at OVER_RED points and beyond. A bar's cells do the same,
 // each by how far past the line it stands, from its own colour.
 export const OVER_CALM = 5;
 export const OVER_RED = 30;
@@ -86,19 +94,19 @@ export const overText = (by, base = null) => (typeof by !== 'number' || by <= 0 
 // tokens, then blending to yellow, orange and red, red at the bar's end
 // (the model's window). `k`: 0 at CONTEXT_WARM, 1 at the end.
 export const CONTEXT_WARM = 300000;
-export const CONTEXT_RUN = [ACCENTS.context, YELLOW, ORANGE, '#f43f5e'];
+export const CONTEXT_RUN = [CONTEXT_FILL, YELLOW, ORANGE, '#f43f5e'];
 // how much of the context's own green stays in every cell of the blend, to
 // its end (the user's word, 0.9.49: keep the base colour somewhat all the way)
 export const CONTEXT_KEEP = 0.3;
 export const contextShade = k => {
   const at = clamp(k, 0, 1) * (CONTEXT_RUN.length - 1), i = Math.min(CONTEXT_RUN.length - 2, Math.floor(at));
-  return blend(blend(CONTEXT_RUN[i], CONTEXT_RUN[i + 1], at - i), ACCENTS.context, CONTEXT_KEEP);
+  return blend(blend(CONTEXT_RUN[i], CONTEXT_RUN[i + 1], at - i), CONTEXT_FILL, CONTEXT_KEEP);
 };
 // where on the bar (a share of 100) the blend starts, for a window of `max`
 // tokens; null when the window is no larger than CONTEXT_WARM
 export const contextWarmAt = max => (max > CONTEXT_WARM ? CONTEXT_WARM / max * 100 : null);
 // the context's colour at `pct` of the bar, the blend starting at `warm`
-export const contextTone = (pct, warm) => (warm != null && pct > warm ? contextShade((pct - warm) / (100 - warm)) : ACCENTS.context);
+export const contextTone = (pct, warm) => (warm != null && pct > warm ? contextShade((pct - warm) / (100 - warm)) : CONTEXT_FILL);
 // The per-model meter (Fable's, `loud`) is used more freely than the week,
 // so it has a scale of its own (the user's word): from the line its normal
 // colours blend to yellow, yellow at PREM_CALM points over, everywhere
@@ -149,7 +157,7 @@ export const drawingId = (kind, ...inputs) => kind + '-' + hash(JSON.stringify(i
 // the glow filter under the name `id`; `y` and `h` (percent) are its region
 const glow = (id, y = -80, h = 260) => '<filter id="' + id + '" x="-30%" y="' + y + '%" width="160%" height="' + h + '%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
 // While agents run the pane is drawn again every 5 seconds and at every
-// step, each time from strings, though the dial, the bars, the frames and
+// step, each time from strings, though the bars, the frames and
 // the robots seldom change between two draws. Each builder is a pure
 // function of its arguments, so what it built is kept by them, the last
 // MEMO_MAX drawings in all (the one used longest ago goes first), and an
@@ -157,7 +165,7 @@ const glow = (id, y = -80, h = 260) => '<filter id="' + id + '" x="-30%" y="' + 
 export const MEMO_MAX = 64;
 const built = new Map();
 let builds = 0;
-const memo = (kind, build) => (...args) => {
+export const memo = (kind, build) => (...args) => {
   // (an argument left out is not one given as null: each takes its default)
   const key = kind + JSON.stringify(args, (k, v) => (v === undefined ? '\u0000' : v));
   let svg = built.get(key);
@@ -174,8 +182,8 @@ export const builtCount = () => built.size;
 export const buildsDone = () => builds;
 
 // ---- animations that go on across a redraw ----
-// The dial's rings turn and its core breathes without end, and the robots
-// blink. A surface that is handed a drawing starts its animations at their
+// The robots blink without end (and until 0.9.91 the dial's rings turned
+// and its core breathed). A surface that is handed a drawing starts its animations at their
 // first frame, and the pane is drawn again every few seconds while agents
 // run and at every reading: the rings snapped back to where they began and
 // the core's breath started over, which showed as the dial jumping (the
@@ -348,6 +356,16 @@ export const robotSvg = memo('robot', (color = HUD, i = 0, size = 48) => {
     + '<rect x="11" y="14" width="26" height="1.5" fill="' + color + '" fill-opacity="0.5">' + anim('y', '14;37;14', 2.8) + '</rect>'
     + '</svg>';
 });
+// The robot's side in an agent's row, in CSS pixels: two thirds of the 36 it
+// had (the user's word, 0.9.91: "smaller robot in agents"), in both layouts.
+export const ROBOT_SIZE = 24;
+// An agent whose run is done: a check mark in its robot's place (the user's
+// word, 0.9.91: "with check mark when done"), a ring and a tick, still.
+export const checkSvg = memo('check', (color = SUCCESS_HEX, size = ROBOT_SIZE) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 24 24">'
+  + '<circle cx="12" cy="12" r="10" fill="' + color + '" fill-opacity="0.14" stroke="' + color + '" stroke-width="1.6"/>'
+  + '<path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+// the row's mark on a surface without Svg, for a run done
+export const DONE_MARK = '✓';
 
 // the same bar in block characters, for a surface without Svg
 // (`marker`: a budget line drawn as ┃ in its place)
@@ -395,127 +413,18 @@ export const stepsText = bar => {
   return '█'.repeat(per * done) + (done < bar.total ? '▓'.repeat(per) + '░'.repeat(per * (bar.total - done - 1)) : '');
 };
 
-// ---- the dial for the week ----
-// It draws how much of the week is used, where the budget line is, the
-// figure. (The ring, the gauge and the power level beside it were drawn by
-// nothing but tests, and went in 0.9.87.)
+// ---- marks the drawings share ----
+// (The reactor dial for the week went in 0.9.91, the user's word: "remove
+// reactor dial in scifi"; the headline is the time left today in words.)
 const FONT = 'font-family="ui-monospace,Consolas,Menlo,monospace"';
-// a point at `deg` (0 at the top, clockwise) and distance `d` from (cx, cy)
-const polar = (cx, cy, deg, d) => { const a = (deg - 90) * Math.PI / 180; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; };
-// an arc of radius r from deg a0 to a1, clockwise
-const arc = (cx, cy, r, a0, a1) => {
-  const [x0, y0] = polar(cx, cy, a0, r), [x1, y1] = polar(cx, cy, a1, r);
-  return 'M' + num(x0) + ' ' + num(y0) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + num(x1) + ' ' + num(y1);
-};
-
-// A reactor readout in the manner of a ship's console. From the outside in:
-// four bracket arcs turning slowly, a ring of fine scale marks, the data ring
-// (forty-eight blocks in a hollow channel, lit clockwise from the top in the
-// level's gradient), an inner ring of three dashed arcs turning the other
-// way, and the glowing core with the figure. The budget line is a white
-// pointer outside the data ring, and a small word says which side of it the
-// week is on.
 export const AMBER = '#fbbf24';
-// every budget line, on the bars and the dials: one white, the same
-// however far over (the user's word, 0.9.49: #EEEEEE all the time)
+// every budget line, on the bars: one white, the same however far over (the
+// user's word, 0.9.49: #EEEEEE all the time)
 export const BUDGET_LINE = '#eeeeee';
-// the dial's frame and core marks: fixed colours that differ from one
-// another and stay the same at every level (the user's word: they should
-// not change with the figure); only the data ring and the figure follow it.
-// Greens: no level's colour run (SWEEPS) takes one, so the frame never
-// matches the ring (the user's word)
-export const FRAME = { brackets: ['#a3e635', '#10b981'], inner: '#34d399', core: '#a3e635' };
-// the figure in the core and a few small marks: white (the user's word)
-export const FIGURE = '#f8fafc';
-// behind a readout: a faint grid, and a mark in each corner
-const backdrop = s => {
-  let g = '';
-  for (let v = 20; v < s; v += 20) g += '<path d="M' + v + ' 0V' + s + 'M0 ' + v + 'H' + s + '" stroke="' + HUD + '" stroke-opacity="0.09" stroke-width="0.6"/>';
-  const k = 9, e = s - 1;
-  return g + '<path d="M1 ' + k + 'V1H' + k + 'M' + (e - k + 1) + ' 1H' + e + 'V' + k + 'M' + e + ' ' + (e - k + 1) + 'V' + e + 'H' + (e - k + 1) + 'M' + k + ' ' + e + 'H1V' + (e - k + 1) + '" fill="none" stroke="' + HUD + '" stroke-opacity="0.9" stroke-width="1.4"/>';
-};
-export const reactorSvg = memo('reactor', (pct, color, marker = null, size = 160, label = 'WEEK USED') => {
-  const c = 80, p = clamp(pct, 0, 100);
-  // its two definitions: the data ring's glow and the core's gradient
-  const id = drawingId('reactor', pct, color, marker, size, label), g = 'glow-' + id, heart = 'heart-' + id;
-  const line = (a, r0, r1, extra) => { const [x1, y1] = polar(c, c, a, r0), [x2, y2] = polar(c, c, a, r1); return '<line x1="' + num(x1) + '" y1="' + num(y1) + '" x2="' + num(x2) + '" y2="' + num(y2) + '" ' + extra + '/>'; };
-  const ring = (r, extra) => '<circle cx="' + c + '" cy="' + c + '" r="' + r + '" fill="none" ' + extra + '/>';
-  const turn = (body, from, to, dur) => '<g>' + body + '<animateTransform attributeName="transform" type="rotate" from="' + from + ' ' + c + ' ' + c + '" to="' + to + ' ' + c + ' ' + c + '" dur="' + dur + 's" begin="0s" repeatCount="indefinite"/></g>';
-  const stroke = (col, w, op = 1) => 'stroke="' + col + '" stroke-width="' + w + '"' + (op < 1 ? ' stroke-opacity="' + op + '"' : '');
-  // outside the data ring solid colours, no blends (the user's word: more
-  // colour, more contrast), the same at every level (FRAME)
-  // the bracket arcs, one a quadrant, two colours by turns
-  let brackets = '';
-  for (let q = 0; q < 4; q++) brackets += '<path d="' + arc(c, c, 77, q * 90 + 18, q * 90 + 72) + '" fill="none" ' + stroke(FRAME.brackets[q % 2], 2.5, 0.95) + '/>';
-  // the scale: a mark every 5 degrees, longer every 30, and the four axes
-  let scale = '';
-  for (let a = 0; a < 360; a += 5) scale += line(a, a % 30 ? 67 : 65, 70, stroke(HUD, a % 30 ? 0.8 : 1.4, a % 30 ? 0.45 : 0.9));
-  for (let a = 0; a < 360; a += 90) scale += line(a, 71, 79, stroke(HUD, 1.2, 0.9));
-  // the data ring, the one part in a gradient (the user's word): the lit
-  // blocks run the level's colour run from the top to the figure, with a
-  // glow; the unlit ones a faint grey
-  const n = 48, step = 360 / n, lit = p / 100 * n, span = Math.max(1, Math.ceil(lit) - 1);
-  let blocks = '', dark = '';
-  for (let i = 0; i < n; i++) {
-    const part = clamp(lit - i, 0, 1);
-    const d = arc(c, c, 56, i * step + 1, (i + 1) * step - 1);
-    // past the budget line, a block takes the shade of how far past it stands
-    const mid = (i + 0.5) / n * 100;
-    const hue = (marker !== null && mid > marker && overText(Math.min(mid, p) - marker, sweepAt(color, i / span))) || sweepAt(color, i / span);
-    if (part > 0) blocks += '<path d="' + d + '" fill="none" ' + stroke(hue, 8, 0.45 + 0.55 * part) + '/>';
-    else dark += '<path d="' + d + '" fill="none" ' + stroke('#808080', 8, 0.16) + '/>';
-  }
-  blocks = dark + '<g filter="url(#' + g + ')">' + blocks + '</g>';
-  // the budget line: a pointer outside the ring and a hair line across it
-  let pointer = '', word = '';
-  if (marker !== null) {
-    const a = clamp(marker, 0, 100) * 3.6;
-    const [tx, ty] = polar(c, c, a, 62), [lx, ly] = polar(c, c, a - 4, 71), [rx, ry] = polar(c, c, a + 4, 71);
-    // in a colour of its own (the user's word: not the ring's), with a dark
-    // edge so it stands on a lit ring of any level's colour
-    pointer = line(a, 47, 64, stroke('#0b1220', 4.5)) + line(a, 47, 64, stroke(BUDGET_LINE, 2.5))
-      + '<path d="M' + num(tx) + ' ' + num(ty) + 'L' + num(lx) + ' ' + num(ly) + 'L' + num(rx) + ' ' + num(ry) + 'z" fill="' + BUDGET_LINE + '" stroke="#0b1220" stroke-width="1"/>';
-    const over = pct > marker;
-    word = '<text x="' + c + '" y="' + (c - 15) + '" text-anchor="middle" ' + FONT + ' font-size="6.5" letter-spacing="1.5" fill="' + (over && overText(pct - marker, HUD) || HUD) + '">' + (over ? 'OVER LINE' : 'NOMINAL') + '</text>';
-  }
-  // the inner ring: three dashed arcs with a white square node at each start
-  let inner = '';
-  for (let k = 0; k < 3; k++) {
-    const [dx, dy] = polar(c, c, k * 120, 43);
-    inner += '<path d="' + arc(c, c, 43, k * 120, k * 120 + 96) + '" fill="none" ' + stroke(FRAME.inner, 2) + ' stroke-dasharray="7 2"/>'
-      + '<rect x="' + num(dx - 2) + '" y="' + num(dy - 2) + '" width="4" height="4" fill="' + FIGURE + '" transform="rotate(' + k * 120 + ' ' + num(dx) + ' ' + num(dy) + ')"/>';
-  }
-  // the core, a reactor's glow (the user's pick of the sketches): a white
-  // heart fading out through green, breathing slowly; ten angled cells round
-  // it; a thin white rim; and under the figure a strip of twelve cells lit
-  // by the week in the level's gradient
-  let cells = '';
-  for (let i = 0; i < 10; i++) {
-    const a0 = i * 36 + 4, a1 = i * 36 + 32;
-    const q = [polar(c, c, a0, 30), polar(c, c, a1, 30), polar(c, c, a1 - 3, 36), polar(c, c, a0 + 3, 36)];
-    cells += '<polygon points="' + q.map(([x, y]) => num(x) + ',' + num(y)).join(' ') + '" fill="' + FRAME.inner + '" fill-opacity="0.75"/>';
-  }
-  const on = Math.round(p / 100 * 12);
-  let strip = '';
-  for (let i = 0; i < 12; i++) strip += '<rect x="' + num(62 + i * 3) + '" y="101" width="2.2" height="3" fill="' + (i < on ? ((marker !== null && (i + 0.5) / 12 * 100 > marker && overText(Math.min((i + 0.5) / 12 * 100, p) - marker, sweepAt(color, i / Math.max(1, on - 1)))) || sweepAt(color, i / Math.max(1, on - 1))) : '#808080') + '" fill-opacity="' + (i < on ? 1 : 0.25) + '"/>';
-  const core = '<circle cx="' + c + '" cy="' + c + '" r="31" fill="url(#' + heart + ')"><animate attributeName="opacity" values="0.8;1;0.8" dur="4s" begin="0s" repeatCount="indefinite"/></circle>'
-    + cells + ring(29, stroke(FIGURE, 0.8, 0.8));
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 160 160">'
-    + '<defs>' + glow(g) + '<radialGradient id="' + heart + '"><stop offset="0" stop-color="' + FIGURE + '" stop-opacity="0.55"/><stop offset="0.45" stop-color="' + FRAME.inner + '" stop-opacity="0.25"/><stop offset="1" stop-color="' + FRAME.inner + '" stop-opacity="0"/></radialGradient></defs>'
-    + backdrop(160) + turn(brackets, 0, 360, 90)
-    + ring(74, stroke(HUD, 0.8, 0.4)) + scale
-    + ring(61.5, stroke(HUD, 0.8, 0.5)) + ring(50.5, stroke(HUD, 0.8, 0.5))
-    + blocks + pointer
-    + turn(inner, 360, 0, 40)
-    + core + strip + word
-    + '<text x="' + c + '" y="' + (c + 7) + '" text-anchor="middle" ' + FONT + ' font-size="24" font-weight="700" fill="' + FIGURE + '">' + Math.round(clamp(pct, 0, 999)) + '%</text>'
-    + '<text x="' + c + '" y="' + (c + 18) + '" text-anchor="middle" ' + FONT + ' font-size="6.5" letter-spacing="1.5" fill="' + HUD + '">' + label + '</text>'
-    + '</svg>';
-});
 
 // A console's ruler: a base line with fine marks, three solid blocks at its
-// start and a bracket at its end. Drawn under the dial, between the readout
-// and the meters.
+// start and a bracket at its end. Drawn under the headline, between it and
+// the meters.
 export const rulerSvg = memo('ruler', (w = 480, h = 12) => {
   let marks = '';
   for (let x = 60, i = 0; x < w - 16; x += 10, i++) marks += '<path d="M' + x + ' ' + (i % 5 ? 5 : 2) + 'V8" stroke="' + HUD + '" stroke-opacity="' + (i % 5 ? 0.4 : 0.85) + '" stroke-width="1"/>';
@@ -601,53 +510,268 @@ export const frameSvg = memo('frame', (kind = 'week', bottom = false, accent = H
     + fill + '<path d="' + line + '" ' + st + '/>' + extra + '</svg>';
 });
 
-export const DIALS = { reactor: reactorSvg };
-export const DIAL = 'reactor';
-// the dial's side in the pane, in CSS pixels: the same at every draw
-export const DIAL_SIZE = 124;
-
 // The tree. `t` is the surface's element table; `m` the model:
-//   level 'ok' | 'over' | 'throttle' | 'stop', levelText
-//   budget { big, sub } | null: the time left today, and what that means
-//   meters [{ label, pct, line?, note? }]
+//   level 'ok' | 'over' | 'throttle' | 'stop', levelText, tone (what the
+//     words say: 'ok', 'close', 'over', 'far' or 'stop'; their colour)
+//   budget { big, sub, short } | null: the time left today, what that means
+//     (Sci Fi's words) and the same said short (Modern's)
+//   meters [{ label, pct, line?, note?, kind?, lineText?, state?, reset? }]
 //   notes [text]
 //   mix [{ name, share }]
 //   running [text | { text, id }]: with an id (and o.onAgent) the row's words
 //     are a Button, and a press on them asks for that agent's transcript
-//   context { used, of, tokens, max, pct } | null, contextNote (max: the bar's end in tokens, for its colours)
+//   context { used, text, tokens, max, pct, at, left } | null, contextNote:
+//     its size, measured against where it compacts (max, at; none where
+//     that is not known: pct null)
 //   compact 'offer' | 'running' | null: a Compact button in the Context
 //     section (o.onCompact), reading "Compacting…" while one runs; on the
 //     terminal a line of text in its place
-//   autoCompact { text, own, less, more, off } | null: Claude Code's
-//     auto-compact window in the Context section: its words with − (to
-//     `less`) and + (to `more`) where each is given, small (o.onAutoCompact
-//     (value)). While `own` (Claude Code's own auto-compact, set by
-//     /autocompact auto) or `off` (pacing leaves it alone) `text` alone,
-//     one dim line, on every surface
 //   todos [{ id, title, items: [{ text, status }], open }]: each running
 //     agent's own task list, first in Background tasks, folded unless open
 //   tasks [{ kind, what, state, time }]: the background tasks, the last
-//     section; state 'running', 'done', 'failed' or 'stopped'
+//     section; state 'running', 'done', 'failed' or 'stopped'; tasksOpen:
+//     the section open (folded to its one row at first)
 //   running items may also carry tag (the model, ↑ or ↓ against the
-//     session's), bar (stepBarOf: { done, total } or { frac }) and done (a
-//     run that ended)
+//     session's), bar (stepBarOf: { done, total } or { frac }), done (a
+//     run that ended) and state (how it ended)
 //   empty (text, when there is no reading)
-// `o`: surface, placement, onRefresh, onAgent(id), onCompact, onAutoCompact(v), onTodo(id), dial (a key of
-// DIALS), now (ms: where the animations stand, see phased; absent in a still
-// picture).
+//   welcome [text] | absent: a new install's welcome, first in the pane: its
+//     lines, the two layouts to pick (o.onLayout) and a Got it button
+//     (o.onWelcome), on every surface
+// `o`: surface, placement, onRefresh, onAgent(id), onCompact, onTodo(id),
+// onTasks, onWelcome, onLayout(name), picked (the layout pressed in the
+// welcome), now (ms: where the animations stand, see phased; absent in a
+// still picture).
+// The pane has two layouts (0.9.91, the user's word: "graphics should be a
+// choice when first installing and a setting you can change"): Sci Fi,
+// drawn here (paneView), and Modern (modern.mjs modernView), from the one
+// model. What both draw alike is below: the welcome, an agent's row's
+// presses and hover card, the background tasks folded with Refresh.
 export const TASK_MARKS = { done: '✓ done', failed: '✗ failed', stopped: '■ stopped' };
 // an agent's own task's mark in Background tasks: done, under way, to do
 export const TODO_MARKS = { completed: '✓', in_progress: '▸', pending: '○' };
-export const paneView = (t, m, o = {}) => {
+// the layouts as the setting names them, and as the user reads them
+export const LAYOUT_NAMES = { scifi: 'Sci Fi', modern: 'Modern' };
+// The headline's colour, by what its words say (m.tone, the week's own
+// points over its line; the user's word, 0.9.91: an over-budget headline
+// was drawn green): one scale by the week's points over its line (m.toneBy),
+// linear within each band (the user's words: "close to budget should be a
+// gradient from normal color to next amber", "so 5-10 is amber to orange
+// gradient and 10+ orange to red gradient"): green on the line, amber at 5
+// over, orange at 10, red from 20 and when the week is nearly used. The
+// words stay by band; in both layouts.
+export const TONE_STOPS = [[0, SUCCESS_HEX], [5, LEVEL_COLORS.over], [10, ORANGE], [20, LEVEL_COLORS.stop]];
+export const toneShade = by => {
+  const i = TONE_STOPS.findIndex(([at]) => by < at);
+  if (i < 0) return TONE_STOPS[TONE_STOPS.length - 1][1];
+  if (i === 0) return TONE_STOPS[0][1];
+  const [a, x] = TONE_STOPS[i - 1], [b, y] = TONE_STOPS[i];
+  return blend(x, y, (by - a) / (b - a));
+};
+// a band's colour where no points are known (the level alone): its top
+export const TONE_COLORS = { ok: SUCCESS_HEX, close: toneShade(5), over: toneShade(10), far: toneShade(20), stop: LEVEL_COLORS.stop };
+export const toneColor = m => (m.tone === 'stop' || typeof m.toneBy !== 'number' ? TONE_COLORS[m.tone] || TONE_COLORS.ok : toneShade(m.toneBy));
+
+// ---- what both layouts draw alike ----
+// the elements and the small helpers each layout builds with
+export const kitOf = (t, o = {}) => {
   const { Box, Text, Button } = t;
   // the terminal's table may carry an Svg that draws nothing: go by the surface
   const hasSvg = o.surface !== 'terminal' && typeof t.Svg === 'function';
-  const color = LEVEL_COLORS[m.level] || LEVEL_COLORS.ok;
-  // a drawing that moves, as it stands now
-  const moving = svg => phased(svg, o.now);
   const col = (children, extra = {}) => Box({ flexDirection: 'column', ...extra, children: children.filter(Boolean) });
   const row = (children, extra = {}) => Box({ flexDirection: 'row', ...extra, children: children.filter(Boolean) });
   const cap = (text, extra = {}) => Text({ size: 'caption', dimColor: true, ...extra, children: text });
+  // The pane's buttons (Compact, Got it, the layouts): the surface's own
+  // button with its label, on every surface. The user asked for smaller
+  // ones (0.9.50), and three tries did not give one: a caption Text in it
+  // (0.9.49) and a footnote Text (0.9.50) changed nothing, since a desktop
+  // draws its button at one size whatever it holds, and a `plain` one in a
+  // Box that drew an outline (0.9.51) came out larger, the plain button as
+  // large as the app's own in a pane and the outline's padding round it.
+  // Shown nine ways to draw them side by side in the app, the user chose
+  // the app's own (0.9.53). Nothing a plugin passes makes it smaller.
+  // Its label is dim at rest and full under the pointer or the focus: less
+  // to see where it is not in use (the user's word, 0.9.63).
+  const small = (key, words, onPress) => Button({ key, label: words, variant: 'secondary', dimColor: true, onPress });
+  const shown = s => (hasSvg ? breakable(s) : s);
+  const tint = (hex, a = TINT) => { const v = parseInt(hex.slice(1), 16); return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')'; };
+  return { Box, Text, Button, Svg: t.Svg, hasSvg, col, row, cap, small, shown, tint };
+};
+
+// A new install's welcome (0.9.91; panes.mjs welcomeOf), first in the pane,
+// above everything: its lines as text that wraps, the first one (the week's
+// figures) in the medium weight; then the two layouts, Sci Fi and Modern (a
+// press sets `layout` and the pane redraws in it at once, so the pane is
+// the example; the one pressed is marked), and Got it, which ends it and
+// keeps the layout chosen. Each button holds its label alone, as every
+// button here.
+export const welcomeRows = (k, m, o) => [
+  ...m.welcome.map((line, i) => k.Text({ wrap: 'wrap', ...(i === 0 ? { weight: 'medium' } : {}), children: k.shown(line) })),
+  k.row([k.cap('Layout'), ...Object.entries(LAYOUT_NAMES).map(([key, name]) => k.small('pacing-pane-layout-' + key, (o.picked === key ? '✓ ' : '') + name, () => (o.onLayout ? o.onLayout(key) : undefined)))],
+    { columnGap: 1, alignItems: 'center', marginTop: 1, minWidth: 0 }),
+  k.row([k.small('pacing-pane-welcome', 'Got it', o.onWelcome || (() => {}))], { minWidth: 0 }),
+];
+
+// A Compact button in the Context section from a size worth cutting
+// (m.compact). A second press while one runs does nothing (o.onCompact sees
+// to that); the terminal gets the words, since /compact is typed there. A
+// line of room above it (the user's word, 0.9.50).
+export const compactRow = (k, m, o) => (!m.compact ? null
+  : o.surface === 'terminal' ? k.cap(m.compact === 'running' ? 'Compacting…' : '/compact cuts it.')
+  : k.row([k.small('pacing-pane-compact', m.compact === 'running' ? 'Compacting…' : 'Compact', o.onCompact || (() => {}))], { marginTop: 1 }));
+
+// An agent's row: its presses and its hover card, the same in both layouts.
+// Nothing here may draw past the pane (the user's word): every Box gives
+// way (minWidth 0), the words wrap with a long path, URL or word made
+// breakable, a tag and the output lines are cut with an ellipsis, and the
+// drawings take the slot's width.
+// The whole agent opens its transcript, not its words alone (the user's
+// word, 0.9.80: "you should probably be able to click entire agent and not
+// just text line"). A Button is the one thing a press lands on and it holds
+// text only, so every text of the row is a Button of its own with the same
+// press (`part`: the words, the tag, the figures; its key the words' key and
+// a suffix), drawn as the text it holds. The robot and the bars are
+// drawings and stay outside one: a press on them does nothing. On a desktop
+// the row's Box is a hover scope (`hoverOf`), and the agent's colour lies
+// under the whole row while the pointer is over it, so it reads as one card
+// to click.
+// An agent's whole task in a card while the pointer is over its row (the
+// user's word, 0.9.81: "add hover tooltip to agents to see their full text
+// of current task"): x.full, its description whole (bold) and its rows,
+// oldest first, as the app's own view of an agent (the user's word, 0.9.84:
+// "agent tooltip should show this"): what the agent said in CARD_TEXT, each
+// run of calls in CARD_DIM with the lines its edits added (CARD_ADD) and
+// took out (CARD_DEL) beside it, the call under way last in the agent's
+// colour; one line each, cut at the card's width. A desktop alone: a
+// terminal has no pointer over a row.
+// The card is drawn `display: 'none'` and the row and its card share a
+// hover group (`scope`), so the pointer anywhere over the row reveals it.
+// It is placed (`position: 'absolute'`: no row moves) and all the cards hang
+// in one Box without height right under the heading (`cards`), each from
+// that Box's bottom upward (`bottom: 0`), the pane's width (`left` and
+// `right` 0). So a card lies over the heading and the section above, never
+// over an agent, whichever row it belongs to:
+// - a placed Box is painted over what is drawn before it, and the types
+//   promise no more: a card under its row would lie on the rows after it;
+// - the pointer on a card counts as on its row, so a card over another
+//   agent would keep that agent from the pointer and from a press;
+// - a card under the last row is cut where the pane ends;
+// - and a row's height is not known, to hang a card under it.
+// A scope is one to 64 characters with no control character: the agent's id
+// where that holds, else a hash of it; a row without an id (not yet
+// spawned, a workflow's) by its place.
+// An agent's colour and robot: by its slot (x.slot, its own from its first
+// row to its last, so no row changes colour as another ends: the user's
+// word, 0.9.81), else by its place as before (a row without one).
+// A run done has a check mark in its robot's place (`mark`, 0.9.91), and
+// its words say neither "done" nor its time apart from the time's place.
+export const agentKit = (k, m, o) => {
+  const { Box, Text, Button } = k;
+  const pressed = x => !!(x && typeof x === 'object' && x.id && o.onAgent);
+  // an agent's words: a Button where a press can open its transcript, the
+  // words as a Text child, which wraps (a label alone stays on one line and
+  // the narrow pane cut it, seen live in 0.9.41); else text. `plain`: no
+  // brackets round it on the terminal; a desktop draws its own button for
+  // it either way
+  const words = (x, lead, props = {}) => (pressed(x)
+    ? Button({ key: 'pacing-agent-' + x.id, plain: true, label: lead + x.text, onPress: () => o.onAgent(x.id, x.text), children: Text({ wrap: 'wrap', ...props, children: k.shown(lead + x.text) }) })
+    : Text({ wrap: 'wrap', ...props, children: k.shown(lead + (x && typeof x === 'object' ? x.text : x)) }));
+  const part = (x, suffix, props, s) => {
+    const text = Text({ ...props, children: s });
+    return pressed(x) ? Button({ key: 'pacing-agent-' + x.id + '-' + suffix, plain: true, label: s, onPress: () => o.onAgent(x.id, x.text), children: text }) : text;
+  };
+  const scopeOf = (x, i) => {
+    const name = 'pacing-agent-' + (x.id ? String(x.id) : 'row-' + i);
+    return name.length <= 64 && !/[\u0000-\u001f\u007f]/.test(name) ? name : 'pacing-agent-' + hash(name);
+  };
+  const rowsOf = x => (Array.isArray(x.full.rows) ? x.full.rows.filter(r => r && typeof r === 'object' && typeof r.text === 'string' && r.text) : []);
+  const carded = x => !!(k.hasSvg && x && typeof x === 'object' && x.full && (x.full.task || rowsOf(x).length));
+  const cardLine = (color, s) => Text({ size: 'caption', color, wrap: 'wrap', maxLines: 1, children: breakable(s) });
+  const cardRow = (r, c) => {
+    if (r.kind === 'said') return cardLine(CARD_TEXT, r.text);
+    if (r.kind === 'now') return cardLine(c, r.text);
+    const add = r.add > 0 ? Text({ size: 'caption', color: CARD_ADD, children: '  +' + r.add }) : null;
+    const del = r.del > 0 ? Text({ size: 'caption', color: CARD_DEL, children: (add ? ' ' : '  ') + '−' + r.del }) : null;
+    return add || del ? Box({ flexDirection: 'row', minWidth: 0, children: [Box({ flexShrink: 1, minWidth: 0, children: [cardLine(CARD_DIM, r.text)] }), add, del].filter(Boolean) })
+      : cardLine(CARD_DIM, r.text);
+  };
+  const slotOf = (x, i) => (x && typeof x === 'object' && typeof x.slot === 'number' && x.slot >= 0 ? x.slot : i);
+  const colorOf = (x, i) => PALETTE[slotOf(x, i) % PALETTE.length];
+  const running = m.running || [];
+  const cards = running.map((x, i) => (!carded(x) ? null : Box({ position: 'absolute', display: 'none', bottom: 0, left: 0, right: 0, flexDirection: 'column', minWidth: 0, padding: 1,
+    borderStyle: 'round', borderColor: k.tint(colorOf(x, i), CARD_EDGE), backgroundColor: CARD_FILL, hover: { scope: scopeOf(x, i), display: 'flex' }, children: [
+      x.full.task ? Text({ weight: 'bold', color: CARD_TEXT, wrap: 'wrap', children: breakable(x.full.task) }) : null,
+      ...rowsOf(x).map(r => cardRow(r, colorOf(x, i))),
+    ].filter(Boolean) }))).filter(Boolean);
+  // the heading with the cards hung under it
+  const headed = head => (cards.length ? k.col([head, Box({ position: 'relative', flexDirection: 'column', minWidth: 0, children: cards })], { minWidth: 0 }) : head);
+  // the row's Box: its key and hover (the row lights where a press opens
+  // it; with a card, as one group with it)
+  const hoverOf = (x, i, c) => ({ ...(pressed(x) ? { key: 'pacing-agent-box-' + x.id } : {}),
+    ...(pressed(x) || carded(x) ? { hover: { ...(carded(x) ? { scope: scopeOf(x, i) } : {}), ...(pressed(x) ? { backgroundColor: k.tint(c, AGENT_HOVER) } : {}) } } : {}) });
+  // a run done: its check mark in the robot's place
+  const done = x => !!(x && typeof x === 'object' && x.done && (x.state || 'done') === 'done');
+  const mark = (x, i, c) => (done(x)
+    ? k.Svg({ source: checkSvg(), alt: 'An agent done', width: ROBOT_SIZE, height: ROBOT_SIZE })
+    : k.Svg({ source: phased(robotSvg(c, slotOf(x, i)), o.now), alt: 'An agent at work', width: ROBOT_SIZE, height: ROBOT_SIZE }));
+  return { words, part, pressed, carded, colorOf, slotOf, headed, hoverOf, done, mark };
+};
+
+// The background tasks, under the agents (the user's word, 0.9.66): the
+// kind, what it is, and how long it has run; one that ended, its minute,
+// with how it ended. Above them each running agent's own task list
+// (m.todos), as the app's Running panel shows it (the user's word, 0.9.66):
+// one row that folds and opens it (o.onTodo), "▸ update tests · 8 tasks, 3
+// done", folded at first; open, each task under it with its mark.
+// The section is folded to one row at first (the user's word, 0.9.91:
+// "background tasks collapsed with small refresh text"): "▸ Background
+// tasks · 2 running", a press opens it (o.onTasks) and folds it again. At
+// that row's end Refresh, small text (a plain Button), where the figures
+// are stale (`onRefresh: null` draws none: they are fresh, see readings.mjs
+// staleIn, or a second drawing of the pane in one tree); without tasks it
+// stands alone at the end of the pane. "Running" counts the tasks that run
+// and the agents' task lists not done yet. `heading(label)`: the row's
+// words as the layout draws a heading.
+export const tasksRows = (k, m, o, heading) => {
+  const { Text, Button } = k;
+  const refresh = o.onRefresh === null ? null
+    : Button({ key: 'pacing-pane-refresh', plain: true, dimColor: true, label: 'Refresh', onPress: o.onRefresh || (() => {}), children: Text({ size: 'caption', dimColor: true, children: 'Refresh' }) });
+  const tasks = m.tasks || [], todos = m.todos || [];
+  if (!tasks.length && !todos.length) return refresh ? [k.row([refresh], { justifyContent: 'flex-end' })] : [];
+  const open = !!m.tasksOpen;
+  const running = tasks.filter(x => x.state === 'running').length + todos.filter(x => x.items.some(i => i.status !== 'completed')).length;
+  const label = (open ? '▾ ' : '▸ ') + 'Background tasks · ' + running + ' running';
+  const toggle = o.onTasks ? Button({ key: 'pacing-pane-tasks', plain: true, label, onPress: () => o.onTasks(), children: heading(label) }) : heading(label);
+  const top = k.row([k.Box({ flexDirection: 'column', flexShrink: 1, minWidth: 0, children: [toggle] }), refresh], { justifyContent: 'space-between', alignItems: 'center', columnGap: 1, minWidth: 0 });
+  if (!open) return [top];
+  const todoRows = todos.flatMap(x => {
+    const done = x.items.filter(i => i.status === 'completed').length;
+    const label = (x.open ? '▾ ' : '▸ ') + x.title + ' · ' + x.items.length + (x.items.length === 1 ? ' task' : ' tasks') + ', ' + done + ' done';
+    const words = Text({ wrap: 'wrap', children: k.shown(label) });
+    const head = o.onTodo ? Button({ key: 'pacing-todo-' + x.id, plain: true, label, onPress: () => o.onTodo(x.id), children: words }) : words;
+    if (!x.open) return [head];
+    return [head, ...x.items.map(i => k.row([
+      Text({ mono: true, ...(i.status === 'completed' ? { color: 'success' } : i.status === 'in_progress' ? { color: ACCENTS.tasks } : { dimColor: true }), children: TODO_MARKS[i.status] || TODO_MARKS.pending }),
+      Text({ wrap: 'wrap', dimColor: i.status === 'completed', children: k.shown(i.text) }),
+    ], { columnGap: 1, paddingLeft: 2, flexShrink: 1, minWidth: 0 }))];
+  });
+  return [top, ...todoRows, ...tasks.map(x => {
+    const mark = TASK_MARKS[x.state];
+    return k.row([
+      k.row([Text({ mono: true, ...(mark ? { dimColor: true } : { color: ACCENTS.tasks }), children: x.kind }), Text({ wrap: 'wrap', dimColor: !!mark, children: k.shown(x.what || '') })], { columnGap: 1, flexShrink: 1, minWidth: 0 }),
+      Text({ tabular: true, mono: true, ...(x.state === 'done' ? { color: 'success' } : x.state === 'failed' ? { color: 'error' } : { dimColor: true }), children: (mark ? mark + ' · ' : '') + x.time }),
+    ], { justifyContent: 'space-between', columnGap: 1, minWidth: 0 });
+  })];
+};
+
+// Sci Fi: the head-up display (the HUD frame, sections with drawn edges,
+// slanted bars), the pane's look from 0.9.30 to 0.9.90, without the dial
+// since 0.9.91.
+export const paneView = (t, m, o = {}) => {
+  const k = kitOf(t, o);
+  const { Box, Text, hasSvg, col, row, cap } = k;
+  // a drawing that moves, as it stands now
+  const moving = svg => phased(svg, o.now);
   const head = (text, accent = HUD) => Text({ size: 'caption', mono: true, weight: 'semibold', color: accent, children: '▸ ' + text.toUpperCase() });
   const bar = (segments, marker, alt, loud = false) => (hasSvg
     ? t.Svg({ source: barSvg(segments, marker, 480, 34, loud), alt })
@@ -655,14 +779,13 @@ export const paneView = (t, m, o = {}) => {
     // 0.9.53, and a terminal has no dial to show the week's)
     : Text({ color: segments[0] ? segments[0].color : undefined, children: barText(segments, 24, marker) }));
   // a section: its drawn upper edge in its accent, then its rows (no box)
-  const tint = (hex, a = TINT) => { const v = parseInt(hex.slice(1), 16); return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')'; };
   const panel = (kind, children, extra = {}) => {
     const accent = ACCENTS[kind] || HUD;
     if (!hasSvg) return col(children, extra);
     // (it gives way to the pane's width: minWidth 0)
     return col([
       t.Svg({ source: moving(frameSvg(kind, false, accent)), alt: 'The upper edge of a section' }),
-      Box({ flexDirection: 'column', paddingX: 1, backgroundColor: tint(accent), minWidth: 0, ...extra, children: children.filter(Boolean) }),
+      Box({ flexDirection: 'column', paddingX: 1, backgroundColor: k.tint(accent), minWidth: 0, ...extra, children: children.filter(Boolean) }),
       t.Svg({ source: frameSvg(kind, true, accent), alt: 'The lower edge of a section' }),
     ], { minWidth: 0 });
   };
@@ -680,41 +803,35 @@ export const paneView = (t, m, o = {}) => {
   const shadeOf = (x, base = null) => (x.loud ? premText : overText)(byOf(x), base);
   const meterColor = x => (x.line == null && x.pct >= 100 ? LEVEL_COLORS.stop : LEVEL_COLORS.ok);
   const figureColor = x => (x.pct >= 100 ? LEVEL_COLORS.stop : shadeOf(x, sweepAt(LEVEL_COLORS.ok, x.pct / 100)) || sweepAt(LEVEL_COLORS.ok, x.pct / 100));
-  // the week's own words at the top: by the week's points over its line; at
-  // 'stop' (the week nearly used) red
-  const week = m.meters && m.meters[0];
-  const tone = m.level === 'stop' ? LEVEL_COLORS.stop : overText(byOf(week), LEVEL_COLORS.ok) || LEVEL_COLORS.ok;
-  const toneText = m.level === 'stop' ? 'error' : overText(byOf(week), SUCCESS_HEX) || 'success';
-  // the dial's colour run: the week's own up to OVER_CALM points over its
-  // line (the user's word, 0.9.48: no yellow for a little over), the
-  // level's past that; at 'stop' red
-  const dialColor = m.level === 'stop' || overText(byOf(week)) ? color : LEVEL_COLORS.ok;
+  // the headline's colour by what its words say (m.tone, toneColor): the
+  // level's chip in it, the figure white, as in Modern (0.9.91)
+  const tone = toneColor(m);
+  const chip = Box({ paddingX: 1, borderStyle: 'round', borderColor: tone, flexShrink: 1, minWidth: 0, children: [Text({ size: 'caption', weight: 'semibold', color: tone, wrap: 'wrap', children: m.levelText })] });
 
-  // the minimized form: the budget and the week's bar, nothing to press
+  // the minimized form: the budget in its short words, as Modern's (0.9.91),
+  // and the week's bar, nothing to press
   if (o.placement === 'widget') {
     const w = m.meters && m.meters[0];
     return col([
-      Text({ weight: 'semibold', children: m.budget ? m.budget.big + ' ' + m.budget.sub : (m.empty || 'Pacing') }),
+      Text({ weight: 'semibold', children: m.budget ? m.budget.big + ' ' + (m.budget.short || m.budget.sub) : (m.empty || 'Pacing') }),
       w ? bar([{ pct: w.pct, color: meterColor(w) }], w.line ?? null, w.label + ' ' + Math.round(w.pct) + '% used') : null,
       w ? cap(w.label + ' ' + Math.round(w.pct) + '%') : null,
     ]);
   }
 
   const sections = [];
-  // the week's dial, and beside it the time left today in plain words
+  // A new install's welcome, first in the pane, a section like the others
+  // in its own accent (welcomeRows)
+  if (m.welcome && m.welcome.length) sections.push(panel('welcome', [head('Welcome', ACCENTS.welcome), ...welcomeRows(k, m, o)], { minWidth: 0 }));
+  // the time left today under the HUD's upper edge, the ruler under it,
+  // arranged as Modern's (0.9.91, the user's word: "make top text above
+  // weekly usage about est left today in sci fi look just like modern"):
+  // the figure with the level's chip beside it, the short words under them
   if (m.budget) {
-    const w = m.meters && m.meters[0];
-    const words = col([
-      Text({ size: 'title', weight: 'bold', mono: true, color: tone, children: m.budget.big }),
-      Text({ weight: 'medium', children: m.budget.sub }),
-      Text({ size: 'caption', color: toneText, children: '● ' + m.levelText }),
-    ], { flexShrink: 1, justifyContent: 'center' });
-    const dial = DIALS[o.dial] || DIALS[DIAL];
-    sections.push(hasSvg && w
-      // the dial in a box that does not give way: beside it the words wrap,
-      // and a row that ran out of room took the width off both
-      ? row([Box({ flexShrink: 0, children: [t.Svg({ source: moving(dial(w.pct, dial === reactorSvg ? LEVEL_COLORS.ok : dialColor, w.line ?? null)), alt: w.label + ' ' + Math.round(w.pct) + '% used', width: DIAL_SIZE, height: DIAL_SIZE })] }), words], { columnGap: 2, alignItems: 'center' })
-      : words);
+    sections.push(col([
+      row([Text({ size: 'title', weight: 'bold', mono: true, children: m.budget.big }), m.levelText ? chip : null], { columnGap: 1, alignItems: 'center', minWidth: 0 }),
+      cap(m.budget.short || m.budget.sub, { wrap: 'wrap' }),
+    ], { minWidth: 0 }));
     if (hasSvg) sections.push(t.Svg({ source: rulerSvg(), alt: 'A divider' }));
   } else if (m.empty) sections.push(Text({ children: m.empty }));
 
@@ -729,147 +846,46 @@ export const paneView = (t, m, o = {}) => {
     ]))], { rowGap: 1 }));
   }
 
-  // the context: how full it is, one figure and one bar; and from a size
-  // worth cutting (m.compact) a button that compacts it. A second press
-  // while one runs does nothing (o.onCompact sees to that); the terminal
-  // gets the words, since /compact is typed there.
-  // The pane's buttons (Compact, − and +, Refresh): the surface's own
-  // button with its label, on every surface. The user asked for smaller
-  // ones (0.9.50), and three tries did not give one: a caption Text in it
-  // (0.9.49) and a footnote Text (0.9.50) changed nothing, since a desktop
-  // draws its button at one size whatever it holds, and a `plain` one in a
-  // Box that drew an outline (0.9.51) came out larger, the plain button as
-  // large as the app's own in a pane and the outline's padding round it.
-  // Shown nine ways to draw them side by side in the app, the user chose
-  // the app's own (0.9.53). Nothing a plugin passes makes it smaller.
-  // Its label is dim at rest and full under the pointer or the focus: less
-  // to see where it is not in use (the user's word, 0.9.63).
-  const small = (key, words, onPress) => Button({ key, label: words, variant: 'secondary', dimColor: true, onPress });
-  // a line of room above it (the user's word, 0.9.50)
-  const compact = !m.compact ? null
-    : o.surface === 'terminal' ? cap(m.compact === 'running' ? 'Compacting…' : '/compact cuts it.')
-    : row([small('pacing-pane-compact', m.compact === 'running' ? 'Compacting…' : 'Compact', o.onCompact || (() => {}))], { marginTop: 1 });
-  // The auto-compact window pacing sets: its words with − and + (a step
-  // each) at the row's right end, small (`small`). Claude Code's own auto-compact
-  // ('auto') or left alone ('off'): one dim line, no buttons (the switch
-  // for Claude Code's own is gone, the user's word, 0.9.49).
-  const ac = m.autoCompact;
-  const setTo = v => () => (o.onAutoCompact ? o.onAutoCompact(v) : undefined);
-  const step = (key, sign, v) => (v == null ? null : small(key, sign, setTo(v)));
-  const autoCompact = !ac ? null
-    : ac.off || ac.own ? cap(ac.text)
-    : row([
-      Text({ size: 'caption', children: ac.text }),
-      row([step('pacing-pane-autocompact-less', '−', ac.less), step('pacing-pane-autocompact-more', '+', ac.more)], { columnGap: 1 }),
-    ], { justifyContent: 'space-between', alignItems: 'center', columnGap: 1, marginTop: 1 });
+  // The context: its size and where it compacts, "183k, compacts at 300k"
+  // (0.9.91, the user's word: "auto compact settings not in layout and text
+  // saying when it compacts"; the − and + went, the setting stays in
+  // /pacing autocompact and /pacing setup), and one bar measured against
+  // that point; where it is not known, the size alone. Then Compact.
+  const compact = compactRow(k, m, o);
   if (m.context) {
     const c = m.context;
     // its own green up to CONTEXT_WARM tokens, then blending to red at the
     // bar's end: the drawn bar cell by cell, the figure and a text bar by
     // where the figure stands
     const warm = contextWarmAt(c.max);
-    const tone = c.pct != null ? contextTone(c.pct, warm) : ACCENTS.context;
-    const alt = c.pct != null ? 'Context ' + Math.round(c.pct) + '% full' : '';
+    const ctone = c.pct != null ? contextTone(c.pct, warm) : CONTEXT_FILL;
+    const alt = c.pct != null ? 'Context ' + Math.round(c.pct) + '% of the way to where it compacts' : '';
     sections.push(panel('context', [head('Context', ACCENTS.context),
-      between(Text({ weight: 'medium', children: c.used + (c.of ? ' of ' + c.of : '') }), c.pct != null ? Text({ tabular: true, mono: true, weight: 'semibold', color: tone, children: Math.round(c.pct) + '%' }) : null),
+      // (0.9.91, the user's word: "compacts at" under the bar, as in Modern)
+      between(Text({ weight: 'medium', wrap: 'wrap', children: c.at ? c.used : c.text }), c.pct != null ? Text({ tabular: true, mono: true, weight: 'semibold', color: ctone, children: Math.round(c.pct) + '%' }) : null),
       c.pct == null ? null
-        : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: ACCENTS.context }], null, 480, 34, false, warm), alt })
-        : bar([{ pct: c.pct, color: tone }], null, alt),
+        : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: CONTEXT_FILL }], null, 480, 34, false, warm), alt })
+        : bar([{ pct: c.pct, color: ctone }], null, alt),
+      c.at ? cap('compacts at ' + c.at) : null, // (0.9.91, the user's word: no "left" figure in Sci Fi; Modern says "117k left")
       compact,
-      autoCompact,
     ]));
-  } else if (m.contextNote) sections.push(panel('context', [head('Context', ACCENTS.context), cap(m.contextNote), compact, autoCompact]));
+  } else if (m.contextNote) sections.push(panel('context', [head('Context', ACCENTS.context), cap(m.contextNote), compact]));
 
   if (m.running && m.running.length) {
-    // an agent's words: a Button where a press can open its transcript (a
-    // Button holds text alone, so the robot stays beside it), else text.
-    // `plain`: no brackets round it on the terminal; a desktop draws its
-    // own button for it either way
-    // Nothing here may draw past the pane (the user's word): every Box gives
-    // way (minWidth 0), the words wrap with a long path, URL or word made
-    // breakable, a tag and the output lines are cut with an ellipsis, and
-    // the step bar's drawing takes the slot's width.
-    const shown = s => (hasSvg ? breakable(s) : s);
-    const words = (x, lead) => (x && typeof x === 'object' && x.id && o.onAgent
-      // the words as a Text child, which wraps; a label alone stays on one
-      // line and the narrow pane cut it (seen live in 0.9.41)
-      ? Button({ key: 'pacing-agent-' + x.id, plain: true, label: lead + x.text, onPress: () => o.onAgent(x.id, x.text), children: Text({ wrap: 'wrap', children: shown(lead + x.text) }) })
-      : Text({ wrap: 'wrap', children: shown(lead + (x && typeof x === 'object' ? x.text : x)) }));
-    // The whole agent opens its transcript, not its words alone (the user's
-    // word, 0.9.80: "you should probably be able to click entire agent and
-    // not just text line"). A Button is the one thing a press lands on and
-    // it holds text only, so every other text of the row is a Button of its
-    // own with the same press (`part`: the tag, the figures, each output
-    // line; its key the words' key and a suffix), drawn as the text it
-    // holds. The robot and the step bar are drawings and stay outside one:
-    // a press on them does nothing. On a desktop the row's Box is a hover
-    // scope (its key), and the agent's colour lies under the whole row while
-    // the pointer is over it, so it reads as one card to click.
-    const pressed = x => !!(x && typeof x === 'object' && x.id && o.onAgent);
-    const part = (x, suffix, props, s) => {
-      const text = Text({ ...props, children: s });
-      return pressed(x) ? Button({ key: 'pacing-agent-' + x.id + '-' + suffix, plain: true, label: s, onPress: () => o.onAgent(x.id, x.text), children: text }) : text;
-    };
-    // An agent's whole task in a card while the pointer is over its row (the
-    // user's word, 0.9.81: "add hover tooltip to agents to see their full
-    // text of current task"): x.full, its description whole (bold) and its
-    // rows, oldest first, as the app's own view of an agent (the user's
-    // word, 0.9.84: "agent tooltip should show this"): what the agent said
-    // in CARD_TEXT, each run of calls in CARD_DIM with the lines its edits
-    // added (CARD_ADD) and took out (CARD_DEL) beside it, the call under way
-    // last in the agent's colour; one line each, cut at the card's width. A
-    // desktop alone: a terminal has no pointer over a row.
-    // The card is drawn `display: 'none'` and the row and its card share a
-    // hover group (`scope`), so the pointer anywhere over the row reveals
-    // it. It is placed (`position: 'absolute'`: no row moves) and all the
-    // cards hang in one Box without height right under the heading, each
-    // from that Box's bottom upward (`bottom: 0`), the pane's width
-    // (`left` and `right` 0). So a card lies over the heading and the
-    // section above, never over an agent, whichever row it belongs to:
-    // - a placed Box is painted over what is drawn before it, and the types
-    //   promise no more: a card under its row would lie on the rows after it;
-    // - the pointer on a card counts as on its row, so a card over another
-    //   agent would keep that agent from the pointer and from a press;
-    // - a card under the last row is cut where the pane ends;
-    // - and a row's height is not known, to hang a card under it.
-    // A scope is one to 64 characters with no control character: the
-    // agent's id where that holds, else a hash of it; a row without an id
-    // (not yet spawned, a workflow's) by its place.
-    const scopeOf = (x, i) => {
-      const name = 'pacing-agent-' + (x.id ? String(x.id) : 'row-' + i);
-      return name.length <= 64 && !/[\u0000-\u001f\u007f]/.test(name) ? name : 'pacing-agent-' + hash(name);
-    };
-    const rowsOf = x => (Array.isArray(x.full.rows) ? x.full.rows.filter(r => r && typeof r === 'object' && typeof r.text === 'string' && r.text) : []);
-    const carded = x => !!(hasSvg && x && typeof x === 'object' && x.full && (x.full.task || rowsOf(x).length));
-    const cardLine = (color, s) => Text({ size: 'caption', color, wrap: 'wrap', maxLines: 1, children: breakable(s) });
-    const cardRow = (r, c) => {
-      if (r.kind === 'said') return cardLine(CARD_TEXT, r.text);
-      if (r.kind === 'now') return cardLine(c, r.text);
-      const add = r.add > 0 ? Text({ size: 'caption', color: CARD_ADD, children: '\u00a0\u00a0+' + r.add }) : null;
-      const del = r.del > 0 ? Text({ size: 'caption', color: CARD_DEL, children: (add ? '\u00a0' : '\u00a0\u00a0') + '−' + r.del }) : null;
-      return add || del ? Box({ flexDirection: 'row', minWidth: 0, children: [Box({ flexShrink: 1, minWidth: 0, children: [cardLine(CARD_DIM, r.text)] }), add, del].filter(Boolean) })
-        : cardLine(CARD_DIM, r.text);
-    };
-    // An agent's colour and robot: by its slot (x.slot, its own from its
-    // first row to its last, so no row changes colour as another ends: the
-    // user's word, 0.9.81), else by its place as before (a row without one).
-    const slotOf = (x, i) => (x && typeof x === 'object' && typeof x.slot === 'number' && x.slot >= 0 ? x.slot : i);
-    const colorOf = (x, i) => PALETTE[slotOf(x, i) % PALETTE.length];
-    const cards = m.running.map((x, i) => (!carded(x) ? null : Box({ position: 'absolute', display: 'none', bottom: 0, left: 0, right: 0, flexDirection: 'column', minWidth: 0, padding: 1,
-      borderStyle: 'round', borderColor: tint(colorOf(x, i), CARD_EDGE), backgroundColor: CARD_FILL, hover: { scope: scopeOf(x, i), display: 'flex' }, children: [
-        x.full.task ? Text({ weight: 'bold', color: CARD_TEXT, wrap: 'wrap', children: breakable(x.full.task) }) : null,
-        ...rowsOf(x).map(r => cardRow(r, colorOf(x, i))),
-      ].filter(Boolean) }))).filter(Boolean);
-    const agentsHead = head('Agents at work', ACCENTS.agents);
+    const a = agentKit(k, m, o);
     // under the words its step bar and its model as a tag (↑ or ↓ against
     // the session's); no box of its output under them (0.9.81, the user's word)
-    sections.push(panel('agents', [cards.length ? col([agentsHead, Box({ position: 'relative', flexDirection: 'column', minWidth: 0, children: cards })], { minWidth: 0 }) : agentsHead, ...m.running.map((x, i) => {
-      const c = colorOf(x, i);
+    sections.push(panel('agents', [a.headed(head('Agents at work', ACCENTS.agents)), ...m.running.map((x, i) => {
+      const c = a.colorOf(x, i);
       const tag = x && typeof x === 'object' && x.tag ? x.tag : '';
       const steps = x && typeof x === 'object' && x.bar ? x.bar : null;
+      const own = x && typeof x === 'object' && x.words != null;
       if (!hasSvg) {
-        const said = tag ? { ...x, text: x.text + ' (' + tag + ')' } : x;
-        return steps ? col([words(said, '🤖 '), part(said, 'steps', { color: c, wrap: 'truncate-end' }, '   ' + stepsText(steps))], { minWidth: 0 }) : words(said, '🤖 ');
+        // (a run done: its mark, its words and its time, once)
+        const said = a.done(x) && own ? { ...x, text: x.words + (x.time ? ' · ' + x.time : '') } : x;
+        const tagged = tag ? { ...said, text: said.text + ' (' + tag + ')' } : said;
+        const lead = a.done(x) ? DONE_MARK + ' ' : '🤖 ';
+        return steps ? col([a.words(tagged, lead), a.part(tagged, 'steps', { color: c, wrap: 'truncate-end' }, '   ' + stepsText(steps))], { minWidth: 0 }) : a.words(tagged, lead);
       }
       // the words, then the step bar right under them (the most visible
       // part), then the model tag.
@@ -881,59 +897,35 @@ export const paneView = (t, m, o = {}) => {
       // rows end at one place. A row without those fields (x.text alone)
       // is drawn as before. A figure is short and never gives way (`fixed`):
       // cut to "…" it would say nothing; the bar and the tag give way.
-      const own = x && typeof x === 'object' && x.words != null;
       const prog = own && x.prog ? x.prog : '';
       const time = own && x.time ? x.time : '';
       // (what a press hands on, the same from every part of the row)
       const at = own ? { ...x, text: x.words } : x;
       const fixed = text => Box({ flexDirection: 'row', flexShrink: 0, minWidth: 0, children: [text] });
-      const figure = s => part(at, 'prog', { size: 'caption', mono: true, tabular: true, color: c }, s.padStart(PROG_CELLS, ' '));
+      const figure = s => a.part(at, 'prog', { size: 'caption', mono: true, tabular: true, color: c }, s.padStart(PROG_CELLS, ' '));
       const stepsAlt = steps ? (steps.total ? 'Step ' + steps.done + ' of ' + steps.total : 'About ' + Math.round(100 * steps.frac) + '% of its time') : '';
       const stepsDrawn = steps ? t.Svg({ source: stepsSvg(steps, c), alt: stepsAlt }) : null;
-      const tagged = tag ? part(at, 'tag', { size: 'caption', mono: true, color: c, wrap: 'truncate-end' }, tag) : null;
+      const tagged = tag ? a.part(at, 'tag', { size: 'caption', mono: true, color: c, wrap: 'truncate-end' }, tag) : null;
       const timed = [prog && !steps ? prog : '', time].filter(Boolean).join(' · ');
-      return row([t.Svg({ source: moving(robotSvg(c, slotOf(x, i))), alt: 'An agent at work', width: 36, height: 36 }), Box({ flexDirection: 'column', flexShrink: 1, flexGrow: 1, minWidth: 0, justifyContent: 'center', children: [
-        words(at, ''),
+      return row([a.mark(x, i, c), Box({ flexDirection: 'column', flexShrink: 1, flexGrow: 1, minWidth: 0, justifyContent: 'center', children: [
+        a.words(at, ''),
         steps && prog ? row([Box({ flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0, children: [stepsDrawn] }), fixed(figure(prog))], { alignItems: 'center', columnGap: 1, minWidth: 0 }) : stepsDrawn,
         // (a figure without a bar, an estimate the run has passed, goes
         // before the time)
         timed ? row([
           tagged ? Box({ flexDirection: 'column', flexShrink: 1, minWidth: 0, children: [tagged] }) : null,
-          fixed(part(at, 'time', { size: 'caption', mono: true, tabular: true, dimColor: true }, timed)),
+          fixed(a.part(at, 'time', { size: 'caption', mono: true, tabular: true, dimColor: true }, timed)),
         ], { justifyContent: tagged ? 'space-between' : 'flex-end', columnGap: 1, minWidth: 0 }) : tagged,
-      ].filter(Boolean) })], { columnGap: 1, alignItems: 'center', minWidth: 0, ...(pressed(x) ? { key: 'pacing-agent-box-' + x.id } : {}),
-        // (the row lights where a press opens it; with a card, as one group with it)
-        ...(pressed(x) || carded(x) ? { hover: { ...(carded(x) ? { scope: scopeOf(x, i) } : {}), ...(pressed(x) ? { backgroundColor: tint(c, AGENT_HOVER) } : {}) } } : {}) });
+      ].filter(Boolean) })], { columnGap: 1, alignItems: 'center', minWidth: 0, ...a.hoverOf(x, i, c) });
     })], { rowGap: 1, minWidth: 0 }));
   }
 
-  // the background tasks, under the agents (the user's word, 0.9.66: the
-  // context above the agents, the background tasks right under them): the
-  // kind, what it is, and how long it has run; one that ended, its minute, with how it ended. Its
-  // frame is the week's shape in its own accent.
-  // Above them each running agent's own task list (m.todos), as the app's
-  // Running panel shows it (the user's word, 0.9.66): one row that folds
-  // and opens it (o.onTodo), "▸ update tests · 8 tasks, 3 done", folded at
-  // first; open, each task under it with its mark.
-  const todoRows = (m.todos || []).flatMap(x => {
-    const done = x.items.filter(i => i.status === 'completed').length;
-    const label = (x.open ? '▾ ' : '▸ ') + x.title + ' · ' + x.items.length + (x.items.length === 1 ? ' task' : ' tasks') + ', ' + done + ' done';
-    const words = Text({ wrap: 'wrap', children: hasSvg ? breakable(label) : label });
-    const top = o.onTodo ? Button({ key: 'pacing-todo-' + x.id, plain: true, label, onPress: () => o.onTodo(x.id), children: words }) : words;
-    if (!x.open) return [top];
-    return [top, ...x.items.map(i => row([
-      Text({ mono: true, ...(i.status === 'completed' ? { color: 'success' } : i.status === 'in_progress' ? { color: ACCENTS.tasks } : { dimColor: true }), children: TODO_MARKS[i.status] || TODO_MARKS.pending }),
-      Text({ wrap: 'wrap', dimColor: i.status === 'completed', children: hasSvg ? breakable(i.text) : i.text }),
-    ], { columnGap: 1, paddingLeft: 2, flexShrink: 1, minWidth: 0 }))];
-  });
-  if ((m.tasks && m.tasks.length) || todoRows.length) {
-    sections.push(panel('tasks', [head('Background tasks', ACCENTS.tasks), ...todoRows, ...(m.tasks || []).map(x => {
-      const mark = TASK_MARKS[x.state];
-      return between(
-        row([Text({ mono: true, ...(mark ? { dimColor: true } : { color: ACCENTS.tasks }), children: x.kind }), Text({ wrap: 'wrap', dimColor: !!mark, children: hasSvg ? breakable(x.what || '') : x.what || '' })], { columnGap: 1, flexShrink: 1, minWidth: 0 }),
-        Text({ tabular: true, mono: true, ...(x.state === 'done' ? { color: 'success' } : x.state === 'failed' ? { color: 'error' } : { dimColor: true }), children: (mark ? mark + ' · ' : '') + x.time }));
-    })]));
-  }
+  // the background tasks, folded, with Refresh at their row's end (tasksRows);
+  // its frame is the week's shape in its own accent
+  const tasks = tasksRows(k, m, o, label => Text({ size: 'caption', mono: true, weight: 'semibold', color: ACCENTS.tasks, wrap: 'wrap', children: label.toUpperCase() }));
+  const alone = !(m.tasks && m.tasks.length) && !(m.todos && m.todos.length);
+
+  if (tasks.length && !alone) sections.push(panel('tasks', tasks));
 
   if (m.mix && m.mix.length) {
     const segs = m.mix.map((x, i) => ({ pct: x.share, color: PALETTE[i % PALETTE.length] }));
@@ -944,9 +936,8 @@ export const paneView = (t, m, o = {}) => {
 
   if (m.notes && m.notes.length) sections.push(col(m.notes.map(n => cap(n)), { rowGap: 1 }));
 
-  // `onRefresh: null` draws no button: the figures are fresh (readings.mjs
-  // staleIn), or a second drawing of the pane in one tree
-  if (o.onRefresh !== null) sections.push(row([small('pacing-pane-refresh', 'Refresh', o.onRefresh || (() => {}))]));
+  // Refresh alone, without tasks: at the pane's end
+  if (tasks.length && alone) sections.push(...tasks);
   // framed, where there are drawings: an edge above and one below
   if (hasSvg && o.frame !== false) { sections.unshift(t.Svg({ source: edgeSvg(false), alt: 'The upper edge of the pane' })); sections.push(t.Svg({ source: edgeSvg(true), alt: 'The lower edge of the pane' })); }
   return col(sections, { rowGap: 1 });

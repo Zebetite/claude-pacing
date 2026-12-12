@@ -4,10 +4,10 @@
 
 import { TASK_MARKS } from './pane.mjs';
 import { AGENT_LAST, AGENT_PANE_ID, AGENT_READ_GAP, agentRowsOf } from './agentview.mjs';
-import { ICON, kText, PANE_ID, LEVEL_RANK, redraw, ageText, CARRIED_CURRENT, levelPhrase, timeText, hoursLeft, roomOf, lineMaxOf, dur } from './common.mjs';
-import { FAILED_NOTE } from './meters.mjs';
+import { ICON, TOAST_LONG, kText, PANE_ID, LEVEL_RANK, redraw, ageText, CARRIED_CURRENT, levelPhrase, BAND_WORDS, overBy, bandOf, timeText, hoursLeft, roomOf, lineMaxOf, dur } from './common.mjs';
+import { FAILED_NOTE, firstArgv, lookFirst, configStale } from './meters.mjs';
 import { leftOf, nameOf, taskOf } from './agents.mjs';
-import { breakdownNow, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, AUTO_COMPACT_STEP, autoCompactText } from './compact.mjs';
+import { breakdownNow, autoCompactBuffer } from './compact.mjs';
 
 // at the pane's first draw, a reading younger than this is not taken again
 export const PANE_FRESH = 60 * 1000;
@@ -57,20 +57,106 @@ export const closedByPerson = e => !!e && e.id === PANE_ID && !!e.origin && e.or
 // else the breakdown's total), 'running' while one runs (`compacting`).
 // The figure is the user's, and lower than the row's SUGGEST_AT on purpose:
 // the pane's button is there for whoever looks, the row is what interrupts.
-// `autoCompact`: the setting (autoCompactOf), drawn in the Context section
-// as its words, the values a press on − and + gives (a step of
-// AUTO_COMPACT_STEP on the step's grid, none past the bounds) and `own`,
-// whether Claude Code's own auto-compact is on ('auto', set by
-// /autocompact auto: the pane has no switch for it since 0.9.49): then, as
-// for 'off' (pacing leaves /autocompact alone), one dim line, its `text`,
-// with no buttons; nothing when none is given.
 export const PANE_COMPACT_AT = 300000;
-// the pane's one line while Claude Code's own auto-compact is on ('auto')
-export const AUTO_COMPACT_OWN_TEXT = 'Auto-compact: Claude Code\'s own (/pacing autocompact 750k sets pacing\'s window again)';
-// the pane's one line while pacing leaves /autocompact alone ('off')
-export const AUTO_COMPACT_OFF_TEXT = 'Auto-compact: pacing leaves it alone (/pacing autocompact 750k or auto turns it back on)';
+// Where the session compacts by itself, in tokens, for the Context section
+// (0.9.91, the user's word: "auto compact settings not in layout and text
+// saying when it compacts"; the − and + went from the pane): `autoCompact`,
+// the setting (autoCompactOf), is the point pacing set, no further than the
+// model's window lets it (Claude Code compacts a buffer short of its window,
+// autoCompactBuffer); 'auto', Claude Code's own point where the breakdown
+// says it (its autoCompactThreshold, else its window less its buffer row);
+// 'off' or not known, null: the section then says the size alone.
+export const compactPointOf = (autoCompact, bd) => {
+  const win = bd && bd.modelWindow > 0 ? bd.modelWindow : 0;
+  if (typeof autoCompact === 'number') return win ? Math.min(autoCompact, win - autoCompactBuffer(bd)) : autoCompact;
+  if (autoCompact !== 'auto' || !bd) return null;
+  if (bd.isAutoCompactEnabled !== false && bd.autoCompactThreshold > 0) return bd.autoCompactThreshold;
+  if (!(bd.rawMaxTokens > 0)) return null;
+  const row = Array.isArray(bd.categories) && bd.categories.find(c => c && c.kind === 'buffer');
+  return row && row.tokens > 0 && row.tokens < bd.rawMaxTokens ? bd.rawMaxTokens - Math.round(row.tokens) : null;
+};
+// A reset's day and time as the Modern layout says it, "Thu 12:00", in the
+// local time
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const resetDayText = ms => { const d = new Date(ms); return DAYS[d.getDay()] + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 // the 5-hour window's figure from which heavy work waits (budget.mjs says HOLD there too)
 export const FIVE_HOLD = 85;
+// the headline's words by its band (paneModel `tone`), the same in both
+// layouts, the points after them: common.mjs BAND_WORDS, capitalised
+export const TONE_WORDS = Object.fromEntries(Object.entries(BAND_WORDS).map(([k, w]) => [k, w[0].toUpperCase() + w.slice(1)]));
+// ---- a new install's welcome (0.9.91) ----
+// In the first session of a new install (meters.mjs, "a new install") the
+// pane shows a welcome once, first in it, above the meters: three short
+// lines, the first one the week's figures, and Got it. It is one session's:
+// the first whose pane draws with a reading asks config.mjs for it
+// (`first welcome <session id>`: "welcome: yours", noted in the flag, so a
+// reload of that session shows it on), and there it stays until Got it
+// (`first done`) or the session's end; no other session shows it, and the
+// start line says it only where no pane has (hook.mjs). The words are the
+// start line's (line.mjs welcomeLines; tests/welcome.test.mjs holds the
+// two equal). `none`: the ladder was fitted to a plan without a per-model
+// meter (fitLadder), one line more.
+export const WELCOME_FITTED = 'This plan has no per-model weekly meter, so pacing runs without one (premium none).';
+export const welcomeLines = (all, line, none = false) => [
+  'This week: ' + Math.round(all) + ' % used, the budget line is at ' + Math.round(line) + ' % today.',
+  'Pacing hands work to subagents on cheaper models by itself, so the week lasts to its reset.',
+  'Settings: /pacing setup. The guide: /pacing-guide.',
+  ...(none ? [WELCOME_FITTED] : []),
+];
+// the welcome's lines for this session's pane now, or null (`fi`: the
+// module's memory of a new install; `j`: the reading held)
+export const welcomeOf = (fi, j) => (fi && fi.mine && !fi.gone && j && typeof j.all === 'number' && typeof j.line === 'number'
+  ? welcomeLines(j.all, j.line, !!fi.run && fi.run.fitted === 'none') : null);
+// whether this session's pane may ask for the welcome: a new install's, not
+// yet any session's (and asked for twice at most in a session, should the
+// asking fail: a draw must never start a process each time)
+export const welcomeFree = fi => !!fi && !!fi.run && !fi.run.welcome && !fi.mine && !fi.gone && !fi.claiming && !(fi.claimTries >= 2);
+// the welcome asked for, for this session; one process, once in an
+// install's life. Whether it is this session's.
+export async function claimWelcome($, fi) {
+  if (!welcomeFree(fi)) return false;
+  fi.claiming = true;
+  fi.claimTries = (fi.claimTries || 0) + 1;
+  try {
+    const id = await $.session.id();
+    if (!id) return false;
+    const r = await $.process.run(firstArgv($.plugin.root, 'welcome', String(id), 'pane'), { timeoutMs: 20000 });
+    if (r && r.exitCode === 0 && /^welcome: yours$/m.test(String(r.stdout || ''))) fi.mine = true;
+    // the flag as it stands now: another session's, where it was taken
+    await lookFirst($, fi);
+    if (fi.mine) redraw($);
+    return fi.mine;
+  } catch { return false; } finally { fi.claiming = false; }
+}
+// Got it: noted in the flag, so a reload does not show it again
+export async function endWelcome($, fi) {
+  fi.gone = true;
+  fi.mine = false;
+  try { await $.process.run(firstArgv($.plugin.root, 'done'), { timeoutMs: 20000 }); } catch { /* gone for this session, at least */ }
+}
+// ---- the pane's layout (0.9.91) ----
+// Sci Fi (pane.mjs paneView) or Modern (modern.mjs modernView), as config.json's
+// `layout` says (config.mjs layout; Sci Fi where it says nothing). A press on
+// one in the welcome (pickLayout) draws the pane in it at once (st.layoutNow,
+// until config.json says it). The welcome marks the layout drawn (0.9.91),
+// from the start.
+export const layoutArgv = (root, v) => ['node', root + '/skills/pacing/scripts/config.mjs', 'layout', v];
+export const layoutOf = (cfg, st) => (st && st.layoutNow) || (cfg && cfg.layout === 'modern' ? 'modern' : 'scifi');
+export async function pickLayout($, st, v) {
+  if (v !== 'scifi' && v !== 'modern') return;
+  st.layoutNow = v;
+  redraw($, true);
+  let r = null;
+  try { r = await $.process.run(layoutArgv($.plugin.root, v), { timeoutMs: 20000 }); } catch { /* said below */ }
+  if (!r || r.exitCode !== 0) {
+    try { $.ui.toast(ICON.failed + ' the pane\'s layout was not saved: /pacing layout ' + v + ' sets it.', { timeoutMs: TOAST_LONG }); } catch { /* no toast */ }
+    return;
+  }
+  // config.json says it now: read it again, and it alone decides
+  configStale();
+  if (st.layoutNow === v) st.layoutNow = null;
+  redraw($);
+}
 // ---- the agents' rows in the pane: model tags, step bars ----
 // A model as the reading's prices name it: an id the session or an agent
 // reports ("claude-opus-5-5", with a suffix or not), or an alias the Agent
@@ -95,6 +181,13 @@ export const finishedText = (a, state, ms) => {
   const task = taskOf(a);
   return nameOf(a) + (task ? ': ' + task : '') + ' ' + (TASK_MARKS[state] || TASK_MARKS.done) + ' · ' + dur(ms);
 };
+// the same as the pane's row says it, its time apart: a run done has a check
+// mark in its robot's place, so its words say no "done" (0.9.91); one failed
+// or stopped says how
+export const finishedWords = (a, state) => {
+  const task = taskOf(a);
+  return nameOf(a) + (task ? ': ' + task : '') + (state && state !== 'done' && TASK_MARKS[state] ? ' ' + TASK_MARKS[state] : '');
+};
 // An agent's progress as a bar under its row: the steps it said ("step 2 of
 // 4": a segment each), else the time it has run against the time it is
 // estimated to take (leftOf: `frac`, 0 to 1), else none.
@@ -106,25 +199,26 @@ export const stepBarOf = (a, now) => {
   return { frac: run + left > 0 ? Math.min(1, run / (run + left)) : 1 };
 };
 // The budget is said as time alone, never in tokens or dollars: "9h 30m" and
-// "left to use today to stay on budget"; past the line, "40m" and "over
-// today's budget". Without a pace there is no time: the points of the week.
+// "Est. left to use today to stay on budget"; past the line, "40m" and "Est.
+// over today's budget". The time is an estimate, and the words under it say
+// so (0.9.91, the user's word: "dont put Est. at numbers, just under in
+// text"), so the figure has no "~" (the status line keeps its own). Modern
+// says it short (`short`): "Est. left today", "Est. over today". Without a
+// pace there is no time: the points of the week.
 // While the week's trend leaves room unused (budgetText's roomOf), the time
-// is no limit and says so, as the status line does (0.9.89): "left to use
-// today; room in the week", "over today's budget; room in the week".
+// is no limit and says so, as the status line does (0.9.89): "Est. left to
+// use today; room in the week", "Est. over today's budget; room in the
+// week"; short, "Est. left today · room in the week".
 // `session`: the session's { model, effort }, for the agents' model tags.
 // An agent given as { text, model, effort, on, bar } (paneNow) is drawn
 // with its model as a tag (`tag`: `on`, ↑ or ↓ before it against the
 // session's model) and its step bar (`bar`, stepBarOf).
-export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], tokens = null, compacting = false, autoCompact = null, session = null, todos = [] } = {}) => {
-  const m = { level: 'ok', levelText: '', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, todos, compact: null, autoCompact: null };
-  if (autoCompact === 'off') m.autoCompact = { text: AUTO_COMPACT_OFF_TEXT, off: true };
-  else if (autoCompact === 'auto') m.autoCompact = { text: AUTO_COMPACT_OWN_TEXT, own: true };
-  else if (typeof autoCompact === 'number') {
-    const n = autoCompact;
-    const less = Math.max(AUTO_COMPACT_MIN, Math.ceil(n / AUTO_COMPACT_STEP) * AUTO_COMPACT_STEP - AUTO_COMPACT_STEP);
-    const more = Math.min(AUTO_COMPACT_MAX, Math.floor(n / AUTO_COMPACT_STEP) * AUTO_COMPACT_STEP + AUTO_COMPACT_STEP);
-    m.autoCompact = { text: autoCompactText(n), own: false, less: less < n ? less : null, more: more > n ? more : null };
-  }
+// `welcome`: a new install's welcome, its lines (welcomeOf), or null.
+// `autoCompact`: the setting, for where the session compacts
+// (compactPointOf). `tasksOpen`: Background tasks open (folded at first).
+export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], tokens = null, compacting = false, autoCompact = null, session = null, todos = [], welcome = null, tasksOpen = false } = {}) => {
+  const m = { level: 'ok', levelText: '', tone: 'ok', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, tasksOpen: !!tasksOpen, todos, compact: null };
+  if (Array.isArray(welcome) && welcome.length) m.welcome = welcome;
   const size = typeof tokens === 'number' ? tokens : bd && typeof bd.totalTokens === 'number' ? bd.totalTokens : null;
   if (compacting) m.compact = 'running';
   else if (size !== null && size >= PANE_COMPACT_AT) m.compact = 'offer';
@@ -141,24 +235,36 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
     // level: the per-model meter can raise the level to throttle (a trend no
     // longer does, 0.9.87)
     // while the week is 3 over (the user's word: "far over" then reads
-    // wrong): on or under it within budget, over by up to 5, far over past
-    // that, with the points; the week nearly used says so.
+    // wrong): on or under it within budget, close to it by up to 5 over,
+    // over up to 10, far over past that (the user's bands, 0.9.91, the
+    // toast's and the start line's too: common.mjs bandOf), with the points;
+    // the week nearly used says so. `tone` names the band, for the words'
+    // colour (pane.mjs toneColor: an over-budget headline was drawn green,
+    // 0.9.91).
     const over = typeof j.all === 'number' && typeof j.line === 'number' ? j.all - j.line : null;
-    const by = over !== null && over > 0 ? Math.max(1, Math.round(over)) : 0;
-    m.levelText = m.level === 'stop' ? 'The week is nearly used'
-      : over === null ? { ok: 'Within budget', over: 'Close to budget', throttle: 'Far over the budget line' }[m.level]
-      : !by ? 'Within budget' : (by > 5 ? 'Far over the budget line' : 'Close to budget') + ' · +' + by;
+    const by = overBy(over);
+    m.tone = bandOf(m.level, over);
+    // (the colour a scale by these points: pane.mjs toneColor)
+    if (over !== null && over > 0) m.toneBy = over;
+    m.levelText = TONE_WORDS[m.tone] + (by && m.tone !== 'stop' ? ' · +' + by : '');
     const h = hoursLeft(j);
     const room = roomOf(j) ? '; room in the week' : '';
     const points = j.left && typeof j.left.points === 'number' ? j.left.points : typeof j.line === 'number' && typeof j.all === 'number' ? j.line - j.all : null;
+    const shortRoom = room ? ' · room in the week' : '';
     if (h !== null) {
       const over = h < 0 && timeText(h) !== '0m';
-      m.budget = { big: (j.rateFrom === 'estimate' ? '~' : '') + timeText(h), sub: over ? 'over today\'s budget' + room : room ? 'left to use today' + room : 'left to use today to stay on budget' };
+      m.budget = { big: timeText(h), sub: 'Est. ' + (over ? 'over today\'s budget' + room : room ? 'left to use today' + room : 'left to use today to stay on budget'),
+        short: 'Est. ' + (over ? 'over today' : 'left today') + shortRoom };
     } else if (points !== null) {
-      m.budget = { big: Math.abs(Math.round(points)) + '%', sub: points < 0 ? 'of the week over today\'s budget' + room : room ? 'of the week left to use today' + room : 'of the week left to use today to stay on budget' };
-    } else m.budget = { big: '–', sub: 'No budget figure yet' };
+      m.budget = { big: Math.abs(Math.round(points)) + '%', sub: points < 0 ? 'of the week over today\'s budget' + room : room ? 'of the week left to use today' + room : 'of the week left to use today to stay on budget',
+        short: (points < 0 ? 'of the week over today' : 'of the week left today') + shortRoom };
+    } else m.budget = { big: '–', sub: 'No budget figure yet', short: 'No budget figure yet' };
+    // (Modern's sub-rows: the line today, and the reset)
+    const weekReset = j.reset ? Date.parse(j.reset) : NaN;
+    const resetText = weekReset > now ? 'resets ' + resetDayText(weekReset) : '';
+    const lineText = typeof j.line === 'number' ? 'line ' + Math.round(j.line) + ' % today' : '';
     if (typeof j.all === 'number') {
-      m.meters.push({ label: 'Weekly', pct: j.all, line: typeof j.line === 'number' ? j.line : null,
+      m.meters.push({ label: 'Weekly', pct: j.all, line: typeof j.line === 'number' ? j.line : null, kind: 'week', lineText, reset: resetText,
         note: typeof j.line === 'number' ? 'budget line ' + Math.round(j.line) + '%' : '' });
     }
     if (j.premium != null && j.premiumLabel) {
@@ -185,7 +291,10 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
             : '';
       const read = age > CARRIED_CURRENT ? 'Read ' + ageText(age) + ' ago'
         + (j.premiumEstimate != null && Math.round(j.premiumEstimate) > Math.round(j.premium) ? '; about ' + Math.round(j.premiumEstimate) + '% now' : '') + '.' : '';
-      m.meters.push({ label: j.premiumLabel, pct: j.premium, line, loud: true, over: by !== null && by > 0,
+      // (Modern's word on its state, beside its line: out until the reset's
+      // day, held for hard tasks, else it takes them)
+      const word = j.premiumOut ? 'out until ' + (weekReset > now ? DAYS[new Date(weekReset).getDay()] : 'the reset') : j.premiumHeld ? 'held' : 'takes hard tasks';
+      m.meters.push({ label: j.premiumLabel, pct: j.premium, line, loud: true, over: by !== null && by > 0, kind: 'premium', lineText, state: word, reset: resetText,
         note: [state, read].filter(Boolean).join(' ') });
     }
     // the 5-hour window under the per-model meter (the user's word): no
@@ -199,19 +308,23 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
       const note = passed ? 'started over; the figure comes with the next reading'
         : [resetAt > now ? 'resets in ' + timeText((resetAt - now) / 3600000) : '',
           j.five >= FIVE_HOLD ? 'heavy work waits for the reset' : ''].filter(Boolean).join(' · ');
-      m.meters.push({ label: '5-hour', pct: passed ? 0 : j.five, line: null, five: true, note });
+      m.meters.push({ label: '5-hour', pct: passed ? 0 : j.five, line: null, five: true, kind: 'five', note,
+        lineText: passed ? 'started over' : j.five >= FIVE_HOLD ? 'heavy work waits' : '', reset: !passed && resetAt > now ? 'resets in ' + timeText((resetAt - now) / 3600000) : '' });
     }
   // a reading on its way (at load, or Refresh): said so, not "none"
   } else m.empty = busy ? 'Reading the meters…' : 'No reading yet in this session: /pacing usage takes one.';
   // the readings fail: the figures above are older than they look
   if (failing) m.notes.unshift(FAILED_NOTE);
   if (bd && typeof bd.totalTokens === 'number') {
-    // Against the model's own window (the user's word: 1M stays 1M), not the
-    // auto-compact window pacing sets; the breakdown's window where that is
-    // not known.
-    const win = bd.modelWindow > 0 ? bd.modelWindow : 0;
-    const max = win || bd.rawMaxTokens || bd.maxTokens;
-    m.context = { used: kText(bd.totalTokens), of: max ? kText(max) : '', tokens: bd.totalTokens, max: max || null, pct: max ? (win && win !== bd.rawMaxTokens ? Math.round(bd.totalTokens / win * 100) : bd.percentage) : null };
+    // Against where it compacts (compactPointOf; 0.9.91, the user's word),
+    // no longer the model's window: "183k, compacts at 300k", the bar and
+    // its figure that far along, and what is left to it ("117k left", Modern only: the user's word);
+    // where that point is not known, the size alone.
+    const point = compactPointOf(autoCompact, bd);
+    const used = kText(bd.totalTokens);
+    m.context = point > 0
+      ? { used, text: used + ', compacts at ' + kText(point), at: kText(point), left: kText(Math.max(0, point - bd.totalTokens)), tokens: bd.totalTokens, max: point, pct: Math.round(bd.totalTokens / point * 100) }
+      : { used, text: used, at: '', left: '', tokens: bd.totalTokens, max: null, pct: null };
   } else m.contextNote = 'Not measured yet; it shows after the next turn.';
   // the agents' rows: the model as a tag, the step bar, the rung
   const prices = j && j.prices;
@@ -221,7 +334,7 @@ export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = D
     // (words, prog and time: the row's words without its figures, and the
     // figures, which the desktop's row draws in places of their own)
     return { id: a.id ?? null, text: a.text, tag: a.on ? (arrow ? arrow + ' ' : '') + a.on : '', bar: a.bar || null,
-      ...(a.done ? { done: true } : {}), ...(a.full ? { full: a.full } : {}), ...(typeof a.slot === 'number' ? { slot: a.slot } : {}),
+      ...(a.done ? { done: true } : {}), ...(a.state ? { state: a.state } : {}), ...(a.full ? { full: a.full } : {}), ...(typeof a.slot === 'number' ? { slot: a.slot } : {}),
       ...(typeof a.words === 'string' ? { words: a.words, prog: a.prog || '', time: a.time || '' } : {}) };
   });
   return m;

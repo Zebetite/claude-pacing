@@ -6,15 +6,20 @@
 //   node scripts/pane-images.mjs            writes docs/images/pane-*.png,
 //                                           and copies them to pacing/images
 //   node scripts/pane-images.mjs --html <file.html> [--before <pane.mjs>]
-//                                           writes the samples side by side to
-//                                           one page, to see a layout change;
-//                                           --before adds a row drawn by
+//                                           writes every sample in both
+//                                           layouts, Sci Fi and Modern, side by
+//                                           side to one page, to see a layout
+//                                           change; --before adds one drawn by
 //                                           another copy of pane.mjs (one
 //                                           without imports, such as
 //                                           git show HEAD:pacing/hooks/pane.mjs);
 //                                           an agent's hover card shows under
 //                                           the pointer there, and one sample
-//                                           is drawn with a card shown
+//                                           is drawn with a card shown; a new
+//                                           install's welcome, the headline's
+//                                           bands and the narrow stress case
+//                                           are drawn there too (no picture of
+//                                           them is written)
 //   node scripts/pane-images.mjs --stress <file.png>
 //                                           writes a narrow pane (360 px) of
 //                                           agents with long texts, tags and
@@ -30,7 +35,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { paneView, agentTranscriptView } from '../pacing/hooks/pane.mjs';
-import { paneModel } from '../pacing/hooks/readings.mjs';
+import { modernView } from '../pacing/hooks/modern.mjs';
+import { paneModel, welcomeLines } from '../pacing/hooks/readings.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'docs', 'images');
@@ -112,17 +118,20 @@ const t = {
 };
 
 // the prices a reading carries, for the agents' model tags (↑ or ↓ against
-// the session's model); the agents' rows as readings.mjs makes them
+// the session's model)
 const PRICES = { 'claude-fable-5-2': [8], 'claude-opus-5-5': [4], 'claude-sonnet-5-5': [2], 'claude-haiku-5-5': [0.1] };
-const made = (j, session, running) => ({ running: paneModel({ j: { prices: PRICES, ...j }, session, running }).running });
-const base = {
-  level: 'ok', levelText: 'Within budget',
-  budget: { big: '9h 30m', sub: 'left to use today to stay on budget' },
-  notes: [],
-  // Models this session is hidden by default since 0.9.66 (/pacing models on)
-  mix: [],
-  context: { used: '183k', of: '1M', pct: 18 }, contextNote: '', empty: '',
-};
+// The samples are drawn from readings as paneModel makes them (0.9.91: the
+// Modern layout reads fields the Sci Fi one does not): a Tuesday at 10:00,
+// the week resetting on Thursday at 12:00, the 5-hour window in 2h 10m; the
+// time left today is `left` hours (tokenUsd and paceUsd 1); the context
+// `tokens` against a 1M model with pacing's auto-compact at `autoCompact`.
+const NOW = new Date(2026, 11, 8, 10, 0).getTime();
+const RESET = new Date(2026, 11, 10, 12, 0).toISOString();
+// (Claude Code's window: the one pacing set, a buffer above its point, else the model's)
+const bdOf = (tokens, ac) => ({ totalTokens: tokens, modelWindow: 1000000, rawMaxTokens: typeof ac === 'number' ? ac + 33000 : 1000000, autocompactSource: typeof ac === 'number' ? 'settings' : 'default', categories: [{ kind: 'buffer', tokens: 33000 }] });
+const model = ({ j, left = null, tokens = null, autoCompact = 750000, running = [], ...rest }) => paneModel({
+  j: { prices: PRICES, reset: RESET, five: 46, fiveReset: new Date(NOW + 130 * 60000).toISOString(), ...(left === null ? {} : { left: { tokens: left }, tokenUsd: 1, paceUsd: 1 }), ...j },
+  now: NOW, bd: tokens === null ? null : bdOf(tokens, autoCompact), autoCompact, session: { model: 'claude-opus-5-5', effort: 'high' }, running, ...rest });
 // an agent's work as its hover card tells it (0.9.84, the app's own view of
 // an agent): what it said, its runs of calls between, the call under way last
 const CARD_SAMPLE = [
@@ -137,17 +146,10 @@ const CARD_SAMPLE = [
 const SHOTS = [
   {
     // the default ladder (0.9.66): the session on Opus 5.5 high, Fable 5.2
-    // high above it as a subagent, agents on several models
+    // high above it as a subagent, agents on several models, one done
     name: 'pane-agents',
-    m: {
-      ...base,
-      meters: [
-        { label: 'Weekly', pct: 55, line: 73.3, note: 'budget line 73%' },
-        { label: 'Fable 5.2', pct: 52, line: 73.3, loud: true, over: false, note: '' },
-        { label: '5-hour', pct: 46, line: null, five: true, note: 'resets in 2h 10m' },
-      ],
-      ...made({ all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2' },
-      { model: 'claude-opus-5-5', effort: 'high' }, [
+    m: model({ j: { all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2', weekLevel: 'ahead' }, left: 9.5, tokens: 183000,
+      running: [
         { id: 'a1', text: 'reviewer: the release notes, step 1 of 3 · 6m', words: 'reviewer: the release notes, reading', prog: '1/3', time: '6m', model: 'claude-fable-5-2', effort: 'high', on: 'Fable 5.2 high', bar: { done: 1, total: 3 },
           full: { task: 'Review the release notes of 0.9.81', rows: [{ kind: 'calls', text: 'Read 2 files, ran a command', add: 0, del: 0 }, { kind: 'said', text: 'The notes miss the reload row.' }, { kind: 'now', text: 'Reading release-notes.md' }] } },
         { id: 'a2', text: 'implementer: step 2 of 4, the band row · 4m, about 3m left', words: 'implementer: the band row, editing', prog: '2/4', time: '4m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 2, total: 4 },
@@ -156,84 +158,80 @@ const SHOTS = [
         { id: 'a3', text: 'reader: reading the test logs · 2m 10s, about 1m left', words: 'reader: the test logs, reading', prog: '~65%', time: '2m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.65 },
           full: { task: 'Read the test logs', rows: [{ kind: 'calls', text: 'Searched for 2 patterns', add: 0, del: 0 }, { kind: 'now', text: 'Reading run-3.log' }] } },
         { id: null, text: 'side session 1m 30s, Fix the docs build', words: 'side session, Fix the docs build', prog: '', time: '2m', model: null, effort: null, on: '', bar: null },
-        { id: 'a4', done: true, text: 'researcher: the hooks API ✓ done · 3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
-      ]),
+        { id: 'a4', done: true, state: 'done', text: 'researcher: the hooks API ✓ done · 3m', words: 'researcher: the hooks API', prog: '', time: '3m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
+      ],
       // a shell in the background, as the pane's last section lists it
       tasks: [{ kind: 'shell', what: 'Run the dev server', state: 'running', time: '12m' }],
-      // the implementer's own task list, opened, and the reviewer's, folded (0.9.66)
+      // the implementer's own task list, opened, and the reviewer's, folded
+      // (0.9.66); the section itself open, as after a press on its row
+      tasksOpen: true,
       todos: [
         { id: 'a2', title: 'implementer: the band row', open: true, items: [
           { text: 'Read the band row code', status: 'completed' }, { text: 'Update the band row tests', status: 'in_progress' },
           { text: 'Run the suite', status: 'pending' }, { text: 'Report what changed', status: 'pending' }] },
         { id: 'a1', title: 'reviewer: the release notes', open: false, items: [
           { text: 'Read the notes', status: 'completed' }, { text: 'Check the links', status: 'pending' }, { text: 'Report', status: 'pending' }] },
-      ],
-    },
+      ] }),
   },
   {
-    // within budget, an agent above the session's model
+    // within budget, an agent above the session's model; the background
+    // tasks folded, as at first
     name: 'pane-within',
-    m: {
-      ...base,
-      budget: { big: '14h', sub: 'left to use today to stay on budget' },
-      meters: [
-        { label: 'Weekly', pct: 38, line: 57.1, note: 'budget line 57%' },
-        { label: 'Fable 5.2', pct: 44, line: 57.1, loud: true, over: false, note: '' },
-        { label: '5-hour', pct: 18, line: null, five: true, note: 'resets in 3h 40m' },
-      ],
-      ...made({ all: 38, line: 57.1, premium: 44, premiumLabel: 'Fable 5.2' },
-      { model: 'claude-opus-5-5', effort: 'high' }, [
+    m: model({ j: { all: 38, line: 57.1, premium: 44, premiumLabel: 'Fable 5.2', five: 18, weekLevel: 'ahead', unused: 12 }, left: 14, tokens: 96000,
+      running: [
         { id: 'a1', text: 'reviewer: the settings page, step 3 of 5 · 7m', words: 'reviewer: the settings page, reading', prog: '3/5', time: '7m', model: 'claude-fable-5-2', effort: 'xhigh', on: 'Fable 5.2 xhigh', bar: { done: 3, total: 5 } },
         { id: 'a2', text: 'verifier: running the test suite · 40s, about 2m left', words: 'verifier: the test suite, running', prog: '~25%', time: '40s', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { frac: 0.25 } },
-      ]),
-      context: { used: '96k', of: '1M', pct: 10 },
-      // the auto-compact row: the window pacing sets, with − and +
-      autoCompact: paneModel({ autoCompact: 750000 }).autoCompact,
-    },
+      ],
+      tasks: [{ kind: 'shell', what: 'Run the dev server', state: 'running', time: '12m' }, { kind: 'shell', what: 'Build the docs', state: 'done', time: '09:12' }] }),
   },
   {
-    // the week itself 4 over its line: close to budget, the words in their
-    // normal colours (up to 5 over); a large session: Compact
+    // the week itself 4 over its line: close to budget, amber; Fable held;
+    // a large session: Compact, with pacing's auto-compact at 400k
     name: 'pane-week-over',
-    m: {
-      ...base,
-      level: 'over', levelText: 'Close to budget · +4',
-      budget: { big: '1h 40m', sub: 'over today\'s budget' },
-      meters: [
-        { label: 'Weekly', pct: 77, line: 73.3, note: 'budget line 73%' },
-        { label: 'Fable 5.2', pct: 68, line: 73.3, loud: true, over: false, note: '' },
-        { label: '5-hour', pct: 71, line: null, five: true, note: 'resets in 1h 30m' },
-      ],
-      ...made({ all: 77, line: 73.3, premium: 68, premiumLabel: 'Fable 5.2', level: 'over', weekLevel: 'over' },
-      { model: 'claude-opus-5-5', effort: 'high' }, [
+    m: model({ j: { all: 77, line: 73.3, premium: 68, premiumLabel: 'Fable 5.2', premiumHeld: true, five: 71, level: 'over', weekLevel: 'over' }, left: -1 - 2 / 3, tokens: 312000, autoCompact: 400000,
+      running: [
         { id: 'a1', text: 'researcher: reading the API docs · 1m 20s, about 2m left', words: 'researcher: the API docs, on the web', prog: '~40%', time: '1m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { frac: 0.4 } },
         { id: 'a2', text: 'implementer: step 1 of 3, the settings page · 2m', words: 'implementer: the settings page, editing', prog: '1/3', time: '2m', model: 'claude-opus-5-5', effort: 'medium', on: 'Opus 5.5 medium', bar: { done: 1, total: 3 } },
-      ]),
-      context: { used: '312k', of: '1M', pct: 31 },
-      compact: 'offer',
-      autoCompact: paneModel({ autoCompact: 400000 }).autoCompact,
-    },
+      ] }),
   },
 ];
+// the headline's bands (0.9.91), in the --html page alone: close (2 points,
+// on the way from green to amber), over (6 to 10 points), far over (past
+// 10; at 16 on the way from orange to red), the week nearly used; Fable
+// used up; the context with Claude Code's own auto-compact and with
+// pacing's left off
+const BANDS = [
+  { name: 'pane-close', m: model({ j: { all: 75.3, line: 73.3, premium: 60, premiumLabel: 'Fable 5.2', five: 20, level: 'over', weekLevel: 'over' }, left: 2.1, tokens: 90000 }) },
+  { name: 'pane-over', m: model({ j: { all: 81, line: 73.3, premium: 90, premiumLabel: 'Fable 5.2', five: 30, level: 'throttle', weekLevel: 'throttle' }, left: -3.2, tokens: 240000, autoCompact: 'auto' }) },
+  { name: 'pane-far-16', m: model({ j: { all: 89.3, line: 73.3, premium: 95, premiumLabel: 'Fable 5.2', five: 60, level: 'throttle', weekLevel: 'throttle' }, left: -6.4, tokens: 500000 }) },
+  { name: 'pane-far-over', m: model({ j: { all: 86, line: 73.3, premium: 100, premiumLabel: 'Fable 5.2', premiumOut: true, five: 88, level: 'throttle', weekLevel: 'throttle' }, left: -5.5, tokens: 140000, autoCompact: 'off' }) },
+  { name: 'pane-stop', m: model({ j: { all: 97, line: 80, premium: 70, premiumLabel: 'Fable 5.2', five: 12, level: 'stop', weekLevel: 'stop' }, left: -8, tokens: 40000 }) },
+];
+// a new install's first session (0.9.91): the welcome first in the pane,
+// until Got it; the second on a plan without a per-model meter, with the
+// line the fitted ladder adds. In the --html page alone.
+const WELCOME = [false, true].map(none => ({
+  name: 'pane-welcome' + (none ? '-fitted' : ''),
+  m: { ...SHOTS[1].m, running: [], tasks: [], ...(none ? { meters: SHOTS[1].m.meters.filter(x => !x.loud) } : {}),
+    welcome: paneModel({ welcome: welcomeLines(38, 57.1, none) }).welcome },
+}));
 // the stress sample: many agents, long tasks and tags, a path, a URL, a
 // word of 200 letters, a finished run
 const LONG = 'x'.repeat(200);
 const STRESS = {
   name: 'pane-stress',
-  m: {
-    ...base,
-    meters: [{ label: 'Weekly', pct: 55, line: 73.3, note: 'budget line 73%' }],
-    ...made({ all: 55, line: 73.3 }, { model: 'claude-opus-5-5', effort: 'high' }, [
+  m: model({ j: { all: 55, line: 73.3, premium: 52, premiumLabel: 'Fable 5.2', weekLevel: 'ahead' }, left: 9.5, tokens: 183000,
+    running: [
       { id: 'a1', text: 'implementer: rework the whole settings page so that every toggle is saved at once and the old ones are migrated, step 2 of 7 · 14m, about 20m left', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: { done: 2, total: 7 } },
       { id: 'a2', text: 'researcher: https://example.com/a/very/long/url/that/goes/on/and/on/without/any/space/at/all/index.html · 3m', model: 'claude-fable-5-2', effort: 'xhigh', on: 'Fable 5.2 xhigh with a very long model tag that will not fit', bar: { frac: 0.3 } },
       { id: 'a3', text: 'reader: ' + LONG, model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { done: 30, total: 40 } },
       { id: 'a4', text: 'reviewer: X:/pacing/pacing/skills/pacing/scripts/very-long-file-name-that-keeps-going.mjs · 1m', model: 'claude-opus-5-5', effort: 'high', on: 'Opus 5.5 high', bar: { done: 1, total: 24 } },
       { id: null, text: 'side session 1m 30s, ' + LONG, model: null, effort: null, on: '', bar: null },
-      { id: 'a5', done: true, text: 'verifier: check every page of the docs for broken links and pinned wording ✓ done · 9m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
+      { id: 'a5', done: true, state: 'done', text: 'verifier: check every page of the docs for broken links and pinned wording ✓ done · 9m', words: 'verifier: check every page of the docs for broken links and pinned wording', prog: '', time: '9m', model: 'claude-sonnet-5-5', effort: 'medium', on: 'Sonnet 5.5 medium', bar: null },
       { id: 'a6', text: 'tester: run the suite', model: 'claude-haiku-5-5', effort: 'low', on: 'Haiku 5.5 low', bar: { frac: 0.9 } },
-    ]),
-    tasks: [{ kind: 'shell', what: 'node ' + LONG, state: 'running', time: '12m' }],
-  },
+      { id: 'a7', text: 'reader: ' + LONG, words: 'reader: ' + LONG, prog: '3/9', time: '12m', model: 'claude-haiku-5-5', effort: 'medium', on: 'Haiku 5.5 medium', bar: { done: 3, total: 9 }, full: { task: LONG, rows: [{ kind: 'now', text: 'Reading ' + LONG }] } },
+    ],
+    tasks: [{ kind: 'shell', what: 'node ' + LONG, state: 'running', time: '12m' }], tasksOpen: true }),
 };
 // an agent's transcript pane (0.9.77), with sample rows
 const AGENT_SAMPLE = { title: 'verifier: run all of pacing\x27s checks for 0.9.77', status: 'Running · Haiku 5.5 medium', rows: [
@@ -248,22 +246,29 @@ if (htmlAt >= 0) {
   const file = process.argv[htmlAt + 1];
   if (!file) { console.log('pane-images: --html needs a file to write'); process.exit(1); }
   const beforeAt = process.argv.indexOf('--before');
-  const rows = [['Now', paneView]];
-  if (beforeAt >= 0) rows.unshift(['Before', (await import(pathToFileURL(path.resolve(process.argv[beforeAt + 1])).href)).paneView]);
-  const cell = (view, s) => '<div data-pane style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px;flex:none">'
-    + view(t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: () => {} }).html + '</div>';
+  // (each with its layout's key: the welcome marks the layout drawn)
+  const views = [['Sci Fi', paneView, 'scifi'], ['Modern', modernView, 'modern']];
+  if (beforeAt >= 0) views.unshift(['Before', (await import(pathToFileURL(path.resolve(process.argv[beforeAt + 1])).href)).paneView]);
+  const cell = (view, s, width = 368, o = {}) => '<div data-pane style="width:' + width + 'px;padding:16px;background:#1f1f1e;border-radius:8px;flex:none">'
+    + view(t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: () => {}, ...o }).html + '</div>';
+  const label = (name, body) => '<div style="flex:none"><div style="font-size:13px;color:#9ca3af;margin:0 0 6px">' + name + '</div>' + body + '</div>';
+  const both = (title, s, width, o) => '<h2 style="font-size:15px;margin:20px 0 8px">' + title + '</h2><div style="display:flex;gap:16px;overflow-x:auto;align-items:flex-start">'
+    + views.map(([name, view, key]) => label(name, cell(view, s, width, { picked: key, ...o }))).join('') + '</div>';
   // the first sample once more, as with the pointer over its second agent
   reveal = 'pacing-agent-a2';
-  const shown = cell(paneView, SHOTS[0]);
+  const shown = views.map(([name, view]) => label(name, cell(view, SHOTS[0]))).join('');
   reveal = null;
-  const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pane preview</title></head>'
+  const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pane layouts: Sci Fi and Modern</title></head>'
     + '<body style="margin:0;padding:16px;background:#141413;color:#e5e7eb;font-family:system-ui,Segoe UI,sans-serif">'
-    + '<p style="margin:0 0 12px;color:#9ca3af;font-size:13px">Drawn by pane.mjs with sample figures; the app’s own buttons and spacing are close to this, not the same.</p>'
-    + rows.map(([name, view]) => '<h2 style="font-size:15px;margin:16px 0 8px">' + name + '</h2><div style="display:flex;gap:16px;overflow-x:auto;align-items:flex-start">'
-      + SHOTS.map(s => cell(view, s)).join('') + '</div>').join('')
-    + '<h2 style="font-size:15px;margin:16px 0 8px">An agent under the pointer: its card</h2><div style="display:flex">' + shown + '</div>'
+    + '<p style="margin:0 0 12px;color:#9ca3af;font-size:13px">Drawn by pane.mjs (Sci Fi) and modern.mjs (Modern) from the same sample readings; the app’s own buttons and spacing are close to this, not the same.</p>'
+    + SHOTS.map(s => both(s.name, s)).join('')
+    + BANDS.map(s => both(s.name + ': ' + s.m.levelText, s)).join('')
+    + both('A new install\u2019s first session: the welcome, until Got it', WELCOME[0])
+    + both('The welcome on a plan without a per-model meter', WELCOME[1])
+    + both('Narrow (360 px): long texts, tags and unbroken words', STRESS, 328)
+    + '<h2 style="font-size:15px;margin:20px 0 8px">An agent under the pointer: its card</h2><div style="display:flex;gap:16px;align-items:flex-start">' + shown + '</div>'
     + '<style>' + [...rules].join('\n') + '</style>'
-    + '<h2 style="font-size:15px;margin:16px 0 8px">Agent transcript</h2><div style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px">'
+    + '<h2 style="font-size:15px;margin:20px 0 8px">Agent transcript</h2><div style="width:368px;padding:16px;background:#1f1f1e;border-radius:8px">'
     + agentTranscriptView(t, AGENT_SAMPLE, { surface: 'desktop', now: 0 }).html + '</div></body></html>';
   fs.writeFileSync(file, html);
   console.log('wrote ' + file);

@@ -3378,3 +3378,172 @@ work out what to send.
   before the agent starts, with pacing's own line in place of the engine's.
   A session that names the routing's model and effort, as the route skill
   says, sees none.
+
+## First run: quiet, fitted and welcomed (0.9.91)
+
+A new user should keep pacing after the first day. The tools people keep
+(ccusage, Claude-Code-Usage-Monitor) lead with one line and a number,
+label their estimates, show the weekly limit and its reset, and stay
+light and quiet. So a new install says less, fits itself, and says once
+what it does. An install with a `config.json` from before sees no change.
+
+- **One flag.** `first-run.json` in the data folder, written by
+  config.mjs as it creates `config.json` where there was none (`fresh`,
+  in `mutate`: show, json, init, or a setting on a folder without one),
+  before the config itself and with the exclusive flag, so it is written
+  once and whoever finds the config finds the flag. A config taken over
+  from the standalone skill, or one that no longer parses, is no new
+  install. It holds `at`, and what the install was given: `fitted`
+  (`none` or `kept`) and `welcome` (`session`, `by`, `at`, `done`).
+  hook.mjs reads it (paths.mjs `firstRun`), the hooks module does
+  (meters.mjs `lookFirst`), and `config.mjs first` says how it stands.
+- **Quiet defaults, in the file.** A new `config.json` is written with
+  `agentNotices`, `compactAsk` and the new `workNudge` false (models.mjs
+  `newInstall`). The defaults for a key a file lacks stay on, so an older
+  config reads as before. The Switch row and the toast when the per-model
+  meter's model is out or held are as they were, and so are the status
+  line and the pane.
+- **`nudge on|off`.** The line that tells a session doing an agent's work
+  itself to hand it over had no setting of its own: `enforce off` stopped
+  it with the hold. `workNudge` (nudge.mjs `workNote` asks `nudgeOn`)
+  turns it off alone; `reset` keeps an off. `/pacing setup` asks one more
+  question, only while a notice is off: turn the notices on, or keep them
+  off (`notify on + compact on + nudge on`).
+- **A ladder fitted to the plan.** At a new install's first reading with
+  every meter (the app's usage tool answered), `usageOf` says whether the
+  plan has any `Weekly · <model>` window (`perModel`), and `fitLadder`
+  runs `config.mjs first fit none` or `keep` before budget.mjs: `none`
+  sets `premium none`, unless the user already named a model for the
+  meter. The flag notes it, so it happens once per install, whichever
+  session reads first, and a later `premium fable` stands. In a terminal
+  without that tool the skill's own rule stays (`premium none` once).
+- **The welcome.** Three lines, the first one a number: "This week: N %
+  used, the budget line is at M % today.", "Pacing hands work to
+  subagents on cheaper models by itself, so the week lasts to its
+  reset.", "Settings: /pacing setup. The guide: /pacing-guide."; after a
+  fit to `none` one more, "This plan has no per-model weekly meter, so
+  pacing runs without one (premium none)." (line.mjs `welcomeLines` and
+  panes.mjs `welcomeLines`: two copies, since the hooks import nothing
+  from the scripts; tests/welcome.test.mjs holds them equal).
+- **One session's, said once.** The first session whose pane draws in
+  full with a reading asks `config.mjs first welcome <session id> pane`
+  ("welcome: yours" or "welcome: taken", decided under the file's lock)
+  and draws the block first in the pane, above the headline and the meters,
+  until **Got it** (`first done`) or its end; a reload of that session
+  finds its id in the flag and shows it on. Where no pane has claimed it
+  (a terminal, no hooks module, a view too narrow), hook.mjs claims it at
+  a start that has a fresh reading and hands the session the lines to
+  pass on in one short paragraph; not after a compaction. The claim is
+  the same either way, so a pane and a start never both say it.
+- **The start hook and the module start together.** The module's first
+  look may come before hook.mjs has made the two files. With a
+  `config.json` and no flag the install is an old one: settled at once,
+  one read that finds no file, never asked again. With neither, the look
+  is made again `FIRST_LOOKS` times `FIRST_LOOK_AGAIN` apart, then at a
+  reading and at a main turn's end.
+- **The status line is light already.** It is text the module hands the
+  engine (`$.ui.status`), not a command the engine runs: no process per
+  refresh. A refresh (every 5 s, only while agents or side sessions run)
+  draws from the reading and the token counts in memory (`lineNow`).
+  Readings are the one process (budget.mjs): when the weekly meter moved
+  a point, after 10 minutes of work, at load, at the pane's Refresh and
+  after an agent's run. Nothing was changed there.
+
+## Sci Fi and Modern layouts (0.9.91)
+
+The user: "graphics should be a choice when first installing and a
+setting you can change. let the user choose between current one and the
+one redesign you made with shown examples. a few changes to current
+design i like the same as redesign. smaller robot in agents with check
+mark when done. background tasks collapsed with small refresh text. auto
+compact settings not in layout and text saying when it compacts." And:
+"call them Sci Fi and Modern layout modes".
+
+- **One model, two drawings.** panes.mjs `paneModel` builds the figures
+  once; pane.mjs `paneView` draws Sci Fi, modern.mjs `modernView` draws
+  Modern. modern.mjs imports pane.mjs alone; what both draw alike lives
+  in pane.mjs (`kitOf`, `welcomeRows`, `compactRow`, `agentKit`,
+  `tasksRows`), so an agent's row presses, hovers and opens its card the
+  same in both. readings.mjs picks the drawing by panes.mjs `layoutOf`.
+- **The setting.** `layout`, `scifi` or `modern`, in `config.json`;
+  missing (every config from before) or unknown, Sci Fi. `config.mjs
+  layout scifi|modern` sets it, `show` says it ("pane layout: Sci Fi"),
+  `reset` keeps it. `/pacing setup` asks it with a preview of each.
+- **Chosen at the first run.** The welcome in the pane has a **Sci Fi**
+  and a **Modern** button under its lines, the layout drawn marked
+  (`✓ Sci Fi`) from the start, not only after a press. A press draws the
+  pane in it at once (`st.layoutNow`) and marks it (`✓ Modern`), then
+  runs `config.mjs layout`; once that has written it, config.json alone decides. A write
+  that fails is a toast that says the command; the pick stays drawn in
+  this session. The start line's welcome says the two exist.
+- **Sci Fi, changed as the user liked in the redesign.** The reactor dial
+  is gone ("remove reactor dial in scifi"), and the headline is arranged
+  as Modern's ("make top text above weekly usage about est left today in
+  sci fi look just like modern"): the figure left, white in the mono face,
+  the level's chip beside it, "Est. left today · room in the week" under
+  them, under the HUD's upper edge with the ruler below; the centred
+  figure, "Est. left to use today to stay on budget" and "● Within
+  budget" went. The robot is 24 px
+  (was 36) and a finished agent has a check mark in its place, its words
+  without "✓ done". Background tasks fold to one row, "Background tasks
+  · N running", that a press opens; N counts the tasks that run and the
+  agents' task lists not done. Refresh is small text at that row's end,
+  or at the pane's end without tasks.
+- **Sci Fi's context sits back.** "change context frame color in sci fi
+  to more bland so it does not pop out as much": the Context section's
+  frame, tint and heading (and the transcript pane's, the same accent)
+  are a muted teal, #64bba9 (was #34d399); its bar a softer green,
+  #51bc94 (`CONTEXT_FILL`), blending to yellow, orange and red past 300k
+  as before. A slate (#94a3b8) and a dull green (#6ea58f) first were too
+  bland ("make context not as bland, something in the middle of before"):
+  each is now the midpoint of that and the green before.
+- **No auto-compact switch in the pane.** The −, + and Auto buttons are
+  gone; `/pacing autocompact` sets it. The context says where it
+  compacts, "183k, compacts at 300k", and its bar measures against that
+  point (`compactPointOf`): the setting, no further than the model window
+  less its buffer; with `auto`, Claude Code's own threshold from the
+  breakdown; off or not known, the size alone and no bar.
+- **"Est." under the figure.** The time is an estimate at your pace: the
+  words under it say so ("Est. left today"), the
+  figure stays bare ("dont put Est. at numbers, just under in text"), and
+  the "~" at it is gone.
+- **The headline's words and colour by the week's points.** Within
+  budget; close to budget, 1 to 5 over; over budget, to 10; far over
+  budget, past 10; the week nearly used. The colour is one scale by the
+  points, linear between its stops ("close to budget should be a
+  gradient from normal color to next amber", "so 5-10 is amber to orange
+  gradient and 10+ orange to red gradient"): green on the line, amber at
+  5, orange at 10, red from 20 and at stop (pane.mjs `toneShade`), in
+  the level's chip in both layouts; the figure stays white.
+- **Modern.** No frames, brackets or dots: sections parted by hairlines.
+  The big figure with a chip, "Est. left today · room in the week" under
+  it. Weekly, Fable and the 5-hour window as solid rounded bars, 8 px,
+  with a labelled tick at the line; under each "line 73 % today" (Fable's
+  state beside it: takes hard tasks, held, out until Thu) and the reset
+  ("resets Thu 12:00", "resets in 2h 10m"). One accent for the week,
+  Fable its own, the 5-hour neutral; green to red only for the level. The
+  context with "compacts at 300k" and "117k left" (the user's word: "x left"). Agents as in Sci Fi
+  with a thin progress bar and "model effort · what it does now".
+- **Nothing past the pane.** Both layouts keep every Box able to shrink
+  and long words breakable; a test draws Modern with long words, paths
+  and tags at 360 px. `scripts/pane-images.mjs --html` draws every sample
+  in both layouts side by side.
+- **The toast and the start line in the pane's bands.** The user's
+  word ("Yes, same bands"): the level's toast and the start line say the
+  headline's words by the points over the line, close to budget 1 to 5,
+  over budget to 10, far over budget past 10 (were close to budget to 5,
+  far over the budget line past it). The points are those of the meter
+  that set the level. One definition in the hooks (common.mjs `bandOf`,
+  the pane's too) and its copy in line.mjs for the start line, held equal
+  by tests/docs.test.mjs. The status line says no level; the routing
+  levels and what is a toast keep theirs.
+- **The report and the guide's tables in the bands too.** The user's
+  word ("Yes, bands there too"): the `/pacing` report (the tier sheet's
+  heading, the sentence under it, the Fable row's "not now", the week in
+  sum's time by level) and the guide's two level tables say the same
+  words by the same points; "far over the budget line" for anything past
+  5 is gone from them. line.mjs `wordsOf(level, over)`: the band by the
+  points where they give that level; a level they do not give (the
+  per-model meter's trend raised it) or one said without points, by the
+  level alone, over as close to budget and throttle as over budget. The
+  levels, the routing, the `do:` lines and what is a toast stay.

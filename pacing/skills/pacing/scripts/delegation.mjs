@@ -26,6 +26,6 @@ export const delegationText = level => level === 'stop'
     '- the work the routing\'s upward line names goes up to the model it names, as a rule and not now and then: where it says "by default", a design, a review or the final check of a large change goes to a subagent on that model, and a specified change too where the line names it;',
     '- independent tasks go out together, in one message;',
     '- a brief of several parts lists them and asks the agent to report them (`part 0 <n>` first, then each one done), so the user sees its progress bar.',
-    '', 'Kept here: decisions, the reasoning of a debugging hunt, anything that needs the user\'s input on the way, and quick greps or one-file reads.',
+    '', 'Kept here: decisions, the reasoning of a debugging hunt, anything that needs the user\'s input on the way, quick greps or one-file reads, and a quick fix (a line or two: a colour, a word), done at once and never queued behind a running agent\'s other work (if that agent writes the same file, as soon as it finishes).',
     'A debugging hunt hands out its legwork too: a run over a minute (a test, a probe script, a build) goes to pacing:verifier, and a read across many files or of a long log to pacing:reader, each with the exact question; meanwhile you weigh the last result.',
     'Before the first delegation in this session, load the pacing:route skill: it gives the routing in force (the model and effort for each class of work) and how to brief and keep the role agents.'].join('\n');

@@ -64,11 +64,12 @@ It needs Node.js 18 or later on the PATH of the shell Claude Code uses.
   today, room in the week` while the week's trend leaves some of it
   unused), then the weekly meters.
 - **A pane beside the chat** in the desktop app (the pictures above): the
-  week as a dial, the meters, the agents at work with a bar for their
-  steps, the session's context. A click on
+  time left today, the meters, the agents at work with a bar for their
+  steps, the session's context and where it compacts, in a Sci Fi or a
+  Modern layout. A click on
   an agent opens its transcript in a pane of its own.
-- **Short messages.** A toast when the budget gets far over its line or
-  the week is nearly used, and now and then a row above the prompt that
+- **Short messages.** A toast when the budget gets more than 5 points
+  over its line or the week is nearly used, and now and then a row above the prompt that
   offers to compact a large session or to switch to less effort. A
   session that runs on Fable gets a toast that recommends Opus 5.5 high
   when Fable is out, or 20 points or more over its line. Nothing is
@@ -139,9 +140,12 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   `/pacing-status` gives it in words, with how this session's use splits
   over the models and what fills the session's context.
 - **A pacing pane**, open beside the chat from the session's start and
-  drawn as a ship's console: a reactor dial for the week, the time left
-  today to stay on budget, the meters, the agents at work as small
-  robots with their model and a bold bar of their steps, the context
+  in one of two layouts: Sci Fi, drawn as a ship's console (the
+  default), or Modern, flat sections and solid bars (`/pacing layout
+  modern`, or a button in the welcome). It shows the time left today to
+  stay on budget, the meters, the agents at work as small robots (a check
+  mark once done) with their model and a bold bar of their steps, the
+  background tasks folded to one row, the context and where it compacts,
   and the models. A click on an agent opens its
   transcript: in the terminal in the main view, in the desktop app in an
   "Agent transcript" pane that follows the agent while it runs.
@@ -203,6 +207,15 @@ Claude Code session:
 Nothing to set up: the first session start creates `~/.claude/pacing`
 with the default ladder. The pane shows your budget, `/pacing-help` the
 five commands you need, and `/pacing:pacing setup` changes the models.
+
+**First run.** A new install starts quiet: no toasts about subagents, no
+offers to compact, no nudge to hand work over (`/pacing:pacing setup`
+turns them on with one question); the status line, the pane and the
+toast when Fable is out or far over its line stay. In the first session
+the pane shows a welcome once, with the week's figure: "This week: 36 %
+used, the budget line is at 47 % today." At the first reading the ladder
+is fitted to your plan: `premium none` where its usage has no per-model
+meter. An install from before 0.9.91 keeps every setting it has.
 
 Updates: turn on auto-update for this marketplace under `/plugin` →
 Marketplaces (it is off by default for marketplaces you add yourself), or

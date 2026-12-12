@@ -53,8 +53,9 @@ This session's model is the user's to set; the lever is delegation.
   "fresh is cheaper": the history is re-sent every task). Never start two
   of one role over the same files, nor two agents at once on one live
   site, service or device.
-  Several small tasks for one role go to the kept agent in one message, never one start each;
-  a task too small for a start waits for the next batch or stays in the session.
+  Several small tasks for one role go to the kept agent in one message, never one start each.
+  **A quick fix** (a line or two) is done here, never queued behind an
+  agent's other work; one writing that file finishes first.
   `config.mjs agents` lists the kept ones after a summary; the plugin
   records each finished task itself.
 - **Results come back here**; the plan and decisions stay here. Check
@@ -70,7 +71,7 @@ This session's model is the user's to set; the lever is delegation.
   and effort, and its task; when the user writes while agents run, the
   reply starts with how many run and what each is doing.
 - **No role fits, or no `pacing:` agent types listed**: a fresh
-  general-purpose agent (`Explore` to read) with what
+  general-purpose agent with what
   `config.mjs start --project "<folder>"` prints atop its prompt; never a
   `fork`, which ignores the model.
 - **Context line**, in tokens: all work stays in this session. After a
@@ -105,7 +106,7 @@ This session's model is the user's to set; the lever is delegation.
   effort unasked.
 - **5-hour window**: at 85 % or more, hold heavy work until the printed
   time; if that line says it fills before the reset, delegate bulky
-  work or pause heavy runs.
+  work.
 - **Extra usage on**: at "stop", go on only with the user's word, saying
   what is spent of the cap.
 

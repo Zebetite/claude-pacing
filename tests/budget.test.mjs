@@ -125,12 +125,13 @@ describe('the bars and the tier sheet', () => {
     assert.match(sheet(96), /^1 +Opus 5.5 high +the session: wrap up/m);
     assert.match(sheet(96), /^2 +Opus 5.5 medium +nothing: wrap up$/m);
     // Fable 5.2 above the ladder: its meter not read, the hardest task alone;
-    // the week over its line, or its meter: not now; at stop no row
+    // the week over its line, or its meter: not now, in the pane's bands by
+    // the points over (0.9.91); at stop no row
     assert.match(sheet(10), /^\+ +Fable 5.2 high +a subagent: the hardest contained task, one at a time$/m);
     assert.match(sheet(18), /^\+ +Fable 5.2 high +a subagent: the hardest contained task, one at a time$/m);
-    assert.match(sheet(22), /^\+ +Fable 5.2 high +not now: the week is over its budget line$/m);
-    assert.match(sheet(30), /^\+ +Fable 5.2 high +not now: the week is far over its budget line$/m);
-    assert.match(sheetRows(dry('2026-11-13T12:00:00Z', 10, '--premium', '40').out).join('\n'), /^\+ +Fable 5.2 high +not now: its meter is far over its budget line$/m);
+    assert.match(sheet(22), /^\+ +Fable 5.2 high +not now: the week is close to budget$/m);
+    assert.match(sheet(30), /^\+ +Fable 5.2 high +not now: the week is over budget$/m);
+    assert.match(sheetRows(dry('2026-11-13T12:00:00Z', 10, '--premium', '40').out).join('\n'), /^\+ +Fable 5.2 high +not now: its meter is far over budget$/m);
     assert.doesNotMatch(sheet(96), /^\+/m);
   });
 });
@@ -696,7 +697,7 @@ describe('the per-model meter, paced on the same line', () => {
       const kept = at('2026-11-13T12:30:00Z', 24);
       assert.match(kept, /Fable 5.2 held$/m);
       assert.match(kept, /^do: Fable 5\.2 stays held for now: this session belongs on Opus 5\.5 high now/m);
-      assert.match(kept.replace(/\s+/g, ' '), /it was far over the budget line earlier, and a hold stays for the rest of the day/);
+      assert.match(kept.replace(/\s+/g, ' '), /it was over budget earlier, and a hold stays for the rest of the day/);
       // even under its line, the same day
       assert.match(at('2026-11-13T13:00:00Z', 18), /Fable 5.2 held$/m);
       // Saturday, line 33.3 %: the day of the hold is over, but 3 points under is not yet enough
@@ -910,7 +911,7 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
     const out = at(64);
     assert.equal(levelOf(out), 'ahead');
     assert.doesNotMatch(out, /set by|held/);
-    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: its meter is over its budget line$/);
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: its meter is close to budget$/);
     assert.equal(premLine(out), 'Fable 5.2 used 64 %, delta +4 -> over: above the ladder, for subagents');
     // a session on Fable hears that new sessions go back to tier 1
     const onFable = dry(now, 50, '--premium', '64', '--session', 'claude-fable-5-2').out;
@@ -923,7 +924,7 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
     assert.equal(doLine(out), 'the session keeps judgment and quick work' + HAND('Opus 5.5 high'));
     // at its throttle too: the session stays where it is
     const thr = at(70);
-    assert.match(fableRow(thr), /^\+ +Fable 5\.2 high +not now: its meter is far over its budget line$/);
+    assert.match(fableRow(thr), /^\+ +Fable 5\.2 high +not now: its meter is over budget$/);
     assert.equal(routeOf(thr, 'judgment'), 'tier 1 Opus 5.5 high (the session)');
     assert.doesNotMatch(thr, /held|belongs on/);
   });
@@ -944,7 +945,7 @@ describe('Fable above the ladder, by the room in its meter (the default since 0.
   test('the week over its line: not now, whatever room its meter has', () => {
     const out = dry(now, 65, '--premium', '20', '--session', 'claude-opus-5-5').out;
     assert.equal(levelOf(out), 'over');
-    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: the week is over its budget line$/);
+    assert.match(fableRow(out), /^\+ +Fable 5\.2 high +not now: the week is close to budget$/);
     assert.equal(upward(out), null);
     assert.equal(sheetRows(dry(now, 96, '--premium', '20').out).filter(r => /^\+/.test(r)).length, 0);
   });

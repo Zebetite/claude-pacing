@@ -39,7 +39,7 @@ test('the short help names the five commands a user needs; the guide\'s table ha
   assert.doesNotMatch(short, /pacing-usage|Commands, each after/);
   // the rest work as before and are in the guide
   const commands = config.match(/fail\('commands: (.*)'\);/)[1].split(' | ').map(c => c.split(' ')[0]);
-  const INTERNAL = ['show', 'json', 'init', 'where', 'note', 'agent', 'apply', 'start', 'part'];
+  const INTERNAL = ['show', 'json', 'init', 'where', 'note', 'agent', 'apply', 'start', 'part', 'first'];
   for (const c of commands.filter(c => !INTERNAL.includes(c))) assert.ok(guide.includes('`/pacing ' + c), c);
   for (const c of ['usage', 'usage now', 'help full', 'setup', 'week', 'handover done', 'doctor', 'saved']) assert.ok(guide.includes('`/pacing ' + c + '`'), c);
   // removed: the doctor's first line has the version, week and the doctor cover the log, the new-version row is always on

@@ -91,12 +91,54 @@ export const paced = delta => (delta > 5 ? 'throttle' : delta > 0 ? 'over' : del
 // the weekly meter's: at 95 % the week is nearly used, wherever the line is
 export const levelOf = (used, budget) => (used >= 95 ? 'stop' : paced(used - budget));
 export const below = (a, b) => LEVELS.includes(a) && LEVELS.indexOf(a) < LEVELS.indexOf(b);
-// The level as the user reads it, in the pane's words (readings.mjs
-// levelText), wherever a script shows it: the report, the week in sum, the
-// start line (0.9.81: one set of budget words). The level names above stay
-// in the config, the log and the lines the session routes by.
-export const LEVEL_WORDS = { 'ahead': 'within budget', 'on pace': 'within budget', 'over': 'close to budget', 'throttle': 'far over the budget line', 'stop': 'the week is nearly used' };
-export const wordsOf = level => LEVEL_WORDS[level] || level;
+// The level as the user reads it, in the pane's words, wherever a script
+// shows it: the report, the week in sum, the start line (0.9.81: one set of
+// budget words; 0.9.91: the pane's bands, wordsOf below). The level names
+// above stay in the config, the log and the lines the session routes by.
+// The band the level is in, in the user's words: the pane's headline
+// (hooks panes.mjs paneModel), the level's toast and the start line say the same
+// (the user's bands, 0.9.91: "Yes, same bands"). By the points of the meter
+// that set the level over its line (overOf), whole and at least 1 once over:
+// on or under it within budget, up to 5 over close to budget, up to 10 over
+// budget, past 10 far over budget; the week nearly used says so. Without the
+// figures, by the level. The routing levels and what is a toast stay as
+// they are. This is the hooks' common.mjs bandOf, copied (tests/docs.test.mjs
+// holds the two equal: hooks import nothing from the scripts).
+export const BAND_WORDS = { ok: 'within budget', close: 'close to budget', over: 'over budget', far: 'far over budget', stop: 'the week is nearly used' };
+export const overBy = over => (typeof over === 'number' && over > 0 ? Math.max(1, Math.round(over)) : 0);
+export const bandOf = (level, over) => (level === 'stop' ? 'stop'
+  : typeof over !== 'number' ? ({ over: 'close', throttle: 'over' }[level] || 'ok')
+    : overBy(over) > 10 ? 'far' : overBy(over) > 5 ? 'over' : overBy(over) ? 'close' : 'ok');
+// the points over the line of the meter that set the level: the per-model
+// meter's where it did (levelBy), else the week's; null without the figures
+export const overOf = j => {
+  const at = j && (j.levelBy === 'premium' ? j.premium : j.all);
+  return typeof at === 'number' && typeof j.line === 'number' ? at - j.line : null;
+};
+export const bandWords = j => BAND_WORDS[bandOf(j.level, overOf(j))];
+// The report's and the week in sum's words for a level (0.9.91, the user's
+// "Yes, bands there too"): the band by the points over the line where those
+// points give that level; a level they do not give (the per-model meter's
+// trend raised it) or one said without its points, by the level alone
+// (bandOf: over is close to budget, throttle over budget). A name that is
+// no level is said as it is.
+export const wordsOf = (level, over = null) => (level === 'stop' || LEVELS.includes(level)
+  ? BAND_WORDS[bandOf(level, typeof over === 'number' && paced(over) === level ? over : null)] : level);
+// The welcome a new install gets once (0.9.91; paths.mjs, "a new install"):
+// three short lines, the first one a number. The pane draws the same words
+// (hooks/panes.mjs welcomeOf; tests/welcome.test.mjs holds the two equal),
+// the start line says them where no pane does (hook.mjs). `none`: the plan
+// has no per-model meter and the ladder was fitted to that, one line more.
+export const WELCOME_FITTED = 'This plan has no per-model weekly meter, so pacing runs without one (premium none).';
+export const welcomeLines = (all, line, none = false) => [
+  'This week: ' + Math.round(all) + ' % used, the budget line is at ' + Math.round(line) + ' % today.',
+  'Pacing hands work to subagents on cheaper models by itself, so the week lasts to its reset.',
+  'Settings: /pacing setup. The guide: /pacing-guide.',
+  ...(none ? [WELCOME_FITTED] : []),
+];
+// The start line's one sentence more (0.9.91): where it says the welcome, no
+// pane did, so the two layouts the pane offers there are named
+export const WELCOME_LAYOUTS = 'The side pane has two layouts, Sci Fi and Modern: /pacing:pacing layout modern switches.';
 
 // ---- trend from the log: the oldest reading of this week within the last two
 //      days, at least 4 h old, gives the burn rate. The same week means a reset
@@ -511,16 +553,16 @@ export const weeksOf = entries => {
 export const SUM_LEVELS = ['ahead', 'on pace', 'over', 'throttle', 'stop'];
 export const summarise = (w, until) => {
   const es = w.entries, last = es[es.length - 1];
+  // in the words the user reads (wordsOf: the pane's bands, by each
+  // reading's own points): "ahead" and "on pace" are one share
   const time = {};
   es.forEach((e, i) => {
     const end = i + 1 < es.length ? Date.parse(es[i + 1].t) : Math.min(w.reset, until);
-    time[e.level] = (time[e.level] || 0) + Math.max(0, end - Date.parse(e.t));
+    const words = SUM_LEVELS.includes(e.level) ? wordsOf(e.level, overOf(e)) : e.level;
+    time[words] = (time[words] || 0) + Math.max(0, end - Date.parse(e.t));
   });
   const total = Object.values(time).reduce((a, b) => a + b, 0);
-  // in the words the user reads (LEVEL_WORDS): "ahead" and "on pace" are one share
-  const spans = new Map();
-  for (const l of SUM_LEVELS.filter(l => time[l] > 0)) spans.set(wordsOf(l), (spans.get(wordsOf(l)) || 0) + time[l]);
-  const shares = [...spans].map(([words, ms]) => words + ' ' + Math.round(100 * ms / total) + ' %');
+  const shares = Object.values(BAND_WORDS).filter(words => time[words] > 0).map(words => words + ' ' + Math.round(100 * time[words] / total) + ' %');
   const gaps = es.filter(e => e.line != null).map(e => ({ e, d: e.all - e.line }));
   const over = gaps.filter(g => g.d > 0);
   const peak = gaps.reduce((m, g) => (!m || g.d > m.d ? g : m), null);

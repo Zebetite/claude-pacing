@@ -1,12 +1,13 @@
 import { agentTranscriptView, paneView } from './pane.mjs';
+import { modernView } from './modern.mjs';
 import { AGENT_PANE_ID, agentStatusText } from './agentview.mjs';
 import { ICON, TOAST_LONG, levelIcon, CACHE_TTL, unattended, PANE_ID, levelStepText, levelToastText, LEVEL_RANK, levelToastDue, REDRAW_AFTER, redraw, idOf, tierMix, spentUsd, ASK_AGAIN, fullReadingAsk, HEAD_MAX, levelPhrase, tokensText, timeText, ROOM_CLAUSE, budgetText, budgetWords, costText, LINE_MAX, LINE_MAX_NARROW, NARROW, lineMaxOf, MSG_MAX, REFRESH_EVERY, SETTLE_EVERY, POLL_EVERY, WATCH_FOR, chars, roleOf, modelLabel, dur, runOn, paneShown, HELD_SWITCH_AT, MODEL_SAY_GAP, heldFar } from './common.mjs';
-import { CONFIG_FRESH, configStale, configOf, compactAskOn, readingArgv, storedReading, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, limitsNow, runReading, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine, takeReading, noticesOn, switchOn, enforceOn } from './meters.mjs';
+import { CONFIG_FRESH, configStale, configOf, compactAskOn, readingArgv, storedReading, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, limitsNow, runReading, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine, takeReading, noticesOn, switchOn, enforceOn, FIRST_LOOKS, FIRST_LOOK_AGAIN, firstMemory, firstOf, firstArgv, lookFirst } from './meters.mjs';
 import { RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure } from './card.mjs';
 import { effortNow, keepSwitch, restoreSwitch, commandFailed, noteSet, EFFORT_ORDER, SWITCH_LARGE, switchOffer, READ_BACK_LAG, later, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText, runSwitch } from './switch.mjs';
 import { leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, detail, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, liveAgents, settleAgents, freeSlot, keepUnder, keptAgents, keepAgents, restoreAgents, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, startTick, idleAt, stopTickOf, redrawLine, pollSessions, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, modeNow, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, recordAgent, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows, noteTask, endTask, restoreTasks } from './agents.mjs';
-import { SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, breakdownNow, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, AUTO_COMPACT_STEP, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactText, autoCompactFailedText, autoCompactArgv, autoCompactCheck, autoCompactPress, compactNow, afterCompaction } from './compact.mjs';
-import { PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, FIVE_HOLD, modelIdOf, modelArrow, finishedText, stepBarOf, paneModel, learnSurfaces, openPane, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, retryPane, PANE_WATCH_EVERY, reopenPane, stopPaneWatch, watchPane, viewDeniedText, av, followAgent, openAgent, AGENT_PANE_TITLE } from './panes.mjs';
+import { SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, breakdownNow, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText, autoCompactCheck, compactNow, afterCompaction } from './compact.mjs';
+import { PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, pickLayout, learnSurfaces, openPane, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, retryPane, PANE_WATCH_EVERY, reopenPane, stopPaneWatch, watchPane, viewDeniedText, av, followAgent, openAgent, AGENT_PANE_TITLE, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, claimWelcome, endWelcome } from './panes.mjs';
 import { EDIT_TOOLS, SHELL_TOOLS, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_GAP, workFile, turnCount, nudgeBy, workNudge, workNote } from './nudge.mjs';
 import { statusText, tierName, fullText, lineOf, SHARED_EVERY, liveLeft, sharedOf, takeShared } from './status.mjs';
 import { scriptOut, measureWhy, usageText, statusAnswer } from './commands.mjs';
@@ -167,6 +168,21 @@ async function look($, rl) {
     redraw($);
   } catch { /* the next look */ } finally { rl.looking = false; }
 }
+// One look at whether this is a new install (meters.mjs, "a new install"),
+// into the copy's memory `fi`: at a session's start, and where neither
+// config.json nor the flag is there yet, again `left` times,
+// FIRST_LOOK_AGAIN apart (the start hook may still be making them). A new
+// install found: the pane is drawn again, to ask for its welcome. An
+// install from before settles at the first look and is never asked again.
+async function firstLook($, fi, left = FIRST_LOOKS) {
+  if (fi.settled && !fi.run) return;
+  const had = fi.run;
+  await lookFirst($, fi);
+  if (fi.run && !had) redraw($);
+  if (!fi.settled && left > 0) {
+    try { $.clock.after(FIRST_LOOK_AGAIN, () => { firstLook($, fi, left - 1).catch(() => { /* the next look */ }); }); } catch { /* no timers: a reading, or a turn's end */ }
+  }
+}
 /** @type {import('claude-code').Register} */
 export const register = on => {
   // this module's memory, for this session; a reload starts it over, and
@@ -206,7 +222,10 @@ export const register = on => {
   // what takeReading reads and writes: whether a reading runs now, and how
   // the readings go (see FAIL_SAY)
   // (said.at: when the last advice toast came, a level or a model: MODEL_SAY_GAP)
-  const rd = { running: false, loadFlight: null, health: { fails: 0, why: '', told: false }, spend, un, said: { at: -Infinity },
+  // (fi: what the module knows of a new install, see firstLook; a reading
+  // fits its ladder, the pane shows its welcome)
+  const fi = firstMemory();
+  const rd = { running: false, loadFlight: null, health: { fails: 0, why: '', told: false }, spend, un, said: { at: -Infinity }, first: fi,
     session: () => sessionModel, held: () => reading, hold: j => hold(j), setLast: v => { last = v; } };
   // the status line with the mark in front while the readings fail
   const marked = text => (text && readingsFail(rd.health) ? staleLine(text, st.max) : text);
@@ -270,8 +289,8 @@ export const register = on => {
   const pr = { ss, here, waited: null, compacting: false, working: false,
     compacted: v => { offer = null; offered = {}; if (typeof v === 'number') { contextTokens = v; ctxNow = contextAt(ctxNow, v); } } };
   // Claude Code's auto-compact window (see "Claude Code's auto-compact
-  // window"): what its check and the pane's presses read and write
-  const ac = { on: false, due: false, model: null, want: null, told: false, busy: false, pressing: false };
+  // window"): what its check reads and writes
+  const ac = { on: false, due: false, model: null, want: null, told: false, busy: false };
   // one compaction at a time: whether this press may start one
   const claimCompact = () => (pr.compacting ? false : (pr.compacting = true));
   // the background tasks (see "background tasks"): by id, their write to the
@@ -323,7 +342,9 @@ export const register = on => {
     return list.length ? agentPart(list, now, st.max) : undefined;
   };
   // (kept, stepMoved: the write of the agents to the store, see keepAgents)
-  const st = { agents, todoOpen: new Set(), timer: null, settledAt: 0, polledAt: 0, watchUntil: 0, host: null, children: 0, quiet: false, watchSince: 0, max: LINE_MAX, surfaces: null,
+  // (tasksOpen: Background tasks open; layoutNow: the layout pressed in
+  // the welcome, see pickLayout)
+  const st = { agents, todoOpen: new Set(), tasksOpen: false, layoutNow: null, timer: null, settledAt: 0, polledAt: 0, watchUntil: 0, host: null, children: 0, quiet: false, watchSince: 0, max: LINE_MAX, surfaces: null,
     kept: { prefix: 'agents:', busy: null, due: false, list: () => keptAgents(st) }, stepMoved: false,
     list: runningAgents, lineNow, reading: () => reading, slot: slotNow };
   const stopTick = () => stopTickOf(st);
@@ -786,6 +807,9 @@ export const register = on => {
     (async () => {
       let now;
       try { now = await $.clock.now(); } catch { now = Date.now(); }
+      // whether this is a new install (firstLook), first: its ladder is
+      // fitted at the reading below, which then finds config.json read
+      try { await firstLook($, fi); } catch { /* an install like any other */ }
       // from here the pane says a reading is on its way (`loading`, apart
       // from `running`: a measure's own reading may still go first)
       loading = true;
@@ -803,7 +827,7 @@ export const register = on => {
       let freed = () => {};
       rd.loadFlight = new Promise(r => { freed = r; });
       try {
-        let j = await runReading($, week, five, sessionModel, spend, rd.health);
+        let j = await runReading($, week, five, sessionModel, spend, rd.health, fi);
         const logged = !!j;
         if (!j && !known) {
           const st = await storedReading($);
@@ -887,7 +911,7 @@ export const register = on => {
   on('command.describe', { command: 'pacing-usage' }, async ($, e, next) => next({ ...e, isHidden: true }));
   // the pane: what /pacing-status says, a row each, then the context
   // (`session`: the session's model and effort, for the agents' model tags)
-  const paneNow = (now, autoCompact = null, session = null, showModels = false) => {
+  const paneNow = (now, autoCompact = null, session = null, showModels = false, welcome = null) => {
     const j = reading ? liveLeft(reading, spend.total - liveFrom) : null;
     return paneModel({
       j,
@@ -904,11 +928,14 @@ export const register = on => {
         prog: progFigure(a, now), time: dur(now - a.startedAt),
         model: a.model || null, effort: a.effort || null, on: runOn(a), bar: stepBarOf(a, now), full: fullOf(a), slot: a.slot })),
       // the runs that ended in the last TASK_DONE_FOR, after them
-      ...[...finished.entries()].filter(([, f]) => now - f.endedAt < TASK_DONE_FOR).map(([id, f]) => ({ id, done: true,
+      // (a run done: its words without "done", its time apart, for the
+      // check mark in its robot's place)
+      ...[...finished.entries()].filter(([, f]) => now - f.endedAt < TASK_DONE_FOR).map(([id, f]) => ({ id, done: true, state: f.state,
         text: finishedText(f.a, f.state, f.endedAt - f.a.startedAt),
+        words: finishedWords(f.a, f.state), prog: '', time: dur(f.endedAt - f.a.startedAt),
         model: f.a.model || null, effort: f.a.effort || null, on: runOn(f.a), bar: null, full: fullOf(f.a, true), slot: f.a.slot }))],
       bd: ctxNow, now, busy: rd.running || loading, failing: readingsFail(rd.health),
-      tasks: taskRows(tasks.values(), now), tokens: contextTokens, compacting: pr.compacting || compactingNow, autoCompact, session,
+      tasks: taskRows(tasks.values(), now), tasksOpen: st.tasksOpen, tokens: contextTokens, compacting: pr.compacting || compactingNow, autoCompact, session, welcome,
       // each running agent's own task list, in the Background tasks frame;
       // folded until the person opens it (st.todoOpen)
       todos: runningAgents().filter(a => Array.isArray(a.todo) && a.todo.length).map(a => ({ id: a.id,
@@ -989,12 +1016,12 @@ export const register = on => {
     // Compact, in the Context section: the row's Compact now (compactNow),
     // one at a time; the pause's timers end with it, as at the row's press
     const size = typeof contextTokens === 'number' ? contextTokens : ctxNow && ctxNow.totalTokens;
-    // the auto-compact window, with its − and + (autoCompactPress)
-    let autoCompact = null;
+    // the auto-compact setting, for where the session compacts; the layout
+    let autoCompact = null, layout = layoutOf(null, st);
     // Models this session: hidden unless `/pacing models on` (the user's
     // word, 0.9.66: hidden by default, shown by command)
     let showModels = false;
-    try { const cfg = await configOf($); autoCompact = autoCompactOf(cfg); showModels = !!cfg && cfg.paneModels === true; } catch { /* no row */ }
+    try { const cfg = await configOf($); autoCompact = autoCompactOf(cfg); showModels = !!cfg && cfg.paneModels === true; layout = layoutOf(cfg, st); } catch { /* no row */ }
     const session = { model: modelNow(), effort: await effortNow($, ss) };
     // Refresh only while a figure is stale (staleIn); fresh, one redraw is
     // set for when it turns stale, which nothing else may bring while idle
@@ -1002,13 +1029,23 @@ export const register = on => {
     try { if (st.staleTimer) st.staleTimer.cancel(); } catch { /* fired already */ }
     st.staleTimer = null;
     if (stale > 0) { try { st.staleTimer = $.clock.after(stale + 1000, () => { st.staleTimer = null; redraw($); }); } catch { /* no timers: the next draw */ } }
-    return paneView($.ui.resolve(e), paneNow(now, autoCompact, session, showModels), { surface: e.surface, placement: e.props && e.props.placement, now,
+    // A new install's welcome (panes.mjs, "a new install's welcome"): asked
+    // for at the first full draw that has a reading, then drawn first in
+    // the pane until Got it
+    if (!st.paneGlance && reading && welcomeFree(fi)) later($, () => claimWelcome($, fi));
+    const welcome = st.paneGlance ? null : welcomeOf(fi, reading);
+    return (layout === 'modern' ? modernView : paneView)($.ui.resolve(e), paneNow(now, autoCompact, session, showModels, welcome), { surface: e.surface, placement: e.props && e.props.placement, now,
       onRefresh: stale === 0 && !rd.running ? () => refreshPane(false) : null,
       // the transcript in the main view where the surface lets it move, else
       // in pacing's own pane (openAgent)
       onAgent: (id, words) => openAgent($, id, words),
       onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($, true); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
-      onAutoCompact: v => autoCompactPress($, ac, v),
+      onWelcome: () => { fi.gone = true; redraw($, true); later($, () => endWelcome($, fi)); },
+      // a layout pressed in the welcome: the pane in it at once (pickLayout);
+      // the one drawn marked from the start, not only after a press
+      onLayout: v => later($, () => pickLayout($, st, v)), picked: layout,
+      // Background tasks: a press on its row opens or folds it
+      onTasks: () => { st.tasksOpen = !st.tasksOpen; redraw($, true); },
       // an agent's task list in Background tasks: a press folds or opens it
       onTodo: id => { if (st.todoOpen.has(id)) st.todoOpen.delete(id); else st.todoOpen.add(id); redraw($, true); } });
   });
@@ -1278,6 +1315,9 @@ export const register = on => {
         }
       } catch { /* an engine without the band: nothing drawn */ }
     }
+    // a start that found neither config.json nor the flag of a new install
+    // (firstLook): one more look, after this turn's end has read config.json
+    if (!e.agentId && !fi.settled) { try { await firstLook($, fi, 0); } catch { /* the next turn's end */ } }
     // an open pane: a fresh breakdown of the context after the main thread's turn
     if (!e.agentId) {
       (async () => {
@@ -1372,9 +1412,10 @@ export const register = on => {
 // every name the module exported before the split (0.9.89), from where it lives now
 export {
   ICON, TOAST_LONG, levelIcon, unattended, PANE_ID, levelStepText, levelToastText, LEVEL_RANK, levelToastDue, REDRAW_AFTER, tierMix, spentUsd, fullReadingAsk, HEAD_MAX, levelPhrase, tokensText, timeText, ROOM_CLAUSE, budgetText, budgetWords, costText, LINE_MAX, LINE_MAX_NARROW, NARROW, lineMaxOf, MSG_MAX, REFRESH_EVERY, SETTLE_EVERY, POLL_EVERY, WATCH_FOR, chars, roleOf, modelLabel, dur, HELD_SWITCH_AT, MODEL_SAY_GAP, heldFar,
-  SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, AUTO_COMPACT_STEP, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactText, autoCompactFailedText, autoCompactArgv,
+  SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText,
   CONFIG_FRESH, readingArgv, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine,
-  PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, FIVE_HOLD, modelIdOf, modelArrow, finishedText, stepBarOf, paneModel, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, viewDeniedText, AGENT_PANE_TITLE,
+  FIRST_LOOKS, FIRST_LOOK_AGAIN, firstOf, firstArgv, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree,
+  PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, viewDeniedText, AGENT_PANE_TITLE,
   RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure,
   leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, freeSlot, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, idleAt, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows,
   commandFailed, SWITCH_LARGE, switchOffer, READ_BACK_LAG, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText,

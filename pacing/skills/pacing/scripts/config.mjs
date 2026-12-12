@@ -13,6 +13,8 @@
 //   node config.mjs remove <n>                 drop tier n (at least two must remain)
 //   node config.mjs weight <lastDayWeight>
 //   node config.mjs next on|off     let budget.mjs set the default model of new sessions
+//   node config.mjs nudge on|off    whether a session that does an agent's work itself is told
+//                                   to hand it over (on; a new install starts with it off)
 //   node config.mjs premium <model>|none   which model the plan's per-model weekly meter
 //                                   belongs to (fable by default); none for a plan without one
 //   node config.mjs fallback <model> <effort>|none   the tier that takes the top place while
@@ -24,6 +26,8 @@
 //   node config.mjs autocompact <tokens>|auto|off   the window Claude Code's /autocompact is set
 //                                   to at each session start (750k by default): 750000, 750k or
 //                                   0.75M, from 100k to 1M; auto: Claude Code's own; off: left alone
+//   node config.mjs layout scifi|modern   how the side pane is drawn: Sci Fi (the HUD frame and
+//                                   the dial, the default) or Modern (flat sections, solid bars)
 //   node config.mjs reset           back to the defaults (the ladder, the weight, the reader, the verifier)
 //   node config.mjs json            the config as JSON (for scripts)
 //   node config.mjs help [full]     the short help cut from GUIDE.md, or the whole guide
@@ -54,6 +58,14 @@
 //                                   session pastes into a general-purpose agent's prompt
 //   node config.mjs part <done> <total>   an agent's progress through a task in parts: one
 //                                   line, nothing written (the hooks module reads the call)
+//   node config.mjs first           whether this is a new install (first-run.json, written
+//                                   as config.json is created where there was none), and what
+//                                   it was given. The hooks module runs the rest:
+//   node config.mjs first fit none|keep   the ladder fitted to the plan, once: none sets
+//                                   premium none (a plan without a per-model meter)
+//   node config.mjs first welcome <session id> [pane|start]   the welcome goes to the first
+//                                   session that asks: "welcome: yours" or "welcome: taken"
+//   node config.mjs first done      the welcome was dismissed
 // Models are the Agent tool's ids; the label is what the user sees.
 // A refusal (bad input, an unknown command) is one line on standard output
 // and exit code 1, as in every script here: the session and the hooks module
@@ -62,9 +74,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { MODELS, EFFORTS, checkConfig, tier, defaults as settingDefaults, setting, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX } from './models.mjs';
-import { updateFile } from './safe.mjs';
-import { claudeDir, dataDir, configFile as file, projectRoot as rootOf, notesDir, handoverDir, agentsLog, pendingHandovers, ageText, readJsonl, agentRuns, agentRows, SAME_RUN } from './paths.mjs';
+import { MODELS, EFFORTS, checkConfig, tier, defaults as settingDefaults, newInstall, setting, LAYOUTS, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX } from './models.mjs';
+import { updateFile, updateJson } from './safe.mjs';
+import { claudeDir, dataDir, configFile as file, projectRoot as rootOf, notesDir, handoverDir, agentsLog, pendingHandovers, ageText, readJsonl, agentRuns, agentRows, SAME_RUN, firstRunFile, firstOf, firstRun, claimWelcome } from './paths.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const localBrief = path.join(dataDir, 'BRIEF.local.md');
@@ -80,6 +92,18 @@ const version = () => {
 // a fresh config.json: the defaults (models.mjs, the one place they are) and
 // the day it was made
 const defaults = () => ({ ...settingDefaults(), installed: new Date().toLocaleDateString('sv-SE') });
+// A new install's config.json (0.9.91): made where there was no file at
+// all, with the notices off (models.mjs newInstall), and flagged as one in
+// first-run.json (paths.mjs, "a new install"). The flag is written first
+// and once, so whoever finds the config.json finds the flag; one that
+// cannot be written is left out, and the install runs without its welcome.
+const fresh = () => {
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.writeFileSync(firstRunFile, JSON.stringify({ at: new Date().toISOString() }, null, 2) + '\n', { flag: 'wx' });
+  } catch { /* there already (the config.json was deleted), or not to be written */ }
+  return { ...newInstall(), installed: new Date().toLocaleDateString('sv-SE') };
+};
 const premiumText = c => (c.premium === undefined ? MODELS[settingDefaults().premium].label + ' (default)' : c.premium === null ? 'none' : MODELS[c.premium] ? MODELS[c.premium].label : c.premium);
 const fallbackText = c => {
   const f = setting(c, 'fallback');
@@ -155,7 +179,8 @@ const mutate = fn => {
   updateFile(file, text => {
     let c = null;
     if (text !== null) { try { c = settingsOf(text).c; } catch { c = null; } }
-    if (!c) c = defaults();
+    // no file: a new install; one that does not parse: the defaults, as before
+    if (!c) c = text === null ? fresh() : defaults();
     out = fn(c) || c;
     return textOf(out);
   });
@@ -194,7 +219,9 @@ const show = c => {
   console.log('toasts about running subagents: ' + (c.agentNotices === false ? 'off' : 'on'));
   console.log('offers to switch this session to the recommended model or effort: ' + (c.switchAsk === false ? 'off' : 'on'));
   console.log('role agents held to the routing\'s model and effort: ' + (c.enforceRouting === false ? 'off' : 'on'));
+  console.log('nudge when the session does an agent\'s work itself: ' + (c.workNudge === false ? 'off' : 'on'));
   console.log('auto-compact window: ' + autoCompactText(c));
+  console.log('pane layout: ' + (setting(c, 'layout') === 'modern' ? 'Modern' : 'Sci Fi'));
   console.log('Models this session in the pane: ' + (c.paneModels === true ? 'on' : 'off'));
   console.log('data folder: ' + dataDir);
 };
@@ -301,7 +328,7 @@ process.on('exit', () => { for (const n of configNotes) console.log(n); });
 // whole history, so a setup that writes eight settings, or three agent
 // records after a batch of tasks, is one call this way and not eight.
 if (cmd === 'apply') {
-  const APPLY = ['set', 'add', 'remove', 'weight', 'next', 'compact', 'notify', 'switch', 'enforce', 'models', 'autocompact', 'premium', 'fallback', 'reader', 'verifier', 'agent', 'note'];
+  const APPLY = ['set', 'add', 'remove', 'weight', 'next', 'compact', 'notify', 'switch', 'enforce', 'nudge', 'models', 'layout', 'autocompact', 'premium', 'fallback', 'reader', 'verifier', 'agent', 'note'];
   // The commands are cut from the words as given, not from argv, which has
   // lost --project and --replace by now: a note's --replace stays with its
   // note (without it the note was added and the stale line left), and a
@@ -595,6 +622,50 @@ switch (cmd || 'show') {
     console.log('part ' + Number(a) + ' of ' + Number(b));
     break;
   }
+  case 'first': {
+    // What a new install is given once (paths.mjs, "a new install"). Where
+    // the install is not new, or the thing was given already, one line says
+    // so and nothing is written.
+    const flag = firstRun();
+    if (a === undefined) {
+      console.log(!flag ? 'not a new install: no first-run.json in ' + dataDir
+        : 'new install since ' + flag.at + ': ladder ' + (flag.fitted ? (flag.fitted === 'none' ? 'fitted, premium none' : 'fitted, kept') : 'not fitted yet')
+          + ', welcome ' + (!flag.welcome ? 'not shown yet' : (flag.welcome.by === 'start' ? 'said by the start line' : 'in the pane') + (flag.welcome.done ? ', done' : '')));
+      break;
+    }
+    if (a === 'fit') {
+      if (argv.length !== 3 || (b !== 'none' && b !== 'keep')) fail('first fit none | first fit keep');
+      if (!flag) { console.log('not a new install: nothing fitted'); break; }
+      // premium none only over the default: a model the user chose for the
+      // meter already, or none, stays
+      const none = b === 'none' && setting(cfg, 'premium') === settingDefaults().premium;
+      let mine = false;
+      updateJson(firstRunFile, cur => {
+        const now = firstOf(cur);
+        mine = !!now && !now.fitted;
+        return mine ? { ...now, fitted: none ? 'none' : 'kept' } : null;
+      });
+      if (!mine) { console.log('already fitted'); break; }
+      if (none) mutate(c => { c.premium = null; });
+      console.log(none ? 'fitted: premium none (the plan has no per-model weekly meter)' : 'fitted: kept (the per-model meter stays ' + premiumText(cfg || {}) + ')');
+      break;
+    }
+    if (a === 'welcome') {
+      if (!b || argv.length > 4 || (d !== undefined && d !== 'pane' && d !== 'start')) fail('first welcome <session id> [pane|start]');
+      console.log(claimWelcome(updateJson, b, d || 'pane', { done: d === 'start' }) ? 'welcome: yours' : flag ? 'welcome: taken' : 'not a new install: no welcome');
+      break;
+    }
+    if (a === 'done') {
+      updateJson(firstRunFile, cur => {
+        const now = firstOf(cur);
+        return now && now.welcome && !now.welcome.done ? { ...now, welcome: { ...now.welcome, done: new Date().toISOString() } } : null;
+      });
+      console.log('welcome: done');
+      break;
+    }
+    fail('first | first fit none|keep | first welcome <session id> [pane|start] | first done');
+    break;
+  }
   case 'init': {
     fs.mkdirSync(dataDir, { recursive: true });
     if (cfg) {
@@ -686,6 +757,15 @@ switch (cmd || 'show') {
     }); show(cfg);
     break;
   }
+  // the line a session gets when it does an agent's work itself (workNudge,
+  // 0.9.91; until then enforce alone turned it off, with the hold)
+  case 'nudge': {
+    mutate(cfg => {
+      if (a !== 'on' && a !== 'off') fail('nudge on | nudge off');
+      cfg.workNudge = a === 'on';
+    }); show(cfg);
+    break;
+  }
   case 'notify': {
     mutate(cfg => {
       if (a !== 'on' && a !== 'off') fail('notify on | notify off');
@@ -706,6 +786,15 @@ switch (cmd || 'show') {
     mutate(cfg => {
       if (a !== 'on' && a !== 'off') fail('models on | models off');
       if (a === 'on') cfg.paneModels = true; else delete cfg.paneModels;
+    }); show(cfg);
+    break;
+  }
+  // the pane's layout (0.9.91, the user's word: a choice at the first
+  // install and a setting that can be changed)
+  case 'layout': {
+    mutate(cfg => {
+      if (!LAYOUTS.includes(a) || argv.length !== 2) fail('layout scifi | layout modern');
+      cfg.layout = a;
     }); show(cfg);
     break;
   }
@@ -762,7 +851,9 @@ switch (cmd || 'show') {
       if (keep.agentNotices === false) c.agentNotices = false;
       if (keep.switchAsk === false) c.switchAsk = false;
       if (keep.enforceRouting === false) c.enforceRouting = false;
+      if (keep.workNudge === false) c.workNudge = false;
       if (keep.paneModels === true) c.paneModels = true;
+      if (keep.layout !== undefined) c.layout = keep.layout;
       if (keep.autoCompact !== undefined) c.autoCompact = keep.autoCompact;
       if (keep.premium !== undefined) c.premium = keep.premium;
       return c;
@@ -771,5 +862,5 @@ switch (cmd || 'show') {
     break;
   }
   default:
-    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | enforce on|off | models on|off | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | handover [new|done]');
+    fail('commands: show | json | init | help [full] | apply <command> + <command> ... | set <n> <model> <effort> | add <model> <effort> | remove <n> | weight <n> | next on|off | compact on|off | notify on|off | switch on|off | enforce on|off | nudge on|off | models on|off | layout scifi|modern | autocompact <tokens>|auto|off | premium <model>|none | fallback <model> <effort>|none | reader <model> <effort>|ladder | verifier <model> <effort>|ladder | reset | where | notes | note <role> <fact> | agent <role> <id> <model> <effort> <tokens> | agents | start [<role>] | part <done> <total> | first [fit|welcome|done] | handover [new|done]');
 }

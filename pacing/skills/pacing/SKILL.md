@@ -31,7 +31,7 @@ a terminal session without the app): the start line says what to run.
 | `/pacing`, `usage`, no argument | `node "${CLAUDE_SKILL_DIR}/scripts/budget.mjs" last`: show its report as section 2 says; on a `measure:` line, sections 1 and 2 |
 | `usage now` | sections 1 and 2 |
 | `help full` ("usage help full") | answer in one line: "`/pacing-guide` shows the whole guide without spending tokens; if your Claude Code does not know that command, say so and I show it here." Only on that answer: `node "${CLAUDE_SKILL_DIR}/scripts/config.mjs" help full`, shown whole |
-| `set <n> <model> <effort>`, `add <model> <effort>`, `remove <n>`, `reset`, `weight <n>`, `next on\|off`, `compact on\|off`, `notify on\|off`, `switch on\|off`, `enforce on\|off`, `models on\|off`, `autocompact <tokens>\|auto\|off`, `premium <model>\|none`, `fallback <model> <effort>\|none`, `reader <model> <effort>\|ladder`, `verifier <model> <effort>\|ladder`, `notes`, `agents`, `help` ("usage help"), `handover done` | `node "${CLAUDE_SKILL_DIR}/scripts/config.mjs" <the same words>`, show the result whole |
+| `set <n> <model> <effort>`, `add <model> <effort>`, `remove <n>`, `reset`, `weight <n>`, `next on\|off`, `compact on\|off`, `notify on\|off`, `switch on\|off`, `enforce on\|off`, `nudge on\|off`, `models on\|off`, `layout scifi\|modern`, `autocompact <tokens>\|auto\|off`, `premium <model>\|none`, `fallback <model> <effort>\|none`, `reader <model> <effort>\|ladder`, `verifier <model> <effort>\|ladder`, `notes`, `agents`, `help` ("usage help"), `handover done` | `node "${CLAUDE_SKILL_DIR}/scripts/config.mjs" <the same words>`, show the result whole |
 | `doctor` | `node "${CLAUDE_SKILL_DIR}/scripts/doctor.mjs"`, show the result whole |
 | `saved`, `saved detail` | `node "${CLAUDE_SKILL_DIR}/scripts/saved.mjs" [--detail]`, show the result whole |
 | `week` | `node "${CLAUDE_SKILL_DIR}/scripts/budget.mjs" week`, show the result |
@@ -72,9 +72,9 @@ nothing else unless the level is "over" or worse, the 5-hour window
 advises a hold, the context line advises, the fixed overhead line names
 the MCP tools (never name a connector as unneeded: only the user knows),
 or this session's model is out or held. Then one line on what applies,
-the `do:` line in words, the level in the pane's words (ahead, on
-pace: within budget; over: close to budget; throttle: far over the
-budget line; stop: the week is nearly used), as in:
+the `do:` line in words, the level in the pane's words (the sheet's
+heading has them: close to budget up to 5 points over, over budget up
+to 10, far over budget past it), as in:
 
 ```
 Weekly 44 % used, budget line 41 %: close to budget, 3 points over; work is routed as before.

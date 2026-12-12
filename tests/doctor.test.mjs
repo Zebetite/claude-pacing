@@ -68,7 +68,7 @@ describe('doctor.mjs', () => {
       isOk(r, 'reading', /^the last is 10 min old, automatic and full$/);
       isOk(r, 'per-model', /^Fable 5\.2 read 10 min ago, at 30 %$/);
       isOk(r, 'week', /^resets Thu 19 Nov 12:00, in 6 days; the log agrees$/);
-      isOk(r, 'settings', /^compact on, notify on, switch on, enforce on, 3 tiers$/);
+      isOk(r, 'settings', /^compact on, notify on, switch on, enforce on, nudge on, 3 tiers$/);
       isOk(r, 'next model', /^a reading sets settings\.json; no desktop app preset found$/);
       isOk(r, 'token rate', /^learned, \$0\.0123 per point, from 6 points this week$/);
       isOk(r, 'agents', /^2 records, the last 30 min ago$/);
@@ -206,7 +206,7 @@ describe('doctor.mjs', () => {
       isWarn(doctor(s), 'settings', /^the offers to compact are not on or off, and 1 more; unknown setting: theme -> type \/pacing setup to set it again$/);
       // the panel's setting is gone: an old key is ignored, never named
       s.writeConfig({ compactAsk: false, agentsPanel: 'off', tiers: [{ model: 'opus', effort: 'high' }, { model: 'haiku', effort: 'low' }] });
-      isOk(doctor(s), 'settings', /^compact off, notify on, switch on, enforce on, 2 tiers$/);
+      isOk(doctor(s), 'settings', /^compact off, notify on, switch on, enforce on, nudge on, 2 tiers$/);
     } finally { s.cleanup(); }
   });
 

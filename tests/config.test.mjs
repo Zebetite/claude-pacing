@@ -85,7 +85,9 @@ describe('the ladder', () => {
     assert.match(s.config([]).out, /^per-model meter: none; when it is full: none \(the remaining tiers move up\)$/m);
   }));
   test('the offers to compact: on by default, off and on again, kept by reset', withHome(s => {
-    s.config(['init']);
+    // a config.json from before 0.9.91, which says nothing of it (a new
+    // install starts with it off: tests/welcome.test.mjs)
+    s.writeConfig({});
     assert.match(s.config([]).out, /^offers to compact a large session: on$/m);
     s.config(['compact', 'off']);
     assert.equal(cfgOf(s).compactAsk, false);
@@ -140,7 +142,8 @@ describe('the ladder', () => {
     assert.match(s.config([]).out, /^auto-compact window: 750k tokens/m);
   }));
   test('the notices about running subagents: on by default, off and on again, kept by reset', withHome(s => {
-    s.config(['init']);
+    // (a config.json from before 0.9.91, as above)
+    s.writeConfig({});
     assert.match(s.config([]).out, /^toasts about running subagents: on$/m);
     s.config(['notify', 'off']);
     assert.equal(cfgOf(s).agentNotices, false);
@@ -151,6 +154,25 @@ describe('the ladder', () => {
     const r = s.config(['notify', 'maybe']);
     assert.equal(r.code, 1);
     assert.match(r.out, /notify on \| notify off/);
+  }));
+  test('the pane\'s layout (0.9.91): Sci Fi in a config from before and in a new install, modern and back, kept by reset', withHome(s => {
+    assert.match(s.config([]).out, /^pane layout: Sci Fi$/m);
+    assert.equal(cfgOf(s).layout, 'scifi');
+    s.writeConfig({});
+    assert.match(s.config([]).out, /^pane layout: Sci Fi$/m);
+    s.config(['layout', 'modern']);
+    assert.equal(cfgOf(s).layout, 'modern');
+    assert.match(s.config([]).out, /^pane layout: Modern$/m);
+    s.config(['reset']);
+    assert.equal(cfgOf(s).layout, 'modern');
+    s.config(['apply', 'layout', 'scifi']);
+    assert.equal(cfgOf(s).layout, 'scifi');
+    const r = s.config(['layout', 'fancy']);
+    assert.equal(r.code, 1);
+    assert.equal(r.out.trim(), 'layout scifi | layout modern');
+    s.writeConfig({ ...cfgOf(s), layout: 'retro' });
+    assert.match(s.config([]).out, /the pane's layout is not scifi or modern: the default is used/);
+    assert.match(s.config([]).out, /^pane layout: Sci Fi$/m);
   }));
   test('reset keeps the install date, the meter and the switch', withHome(s => {
     s.writeConfig({ tiers: [{ model: 'haiku', effort: 'low' }, { model: 'haiku', effort: 'max' }], lastDayWeight: 3, setNextModel: false, premium: null, installed: '2025-01-01' });

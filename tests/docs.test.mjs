@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { plugin, scripts } from './helpers.mjs';
 
 const skillDir = path.join(plugin, 'skills', 'pacing');
@@ -20,7 +21,7 @@ const config = fs.readFileSync(path.join(scripts, 'config.mjs'), 'utf8');
 // the commands config.mjs answers to, from its "commands:" message
 const commands = config.match(/fail\('commands: (.*)'\);/)[1].split(' | ').map(c => c.split(' ')[0]);
 // those the session or the agents run for themselves, not the user
-const INTERNAL = ['show', 'json', 'init', 'where', 'note', 'agent', 'apply', 'start', 'part'];
+const INTERNAL = ['show', 'json', 'init', 'where', 'note', 'agent', 'apply', 'start', 'part', 'first'];
 const userCommands = commands.filter(c => !INTERNAL.includes(c));
 
 test('config.mjs\'s command list is read', () => {
@@ -137,7 +138,7 @@ test('the route skill: who takes tier 1\'s work, when an agent is kept, where th
   assert.match(r, /then judgment work "by default", specified changes too while the week has room; a session on Fable sends it to a Fable subagent as well\)/);
   // the guide says the same
   const guide = fs.readFileSync(path.join(skillDir, 'GUIDE.md'), 'utf8').replace(/\s+/g, ' ');
-  assert.match(guide, /A specified change of several files or more than a few minutes goes to an implementer subagent on tier 1 \(Opus 5\.5 high\) until the week is far over its budget line/);
+  assert.match(guide, /A specified change of several files or more than a few minutes goes to an implementer subagent on tier 1 \(Opus 5\.5 high\) until the week is more than 5 points over its budget line/);
   assert.match(guide, /the verifier and the researcher start fresh by default/);
   assert.match(guide, /Unfamiliar code asks more: that it reads on the lowest tier \(Sonnet 5\.5 medium\), and never above it\./);
   // high by default, xhigh for a very hard task alone; routine work at high effort while the week has room (0.9.81)
@@ -150,28 +151,50 @@ test('the route skill: who takes tier 1\'s work, when an agent is kept, where th
 });
 
 // One set of budget words, the pane's (0.9.81): the guide's tables, the
-// report's example and the scripts' own table say the level the same way.
-test('the level in the pane\'s words: within budget, close to budget, far over the budget line, the week is nearly used', async () => {
-  const { LEVEL_WORDS } = await import('../pacing/skills/pacing/scripts/line.mjs');
-  const said = [...new Set(Object.values(LEVEL_WORDS))];
-  assert.deepEqual(said, ['within budget', 'close to budget', 'far over the budget line', 'the week is nearly used']);
+// report's example and the scripts' own table say the level the same way,
+// by the pane's bands (0.9.91, the user's "Yes, bands there too").
+test('the level in the pane\'s words: within budget, close to budget, over budget, far over budget, the week is nearly used', async () => {
+  const { BAND_WORDS, wordsOf } = await import('../pacing/skills/pacing/scripts/line.mjs');
+  const said = Object.values(BAND_WORDS);
+  assert.deepEqual(said, ['within budget', 'close to budget', 'over budget', 'far over budget', 'the week is nearly used']);
+  // the report's words are the bands', at the same points
+  assert.deepEqual([[-3, 'on pace'], [3, 'over'], [7, 'throttle'], [12, 'throttle'], [30, 'stop']].map(([over, level]) => wordsOf(level, over)), said);
+  assert.doesNotMatch(guide + skill, /^\| far over the budget line|throttle: far over the budget line/m);
   // the guide: each as a row of both tables, and no row by the older names
   for (const w of said) assert.equal(guide.split('\n').filter(l => l.startsWith('| ' + w + ' | ')).length, 2, w);
   assert.doesNotMatch(guide, /^\| (ahead|ahead, on pace|on pace|over|throttle|stop) \| /m);
-  assert.doesNotMatch(guide, /under budget|on budget, |far over budget/);
+  assert.doesNotMatch(guide, /under budget|on budget, /);
   // the older names are said once, where the words are listed
-  assert.match(guide.replace(/\s+/g, ' '), /keep the older names: ahead and on pace \(within budget\), over, throttle, stop\./);
+  assert.match(guide.replace(/\s+/g, ' '), /keep the older names: ahead and on pace \(within budget\), over \(close to budget\), throttle \(over budget, and far over budget from more than 10 points over\), stop \(the week is nearly used\)\./);
   // SKILL.md: the report's line says it so
   const example = skill.slice(skill.indexOf('## 2. Report')).split('```')[1];
   assert.match(example, /^Weekly 44 % used, budget line 41 %: close to budget, 3 points over; work is routed as before\.$/m);
-  assert.match(skill.replace(/\s+/g, ' '), /the level in the pane's words \(ahead, on pace: within budget; over: close to budget; throttle: far over the budget line; stop: the week is nearly used\)/);
+  assert.match(skill.replace(/\s+/g, ' '), /the level in the pane's words \(the sheet's heading has them: close to budget up to 5 points over, over budget up to 10, far over budget past it\)/);
+});
+
+// The pane's bands (0.9.91, the user's "Yes, same bands"): the pane and the
+// toast (hooks common.mjs) and the start line (line.mjs) say one set of
+// words at the same points; hooks import nothing from the scripts, so the
+// two copies are held equal here.
+test('the pane, the toast and the start line say the same bands at the same points', async () => {
+  const line = await import('../pacing/skills/pacing/scripts/line.mjs');
+  const common = await import(pathToFileURL(path.join(plugin, 'hooks', 'common.mjs')).href);
+  assert.deepEqual(line.BAND_WORDS, common.BAND_WORDS);
+  assert.deepEqual(line.BAND_WORDS, { ok: 'within budget', close: 'close to budget', over: 'over budget', far: 'far over budget', stop: 'the week is nearly used' });
+  const levels = ['ahead', 'on pace', 'over', 'throttle', 'stop'];
+  const overs = [null, -6, -0.2, 0, 0.3, 3, 5, 5.4, 5.6, 7, 10, 10.4, 10.6, 12, 30];
+  for (const l of levels) for (const o of overs) assert.equal(line.bandOf(l, o), common.bandOf(l, o), l + ' ' + o);
+  assert.deepEqual([3, 7, 12].map(o => line.bandOf('over', o)), ['close', 'over', 'far']);
+  const readings = [{ level: 'over', all: 44, line: 41 }, { level: 'throttle', all: 48, line: 41 }, { level: 'throttle', all: 30, line: 41, levelBy: 'premium', premium: 53 }, { level: 'stop', all: 96, line: 80 }, { level: 'throttle' }];
+  for (const j of readings) assert.equal(line.bandWords(j), common.bandWords(j));
+  assert.deepEqual(readings.map(line.bandWords), ['close to budget', 'over budget', 'far over budget', 'the week is nearly used', 'over budget']);
 });
 
 test('the route skill tells a plain run from a check, and batches small tasks', () => {
   assert.match(route, /`pacing:verifier` \| .* \| a plain run: its own, the `verifier` line/);
   assert.match(route, /A plain run asks only whether it passed and quotes what failed; a check\s+judges a result against points the task names/);
   assert.match(route, /Several small tasks for one role go to the kept agent in\s+one message, never one start each/);
-  assert.match(route, /a task too small for a start waits\s+for the next batch or stays in the session/);
+  assert.match(route, /\*\*A quick fix\*\* \(a line or two\) is done here, never queued behind an\s+agent's other work; one writing that file finishes first/);
 });
 
 test('the plugin description fits the library: 500 characters at most, the same in the marketplace', () => {

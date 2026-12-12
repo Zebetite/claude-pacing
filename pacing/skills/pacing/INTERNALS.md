@@ -12,7 +12,8 @@ by itself after a turn: when the weekly meter has moved a whole point, or
 loads (a session's start, a reload, a new version), so the status line
 never shows old figures until the next turn. Each automatic reading also
 keeps the next session's start line fresh, and a toast says when the
-level gets worse, to far over the budget line or to the week nearly used.
+level gets worse, to more than 5 points over the budget line or to the
+week nearly used.
 
 **In the desktop app.** Claude Code hands a plugin only the weekly meter
 and the 5-hour window. In the desktop app the plugin reads the rest

@@ -4,9 +4,13 @@
 // the status line it sets. budget.mjs itself is tested under tests/ with
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
-import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
+import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, checkSvg, ROBOT_SIZE, DONE_MARK, TONE_COLORS, TONE_STOPS, toneShade, LAYOUT_NAMES, toneColor, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_FILL, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
+import { modernView, solidBarSvg, thinBarSvg, hairSvg, MODERN, BAR_H } from './modern.mjs'
+import { firstOf, FIRST_LOOKS, FIRST_LOOK_AGAIN, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, compactPointOf, TONE_WORDS, finishedWords, layoutOf, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
+// Sci Fi's context since 0.9.91: the size, then "compacts at Nk" under the bar;
+// joined back as "<size>, compacts at Nk" for the tests that follow it
+const sciContext = (texts: string[]) => { const i = texts.findIndex(x => /^compacts at \d+k$/.test(x)); if (i < 0) return undefined; const size = texts.slice(0, i).reverse().find(x => /^\d+k$/.test(x)); return size ? size + ', ' + texts[i] : undefined }
 
 const RESET = '2026-11-19T12:00:00.000Z'
 const PRICES = {
@@ -456,7 +460,8 @@ test('a carried per-model figure is current for half an hour; when that meter se
   await $.session.measure(measure(11))
   // no "Fable over 150%": the per-model meter shows as its usage only
   expect(status.at(-1)).toBe('Budget: 9% · usage: Weekly 11% Fable 30%')
-  expect(toasts).toEqual(['⚠️ within budget -> far over the budget line (Fable\'s meter). Most work goes to Opus 5.5 medium subagents.'])
+  // (the band by the points of the meter that set the level: Fable's 10 over, over budget, 0.9.91)
+  expect(toasts).toEqual(['⚠️ within budget -> over budget (Fable\'s meter). Most work goes to Opus 5.5 medium subagents.'])
 })
 
 test('the per-model meter\'s model held back at an unchanged level is no toast: the pane says it', async ($, on) => {
@@ -1237,12 +1242,14 @@ const PANE = {
   props: { title: 'Pacing', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
-test('the context figure: against the model window, not the auto-compact window pacing sets', () => {
-  expect(paneModel({ bd: BREAKDOWN }).context).toEqual({ used: '183k', of: '1M', tokens: 182700, max: 1000000, pct: 18 })
+test('the context figure: against where it compacts, not the model window (0.9.91, the user\'s word: "text saying when it compacts")', () => {
+  expect(paneModel({ bd: BREAKDOWN, autoCompact: 750000 }).context).toEqual({ used: '183k', text: '183k, compacts at 750k', at: '750k', left: '567k', tokens: 182700, max: 750000, pct: 24 })
   const set = { ...BREAKDOWN, autocompactSource: 'settings', rawMaxTokens: 433000, maxTokens: 433000, autoCompactThreshold: 400000, totalTokens: 198000, percentage: 46 }
-  expect(paneModel({ bd: { ...set, modelWindow: 1000000 } }).context).toEqual({ used: '198k', of: '1M', tokens: 198000, max: 1000000, pct: 20 })
-  // the model window not known: the breakdown's own
-  expect(paneModel({ bd: set }).context).toEqual({ used: '198k', of: '433k', tokens: 198000, max: 433000, pct: 46 })
+  expect(paneModel({ bd: { ...set, modelWindow: 1000000 }, autoCompact: 400000 }).context).toEqual({ used: '198k', text: '198k, compacts at 400k', at: '400k', left: '202k', tokens: 198000, max: 400000, pct: 50 })
+  // Claude Code's own: the point the breakdown gives
+  expect(paneModel({ bd: BREAKDOWN, autoCompact: 'auto' }).context.text).toBe('183k, compacts at 967k')
+  // no setting given: the size alone
+  expect(paneModel({ bd: set }).context).toEqual({ used: '198k', text: '198k', at: '', left: '', tokens: 198000, max: null, pct: null })
 })
 
 test('the context bar: its own green up to 300k tokens, then blending to yellow, orange and red at the bar\'s end, some of the green kept all the way', () => {
@@ -1250,30 +1257,34 @@ test('the context bar: its own green up to 300k tokens, then blending to yellow,
   expect(contextWarmAt(1000000)).toBe(30)
   expect(contextWarmAt(300000)).toBe(null)
   expect(contextWarmAt(null)).toBe(null)
-  expect(contextShade(0)).toBe(ACCENTS.context)
+  expect(contextShade(0)).toBe(CONTEXT_FILL)
+  // its frame and bar half way back to the green they had (0.9.91: "change context frame color in sci fi to more bland",
+  // then "make context not as bland, something in the middle of before")
+  expect([ACCENTS.context, CONTEXT_FILL]).toEqual(['#64bba9', '#51bc94'])
   // each stop with 30% of the green kept in it (CONTEXT_KEEP): yellow, orange, red tinted green
   expect(CONTEXT_KEEP).toBe(0.3)
-  expect(contextShade(1 / 3)).toBe('#bfce3d')
-  expect(contextShade(2 / 3)).toBe('#bfa658')
-  expect(contextShade(1)).toBe('#ba6b70')
-  expect(contextTone(25, 30)).toBe(ACCENTS.context)
+  expect(contextShade(1 / 3)).toBe('#c7c73b')
+  expect(contextShade(2 / 3)).toBe('#c89f56')
+  expect(contextShade(1)).toBe('#c3656e')
+  expect(contextTone(25, 30)).toBe(CONTEXT_FILL)
   expect(contextTone(65, 30)).toBe(contextShade(0.5))
   expect(contextTone(100, 30)).toBe(contextShade(1))
-  expect(contextTone(90, null)).toBe(ACCENTS.context)
-  const view = (tokens: number, surface = 'desktop') => nodes(paneView(TABLE, paneModel({ bd: { totalTokens: tokens, maxTokens: 1000000, rawMaxTokens: 1000000, percentage: tokens / 10000, categories: [], modelWindow: 1000000 } }), { surface }))
+  expect(contextTone(90, null)).toBe(CONTEXT_FILL)
+  // (compacting at 1M: a model of a larger window)
+  const view = (tokens: number, surface = 'desktop') => nodes(paneView(TABLE, paneModel({ bd: { totalTokens: tokens, maxTokens: 1000000, rawMaxTokens: 1000000, percentage: tokens / 10000, categories: [], modelWindow: 2000000 }, autoCompact: 1000000 }), { surface }))
   const at = (tokens: number) => {
     const v = view(tokens)
     return { figure: v.find(n => n.type === 'Text' && n.props.children === Math.round(tokens / 10000) + '%').props.color, svg: String(v.find(n => n.type === 'Svg' && String(n.props.alt).startsWith('Context')).props.source) }
   }
   // 250k: all its own green, none of the blend
   const low = at(250000)
-  expect(low.figure).toBe(ACCENTS.context)
-  expect(low.svg).toContain(ACCENTS.context)
+  expect(low.figure).toBe(CONTEXT_FILL)
+  expect(low.svg).toContain(CONTEXT_FILL)
   expect(low.svg).not.toContain(contextShade(((11 + 0.5) / 36 * 100 - 30) / 70))
   // 650k: green up to 300k, the cells past it blending; the figure half way along the blend
   const mid = at(650000)
   expect(mid.figure).toBe(contextShade(0.5))
-  expect(mid.svg).toContain(ACCENTS.context)
+  expect(mid.svg).toContain(CONTEXT_FILL)
   expect(mid.svg).toContain(contextShade(((11 + 0.5) / 36 * 100 - 30) / 70))
   expect(mid.svg).not.toContain('#f43f5e')
   // full: the last cell all but the end's colour, the figure the end's colour
@@ -1306,19 +1317,20 @@ test('the pane: /pacing-pane opens it; it shows the budget, what to do and the c
   expect(opened).toEqual([{ id: PANE_ID, title: PANE_TITLE }])
   const ui = await $.ui.mount(PANE)
   const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
-  // the time or share left today in plain words, then the level
-  expect(texts.slice(0, 3)).toEqual(['10%', 'of the week left to use today to stay on budget', '● Within budget'])
+  // the time or share left today, the level's chip beside it, the short words under them
+  expect(texts.slice(0, 3)).toEqual(['10%', 'Within budget', 'of the week left today'])
   // never in tokens or dollars, and no Now, parts of the context or largest results
-  expect(texts.some((s: string) => /tokens|\$|NOW|LARGEST|Messages|compacts/.test(s))).toBe(false)
+  expect(texts.some((s: string) => /tokens|\$|NOW|LARGEST|Messages|by itself/.test(s))).toBe(false)
   // the meters: a figure each, the weekly one with its budget line
   for (const s of ['▸ THIS WEEK', 'Weekly', 'budget line 20%', 'Fable 5.2', '40%']) expect(texts).toContain(s)
   // Models this session: hidden unless /pacing models on (0.9.66)
   expect(texts).not.toContain('▸ MODELS THIS SESSION')
-  // the context: how full it is, one figure
-  for (const s of ['▸ CONTEXT', '183k of 1M', '18%']) expect(texts).toContain(s)
-  // drawn, on a surface with Svg: the pane's two edges, the week's dial, the ruler under it, and for the week and the context an edge above, one below and their bars, and the auto-compact switch
+  // the context: how full it is and where it compacts, one figure
+  for (const s of ['▸ CONTEXT', '183k', 'compacts at 750k', '24%']) expect(texts).toContain(s)
+  expect(texts.some((s: string) => /to go/.test(s))).toBe(false)
+  // drawn, on a surface with Svg: the pane's two edges, the ruler under the headline (no dial since 0.9.91), and for the week and the context an edge above, one below and their bars
   const svgs = await ui.findAll({ type: 'Svg' })
-  expect(svgs.length).toBe(11)
+  expect(svgs.length).toBe(10)
   for (const s of svgs) { expect(s.props.source.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true); expect(s.props.alt.length).toBeGreaterThan(0) }
   await ui.press({ key: 'pacing-pane-refresh' })
   await clock.advance(1)
@@ -1433,11 +1445,11 @@ test('a pane the engine does not place: /pacing-pane says why', async ($, on) =>
   expect((await $.command.run({ command: 'pacing-pane', args: '' } as any)).text).toBe('Pacing pane: not shown (too narrow).')
   // the pane before any reading or turn
   const ui = await $.ui.mount(PANE)
-  expect((await ui.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['No reading yet in this session: /pacing usage takes one.', '▸ CONTEXT', 'Not measured yet; it shows after the next turn.', 'Auto Compact at 750k'])
-  // (the buttons hold a label, no Text)
-  expect((await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key)).toEqual(['pacing-pane-autocompact-less', 'pacing-pane-autocompact-more', 'pacing-pane-refresh'])
-  // dim at rest, so they draw the eye less (0.9.63)
-  expect((await ui.findAll({ type: 'Button' })).map((b: any) => [b.props?.dimColor, b.props?.variant])).toEqual([[true, 'secondary'], [true, 'secondary'], [true, 'secondary']])
+  // (no auto-compact row since 0.9.91; Refresh small text at the pane's end)
+  expect((await ui.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['No reading yet in this session: /pacing usage takes one.', '▸ CONTEXT', 'Not measured yet; it shows after the next turn.', 'Refresh'])
+  expect((await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key)).toEqual(['pacing-pane-refresh'])
+  // dim, plain: small text (0.9.91, the user's word: "small refresh text")
+  expect((await ui.findAll({ type: 'Button' })).map((b: any) => [b.props?.dimColor, b.props?.plain])).toEqual([[true, true]])
   await ui.unmount()
 })
 
@@ -1456,10 +1468,11 @@ test('the pane on a surface without Svg, and minimized: the same figures as rows
   expect((await term.findAll({ type: 'Svg' })).length).toBe(0)
   const texts = (await term.findAll({ type: 'Text' })).map((t: any) => t.text)
   expect(texts.some((s: string) => /^█+░+$/.test(s))).toBe(true)
-  expect(texts).toContain('183k of 1M')
+  for (const s of ['183k', 'compacts at 750k']) expect(texts).toContain(s)
   await term.unmount()
   const glance = await $.ui.mount({ ...PANE, props: { ...PANE.props, placement: 'widget' } } as any)
-  expect((await glance.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['10% of the week left to use today to stay on budget', 'Weekly 10%'])
+  // (the budget's short words, as Modern's widget: 0.9.91)
+  expect((await glance.findAll({ type: 'Text' })).map((t: any) => t.text)).toEqual(['10% of the week left today', 'Weekly 10%'])
   expect((await glance.findAll({ type: 'Button' })).length).toBe(0)
   await glance.unmount()
 })
@@ -1979,10 +1992,14 @@ test('an older engine without the band, the timers or compaction: nothing throws
 
 test('each level in words that say which side of the budget line the week is', async () => {
   // the pane's words (0.9.81): its levelText in lower case, one set wherever a level is said
-  expect(['ahead', 'on pace', 'over', 'throttle', 'stop'].map(levelPhrase)).toEqual(['within budget', 'within budget', 'close to budget', 'far over the budget line', 'the week is nearly used'])
-  const paneWords = [[10, 20, 'ahead'], [21, 20, 'over'], [30, 20, 'throttle'], [96, 80, 'stop']].map(([all, line, level]) => paneModel({ j: { all, line, level, weekLevel: level } as any }).levelText.split(' · ')[0])
-  expect(paneWords).toEqual(['Within budget', 'Close to budget', 'Far over the budget line', 'The week is nearly used'])
-  expect(['ahead', 'over', 'throttle', 'stop'].map(levelPhrase)).toEqual(paneWords.map(w => w[0].toLowerCase() + w.slice(1)))
+  expect(['ahead', 'on pace', 'over', 'throttle', 'stop'].map(levelPhrase)).toEqual(['within budget', 'within budget', 'close to budget', 'far over budget', 'the week is nearly used'])
+  // the pane's headline by the week's own points (0.9.91, the user's bands): close up to 5 over, over up to 10, far over past it
+  const paneWords = [[10, 20, 'ahead'], [21, 20, 'over'], [27, 20, 'throttle'], [32, 20, 'throttle'], [96, 80, 'stop']].map(([all, line, level]) => paneModel({ j: { all, line, level, weekLevel: level } as any }))
+  expect(paneWords.map(m => m.levelText.split(' · ')[0])).toEqual(['Within budget', 'Close to budget', 'Over budget', 'Far over budget', 'The week is nearly used'])
+  expect(paneWords.map(m => m.tone)).toEqual(['ok', 'close', 'over', 'far', 'stop'])
+  expect(TONE_WORDS).toEqual({ ok: 'Within budget', close: 'Close to budget', over: 'Over budget', far: 'Far over budget', stop: 'The week is nearly used' })
+  // within and close to budget the words are the levels' own
+  expect(['ahead', 'over', 'stop'].map(levelPhrase)).toEqual([0, 1, 4].map(i => paneWords[i].levelText.split(' · ')[0]).map(w => w[0].toLowerCase() + w.slice(1)))
   // a level the module does not know yet is shown as it comes
   expect(levelPhrase('hold')).toBe('hold')
 })
@@ -2583,22 +2600,23 @@ test('one advice toast in MODEL_SAY_GAP: after a model is recommended a level ri
   const model = '🔴 Pick Opus 5.5 high in the model menu: Fable 5.2 is out until the reset.'
   expect(seen.toasts).toEqual([model])
   // within two hours: far over is no toast; nor is a fall
-  await reading(11, { level: 'throttle' })
-  await reading(12, { level: 'over' })
+  // (the words by the week's points over its line 20, the pane's bands: 0.9.91)
+  await reading(11, { level: 'throttle', all: 27 })
+  await reading(12, { level: 'over', all: 23 })
   expect(seen.toasts).toEqual([model])
   // two hours after the model toast, far over again: the toast
-  await reading(13, { level: 'throttle' }, MODEL_SAY_GAP - 62 * 60000)
-  expect(seen.toasts).toEqual([model, '⚠️ close to budget -> far over the budget line. Most work goes to Opus 5.5 medium subagents.'])
+  await reading(13, { level: 'throttle', all: 27 }, MODEL_SAY_GAP - 62 * 60000)
+  expect(seen.toasts).toEqual([model, '⚠️ close to budget -> over budget. Most work goes to Opus 5.5 medium subagents.'])
   // which holds a new model suggestion back for two hours
-  await reading(14, { level: 'throttle', premiumHeld: true, recommend: REC_OPUS_HIGH })
+  await reading(14, { level: 'throttle', all: 27, premiumHeld: true, recommend: REC_OPUS_HIGH })
   await $.turn.complete(turn('claude-fable-5-2', 1))
   // and a rise again within them
-  await reading(15, { level: 'over' })
-  await reading(16, { level: 'throttle' })
+  await reading(15, { level: 'over', all: 23 })
+  await reading(16, { level: 'throttle', all: 32 })
   expect(seen.toasts.length).toBe(2)
   // the week nearly used: said inside the gap
   await reading(17, { level: 'stop' }, 60000)
-  expect(seen.toasts.slice(2)).toEqual(['🔴 far over the budget line -> the week is nearly used. Wrap up.'])
+  expect(seen.toasts.slice(2)).toEqual(['🔴 far over budget -> the week is nearly used. Wrap up.'])
   expect(seen.runs).toEqual([])
 })
 
@@ -4345,7 +4363,7 @@ const usageEngine = (on: any, opts: { usage?: () => unknown; config?: string; an
 
 test('the usage tool\'s answer as a module gets it: every meter, the per-model window by the config\'s name', async () => {
   const m = usageOf(usageAnswer())!
-  expect(m).toEqual({ all: 36, reset: RESET, premium: 41, five: 12, fiveReset: '2026-11-13T15:00:00.000Z', context: 12, contextTokens: 120000,
+  expect(m).toEqual({ all: 36, reset: RESET, premium: 41, perModel: true, five: 12, fiveReset: '2026-11-13T15:00:00.000Z', context: 12, contextTokens: 120000,
     categories: 'Messages=80000,System tools=25759,MCP tools=13768', extra: { spent: 12.4, limit: 50, currency: 'EUR' } })
   // from the text alone, or from the content items alone
   expect(usageOf({ text: JSON.stringify(USAGE) })).toEqual(m)
@@ -4358,7 +4376,7 @@ test('the usage tool\'s answer as a module gets it: every meter, the per-model w
   // extra usage only when it is on; a category name with a comma cannot split in two; one without tokens is left out
   const odd = { plan: { windows: USAGE.plan.windows, extraUsage: { enabled: false, spent: 0, monthlyLimit: 50, currency: 'EUR' } },
     context: { tokensUsed: 9000, categories: [{ name: 'Skills, agents', tokens: 4000.4 }, { name: 'Broken' }, { name: '', tokens: 3 }] } }
-  expect(usageOf(usageAnswer(odd))).toEqual({ all: 36, reset: RESET, premium: 41, five: 12, fiveReset: '2026-11-13T15:00:00.000Z', context: null, contextTokens: 9000,
+  expect(usageOf(usageAnswer(odd))).toEqual({ all: 36, reset: RESET, premium: 41, perModel: true, five: 12, fiveReset: '2026-11-13T15:00:00.000Z', context: null, contextTokens: 9000,
     categories: 'Skills agents=4000', extra: null })
   // a reset time in seconds since the epoch is handed on as a date
   const secs = { plan: { windows: [{ label: 'Weekly · all models', percentUsed: 5, resetsAt: Date.parse(RESET) / 1000 }] } }
@@ -5073,10 +5091,11 @@ test('in a session: each toast with its icon, the routine ones for the engine\'s
   expect(shown.length).toBe(before)
   next = answer('throttle', 26, { do: 'most work leaves the session\'s model' })
   await $.session.measure(measure(26))
-  expect(shown.at(-1)).toEqual({ text: '⚠️ close to budget -> far over the budget line. Most work goes to Opus 5.5 medium subagents.', ms: 15000 })
+  // (6 over the line 20: over budget, the pane's band, 0.9.91)
+  expect(shown.at(-1)).toEqual({ text: '⚠️ close to budget -> over budget. Most work goes to Opus 5.5 medium subagents.', ms: 15000 })
   next = answer('stop', 96, { do: 'wrap up, the week is nearly used' })
   await $.session.measure(measure(96))
-  expect(shown.at(-1)).toEqual({ text: '🔴 far over the budget line -> the week is nearly used. Wrap up.', ms: 15000 })
+  expect(shown.at(-1)).toEqual({ text: '🔴 over budget -> the week is nearly used. Wrap up.', ms: 15000 })
   // back under it, the per-model meter over its line, then that model out: none
   const said = shown.length
   next = answer('ahead', 10, { do: 'the session\'s model does nearly everything' })
@@ -5138,17 +5157,19 @@ test('the start toast with the usual length; the first thing to go at 120 charac
 
 test('the pane says the budget as time left today, never in tokens or dollars; past the line, as time over', () => {
   const base = { all: 50, line: 73.3, level: 'ok', tokenUsd: 0.000008, paceUsd: 14.05, left: { points: 23.3, tokens: 16600000 } }
-  expect(paneModel({ j: base }).budget).toEqual({ big: '9h 30m', sub: 'left to use today to stay on budget' })
-  expect(paneModel({ j: { ...base, rateFrom: 'estimate' } }).budget!.big).toBe('~9h 30m')
-  expect(paneModel({ j: { ...base, level: 'over', left: { points: -5, tokens: -1200000 } } }).budget).toEqual({ big: '40m', sub: 'over today\'s budget' })
+  // the time is an estimate: "Est." in the words under it, never at the figure (0.9.91, the user's word: "dont put Est. at numbers, just under in text"); Modern's words short
+  expect(paneModel({ j: base }).budget).toEqual({ big: '9h 30m', sub: 'Est. left to use today to stay on budget', short: 'Est. left today' })
+  // (no "~" at the figure: "Est." says it)
+  expect(paneModel({ j: { ...base, rateFrom: 'estimate' } }).budget!.big).toBe('9h 30m')
+  expect(paneModel({ j: { ...base, level: 'over', left: { points: -5, tokens: -1200000 } } }).budget).toEqual({ big: '40m', sub: 'Est. over today\'s budget', short: 'Est. over today' })
   // the week's trend leaves room unused: today's time is no limit (0.9.89),
   // and no figure of what goes unused
-  expect(paneModel({ j: { ...base, unused: 21 } }).budget).toEqual({ big: '9h 30m', sub: 'left to use today; room in the week' })
-  expect(paneModel({ j: { ...base, unused: 21, left: { points: -5, tokens: -1200000 } } }).budget).toEqual({ big: '40m', sub: 'over today\'s budget; room in the week' })
-  expect(paneModel({ j: { all: 50, line: 60, level: 'ok', unused: 21 } }).budget).toEqual({ big: '10%', sub: 'of the week left to use today; room in the week' })
-  // no pace: the points of the week
-  expect(paneModel({ j: { all: 50, line: 60, level: 'ok' } }).budget).toEqual({ big: '10%', sub: 'of the week left to use today to stay on budget' })
-  expect(paneModel({ j: { all: 70, line: 60, level: 'over' } }).budget).toEqual({ big: '10%', sub: 'of the week over today\'s budget' })
+  expect(paneModel({ j: { ...base, unused: 21 } }).budget).toEqual({ big: '9h 30m', sub: 'Est. left to use today; room in the week', short: 'Est. left today · room in the week' })
+  expect(paneModel({ j: { ...base, unused: 21, left: { points: -5, tokens: -1200000 } } }).budget).toEqual({ big: '40m', sub: 'Est. over today\'s budget; room in the week', short: 'Est. over today · room in the week' })
+  expect(paneModel({ j: { all: 50, line: 60, level: 'ok', unused: 21 } }).budget).toEqual({ big: '10%', sub: 'of the week left to use today; room in the week', short: 'of the week left today · room in the week' })
+  // no pace: the points of the week, no estimate
+  expect(paneModel({ j: { all: 50, line: 60, level: 'ok' } }).budget).toEqual({ big: '10%', sub: 'of the week left to use today to stay on budget', short: 'of the week left today' })
+  expect(paneModel({ j: { all: 70, line: 60, level: 'over' } }).budget).toEqual({ big: '10%', sub: 'of the week over today\'s budget', short: 'of the week over today' })
   // the top area is the week alone: a level the per-model meter set does not
   // show there (weekLevel; without it, the week's figure against its line)
   expect(paneModel({ j: { ...base, all: 55, line: 73.3, level: 'over', weekLevel: 'ahead', levelBy: 'premium', premium: 80, premiumLabel: 'Fable 5.2' } }).levelText).toBe('Within budget')
@@ -5158,34 +5179,59 @@ test('the pane says the budget as time left today, never in tokens or dollars; p
   // trend or Fable raised (live: 23 against 20 at throttle read "far over")
   const raised = paneModel({ j: { ...base, all: 23, line: 20, level: 'throttle', weekLevel: 'throttle' } })
   expect([raised.level, raised.levelText]).toEqual(['throttle', 'Close to budget · +3'])
-  expect(paneModel({ j: { ...base, all: 28, line: 20, level: 'throttle', weekLevel: 'throttle' } }).levelText).toBe('Far over the budget line · +8')
+  expect(paneModel({ j: { ...base, all: 28, line: 20, level: 'throttle', weekLevel: 'throttle' } }).levelText).toBe('Over budget · +8')
+  expect(paneModel({ j: { ...base, all: 31, line: 20, level: 'throttle', weekLevel: 'throttle' } }).levelText).toBe('Far over budget · +11')
   expect(paneModel({ j: { ...base, all: 25.4, line: 20, level: 'throttle', weekLevel: 'throttle' } }).levelText).toBe('Close to budget · +5')
   expect(paneModel({ j: { ...base, all: 20.2, line: 20, level: 'over', weekLevel: 'over' } }).levelText).toBe('Close to budget · +1')
   expect(paneModel({ j: { ...base, all: 20, line: 20, level: 'over', weekLevel: 'over' } }).levelText).toBe('Within budget')
   expect(paneModel({ j: { ...base, all: 18, line: 20, level: 'throttle', weekLevel: 'throttle' } }).levelText).toBe('Within budget')
   expect(paneModel({ j: { ...base, all: 96, line: 80, level: 'stop', weekLevel: 'stop' } }).levelText).toBe('The week is nearly used')
-  // drawn beside the dial, on the way from green to yellow (yellow at 5 over)
-  const dot = nodes(paneView(TABLE, raised, { surface: 'desktop' })).find(n => n.type === 'Text' && n.props.children === '● Close to budget · +3')
-  expect(['success', YELLOW]).not.toContain(dot.props.color)
+  // drawn in a chip beside the figure in the band's colour (0.9.91: an over-budget headline was drawn green), the
+  // figure white; Sci Fi and Modern the same
+  const tree = nodes(paneView(TABLE, raised, { surface: 'desktop' }))
+  expect(tree.find(n => n.type === 'Text' && n.props.children === 'Close to budget · +3').props.color).toBe(toneColor(raised))
+  expect(tree.find(n => n.type === 'Box' && n.props.borderStyle === 'round').props.borderColor).toBe(toneColor(raised))
+  expect(tree.find(n => n.type === 'Text' && n.props.size === 'title').props.color).toBe(undefined)
+  // one scale by the points, linear within each band (the user's words: "close to budget should be a gradient from
+  // normal color to next amber", "so 5-10 is amber to orange gradient and 10+ orange to red gradient"): green on the
+  // line, amber at 5, orange at 10, red from 20 and at stop
+  expect(TONE_STOPS).toEqual([[0, SUCCESS_HEX], [5, '#fbbf24'], [10, ORANGE], [20, LEVEL_COLORS.stop]])
+  expect([0, 5, 10, 20, 35].map(toneShade)).toEqual([SUCCESS_HEX, '#fbbf24', ORANGE, LEVEL_COLORS.stop, LEVEL_COLORS.stop])
+  for (const [by, a, b] of [[3, 0, 5], [7.5, 5, 10], [15, 10, 20]]) expect([toneShade(a), toneShade(b)]).not.toContain(toneShade(by))
+  expect(toneShade(2.5)).toBe('#' + [0x22, 0xc5, 0x5e].map((x, i) => Math.round(x + ([0xfb, 0xbf, 0x24][i] - x) / 2).toString(16).padStart(2, '0')).join(''))
+  expect(raised.toneBy).toBe(3)
+  expect(toneColor(raised)).toBe(toneShade(3))
+  expect(toneColor({ tone: 'over', toneBy: 8 })).toBe(toneShade(8))
+  expect(toneColor({ tone: 'stop', toneBy: 2 })).toBe(LEVEL_COLORS.stop)
+  // the level alone, no points: its band's top
+  expect(TONE_COLORS).toEqual({ ok: SUCCESS_HEX, close: '#fbbf24', over: ORANGE, far: LEVEL_COLORS.stop, stop: LEVEL_COLORS.stop })
+  expect(toneColor({ tone: 'close' })).toBe(TONE_COLORS.close)
+  for (const [all, tone] of [[18, 'ok'], [23, 'close'], [28, 'over'], [31, 'far'], [96, 'stop']] as const) {
+    const m = paneModel({ j: { ...base, all, line: all === 96 ? 80 : 20, level: all === 96 ? 'stop' : 'throttle', weekLevel: all === 96 ? 'stop' : 'throttle' } })
+    const chip = nodes(modernView(TABLE, m, { surface: 'desktop' })).find(n => n.type === 'Box' && n.props.borderStyle === 'round')
+    expect([m.tone, chip.props.borderColor, chip.props.children[0].props.children]).toEqual([tone, toneColor(m), m.levelText])
+  }
   // the model held by its own meter: the week's words stay; its meter has its
   // line, drawn loud; its words say only what changes, never the figures the
   // bar shows (the user's word, 0.9.65)
   const held = paneModel({ j: { ...base, level: 'ahead', weekLevel: 'ahead', all: 55, line: 73.3, premium: 83, premiumHeld: true, premiumLabel: 'Fable 5.2' } })
   expect(held.levelText).toBe('Within budget')
   expect(held.level).toBe('ok')
-  expect(held.meters[1]).toEqual({ label: 'Fable 5.2', pct: 83, line: 73.3, loud: true, over: true, note: 'Fable is saved for hard tasks. Other work uses other models.' })
+  // (Modern's sub-row: the line's words, its state, its reset; 0.9.91)
+  expect(held.meters[1]).toEqual({ label: 'Fable 5.2', pct: 83, line: 73.3, loud: true, over: true, kind: 'premium', lineText: 'line 73 % today', state: 'held', reset: '', note: 'Fable is saved for hard tasks. Other work uses other models.' })
   const under = paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 60, premiumLabel: 'Fable 5.2' } })
-  expect(under.meters[1]).toEqual({ label: 'Fable 5.2', pct: 60, line: 73.3, loud: true, over: false, note: '' })
+  expect(under.meters[1]).toEqual({ label: 'Fable 5.2', pct: 60, line: 73.3, loud: true, over: false, kind: 'premium', lineText: 'line 73 % today', state: 'takes hard tasks', reset: '', note: '' })
   const little = paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 76, premiumLabel: 'Fable 5.2' } })
   // a little over: no words, the bar's OVER tag shows it (the user's word)
   expect(little.meters[1].note).toBe('')
   const out = paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 100, premiumOut: true, premiumLabel: 'Fable 5.2' } })
   expect(out.meters[1].note).toBe('Fable is used up until the weekly reset.')
+  expect(out.meters[1].state).toBe('out until the reset')
   // its level raised by its trend (line.mjs floorOf, kept for the per-model meter): the same words as the toast
   // and the start line give that level (0.9.87); a level its figure gives says nothing more
   const trended = paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 60, premiumLevel: 'throttle', premiumLabel: 'Fable 5.2' } })
-  expect(trended.meters[1].note).toBe('Fable is far over the budget line by its trend: it runs past 100% before the reset.')
-  expect(paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 76, premiumLevel: 'throttle', premiumLabel: 'Fable 5.2' } }).meters[1].note).toBe('Fable is far over the budget line by its trend: it runs past 100% before the reset.')
+  expect(trended.meters[1].note).toBe('Fable is far over budget by its trend: it runs past 100% before the reset.')
+  expect(paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 76, premiumLevel: 'throttle', premiumLabel: 'Fable 5.2' } }).meters[1].note).toBe('Fable is far over budget by its trend: it runs past 100% before the reset.')
   expect(paneModel({ j: { ...base, level: 'ahead', all: 55, line: 73.3, premium: 76, premiumLevel: 'over', premiumLabel: 'Fable 5.2' } }).meters[1].note).toBe('')
   // drawn: the week's tick under the line, a tag saying OVER past it
   // under the line: drawn as the weekly bar is, no tag (the user's word)
@@ -5196,22 +5242,17 @@ test('the pane says the budget as time left today, never in tokens or dollars; p
   expect(loud).not.toContain('<animate')
   // a terminal: the line as ┃ in its place
   expect(barText([{ pct: 50, color: '#fff' }], 10, 80)).toBe('█████░░┃░░')
-  // the context: one figure
-  expect(paneModel({ bd: { totalTokens: 171000, maxTokens: 1000000, percentage: 17.1, categories: [] } }).context).toEqual({ used: '171k', of: '1M', tokens: 171000, max: 1000000, pct: 17.1 })
+  // the context: one figure, and where it compacts
+  expect(paneModel({ bd: { totalTokens: 171000, maxTokens: 1000000, percentage: 17.1, categories: [] }, autoCompact: 300000 }).context).toEqual({ used: '171k', text: '171k, compacts at 300k', at: '300k', left: '129k', tokens: 171000, max: 300000, pct: 57 })
 })
 
-test('every dial draws the figure, the label and a mark at the budget line', () => {
-  for (const [name, dial] of Object.entries(DIALS)) {
-    const svg = dial(50, '#22d3ee', 73)
-    expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true)
-    expect(svg.endsWith('</svg>')).toBe(true)
-    expect(svg).toContain('>50%</text>')
-    expect(svg).toMatch(/>WEEK( USED)?<\/text>/)
-    expect(svg).toContain(BUDGET_LINE)
-    expect(svg).not.toContain('NaN')
-    expect(dial(0, '#22d3ee'), name).not.toContain('NaN')
-    expect(dial(140, '#22d3ee', 100), name).not.toContain('NaN')
-  }
+test('a run done has a check mark in its robot\'s place: a ring and a tick, still, at the robot\'s size (0.9.91)', () => {
+  const svg = checkSvg()
+  expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"')).toBe(true)
+  expect(svg).toContain(SUCCESS_HEX)
+  expect(svg).not.toContain('<animate')
+  expect(ROBOT_SIZE).toBe(24)
+  expect(DONE_MARK).toBe('✓')
 })
 
 test('every section has a frame of its own, above and below, in its accent', () => {
@@ -5648,29 +5689,26 @@ test('a measure that fell by half ends the row whatever else its input carries',
 // the first drawing's, and its region cut the others' glow
 test('each drawing has names of its own, from its kind and its input: none shared, each one defined where it is used', () => {
   const bars = [barSvg([{ pct: 60, color: '#22d3ee' }], 73.3), barSvg([{ pct: 18, color: '#34d399' }]), barSvg([{ pct: 83, color: '#fbbf24' }], 73.3, 480, 34, true)]
-  const dials = Object.values(DIALS).map(dial => dial(50, '#22d3ee', 73))
   const robots = [robotSvg('#22d3ee', 0), robotSvg('#a78bfa', 1)]
-  const all = [...bars, ...dials, ...robots]
+  const all = [...bars, ...robots]
   const names = all.map(svg => [...svg.matchAll(/ id="([^"]+)"/g)].map(m => m[1]))
   // what a drawing uses, it defines itself
   all.forEach((svg, i) => { for (const m of svg.matchAll(/url\(#([^)]+)\)/g)) expect(names[i]).toContain(m[1]) })
   const flat = names.flat()
-  // (one dial since 0.9.87: the ring, the gauge and the power level drew for tests alone)
-  expect(flat.length).toBe(7)
+  // (no dial since 0.9.91)
+  expect(flat.length).toBe(5)
   expect(new Set(flat).size).toBe(flat.length)
   expect(flat.filter(n => n === 'glow' || n === 'heart')).toEqual([])
   expect(names[0][0]).toMatch(/^glow-bar-[0-9a-z]+$/)
   expect(names[2][0]).toMatch(/^glow-loud-[0-9a-z]+$/)
-  const reactor = names[bars.length + Object.keys(DIALS).indexOf('reactor')]
-  expect(reactor[0]).toMatch(/^glow-reactor-[0-9a-z]+$/)
-  expect(reactor[1]).toBe(reactor[0].replace(/^glow-/, 'heart-'))
+  expect(names[bars.length][0]).toMatch(/^halo-robot-[0-9a-z]+$/)
   // a hash of the input, no counter: the same input, the same name and text
   expect(drawingId('bar', [{ pct: 60 }], 73.3)).toBe(drawingId('bar', [{ pct: 60 }], 73.3))
   expect(drawingId('bar', [{ pct: 60 }], 73.3)).not.toBe(drawingId('bar', [{ pct: 61 }], 73.3))
   expect(drawingId('ring', 1)).toMatch(/^ring-[0-9a-z]+$/)
-  expect(reactorSvg(50, '#22d3ee', 73)).toBe(reactorSvg(50, '#22d3ee', 73))
-  // another figure, another name
-  expect(reactorSvg(51, '#22d3ee', 73)).not.toContain(reactor[0])
+  expect(robotSvg('#22d3ee', 0)).toBe(robotSvg('#22d3ee', 0))
+  // another colour, another name
+  expect(robotSvg('#22d3ef', 0)).not.toContain(names[bars.length][0])
 })
 
 test('a drawing is built once for the same input, and the last 64 are kept', () => {
@@ -5699,9 +5737,9 @@ test('a drawing is built once for the same input, and the last 64 are kept', () 
   expect(buildsDone()).toBe(drawn)
 })
 
-test('nothing blurred is animated: the robot\'s eyes and light glow by a gradient, the dial\'s turning rings and core have no filter', () => {
-  const robot = robotSvg('#22d3ee', 0), reactor = reactorSvg(50, '#22d3ee', 73)
-  const moving = [robot, ...Object.values(DIALS).map(dial => dial(50, '#22d3ee', 73)), frameSvg('agents', false, '#f472b6')]
+test('nothing blurred is animated: the robot\'s eyes and light glow by a gradient', () => {
+  const robot = robotSvg('#22d3ee', 0)
+  const moving = [robot, frameSvg('agents', false, '#f472b6')]
   for (const svg of moving) {
     // no shape under a filter holds an animation, and none stands in a filtered group
     expect(svg).not.toMatch(/<(?:rect|circle|path|line|polygon)[^>]*filter="url\([^>]*[^/]>\s*<animate/)
@@ -5712,29 +5750,25 @@ test('nothing blurred is animated: the robot\'s eyes and light glow by a gradien
   expect(robot).not.toContain('filter=')
   expect(robot).toContain('<radialGradient id="halo-robot-')
   expect([...robot.matchAll(/<animate /g)].length).toBe(18)
-  // the dial still turns and breathes; its glow is the data ring's, which stands still
-  expect([...reactor.matchAll(/<animateTransform /g)].length).toBe(2)
-  expect(reactor).toContain('values="0.8;1;0.8"')
-  expect([...reactor.matchAll(/filter="url\(/g)].length).toBe(1)
 })
 
-// ---- the dial that jumped ----
+// ---- the dial that jumped (a robot's blink since 0.9.91: the dial went) ----
 
 // the begins of a drawing's animations, each with its duration
 const begins = (svg: string) => [...svg.matchAll(/dur="([\d.]+)s" begin="(-?[\d.]+)s"/g)].map(m => [+m[1], +m[2]])
 const hundredth = (n: number) => Math.round(n * 100) / 100
 
 test('where an animation stands comes from the clock: a drawing handed over 5 seconds later is 5 seconds further on, and nothing else in it moved', () => {
-  const dial = reactorSvg(50, '#22d3ee', 73)
-  // as built: the outer brackets, the inner ring, the core's breath
-  expect(begins(dial)).toEqual([[90, 0], [40, 0], [4, 0]])
+  const dial = robotSvg('#22d3ee', 0)
+  // as built: the antenna's light, the eyes' blink, the mouth's bars, the scan line
+  expect([...new Set(begins(dial).map(x => x[0]))]).toEqual([1.4, 3.6, 0.9, 2.8])
   const first = phased(dial, T0 + 12300), second = phased(dial, T0 + 17300)
   const a = begins(first), b = begins(second)
-  expect(a.map(x => x[0])).toEqual([90, 40, 4])
+  expect(a.length).toBe(18)
   a.forEach(([dur, begin], i) => {
     expect(begin <= 0 && begin > -dur).toBe(true)
     // (a begin is the negative of how far into its turn the animation is)
-    expect(hundredth((((begin - b[i][1]) % dur) + dur) % dur)).toBe(5 % dur)
+    expect(hundredth((((begin - b[i][1]) % dur) + dur) % dur)).toBe(hundredth(5 % dur))
   })
   expect(first).not.toBe(second)
   const still = (svg: string) => svg.replace(/begin="-?[\d.]+s"/g, 'begin=""')
@@ -5797,47 +5831,23 @@ const drawnSay = (n: any): string => (typeof n === 'string' ? n : Array.isArray(
 const drawnCards = async (ui: any): Promise<any[][]> => drawnAll(await ui.drawn()).filter(n => n.type === 'Box' && (n.props ?? {}).display === 'none')
   .map(box => drawnAll(box.children ?? box.props?.children).filter(n => n.type === 'Text').map(n => [drawnSay(n).replace(/\u200b/g, ''), (n.props ?? {}).color, (n.props ?? {}).maxLines]))
 
-test('the dial keeps its place and size at every draw: a box that does not shrink, 124 by 124, whatever stands beside it', () => {
+test('the Sci Fi headline has no dial (0.9.91, the user\'s word: "remove reactor dial in scifi"), arranged as Modern\'s: the figure with the level\'s chip, the short words under them', () => {
   const j = { all: 50, line: 73.3, level: 'ok', tokenUsd: 0.000008, paceUsd: 14.05, left: { points: 23.3, tokens: 16600000 } }
-  const dials = [paneModel({ j }), paneModel({ j: { ...j, level: 'throttle', weekLevel: 'throttle', left: { points: -30, tokens: -40000000 } } })].map(m => {
-    const tree = nodes(paneView(TABLE, m, { surface: 'desktop', now: T0 }))
-    const box = tree.find(n => n.type === 'Box' && n.props.flexShrink === 0)
-    expect(box.props.children.length).toBe(1)
-    return box.props.children[0]
-  })
-  for (const dial of dials) {
-    expect(dial.type).toBe('Svg')
-    expect(dial.props.width).toBe(DIAL_SIZE)
-    expect(dial.props.height).toBe(DIAL_SIZE)
-    expect(dial.props.source).toContain('viewBox="0 0 160 160"')
-  }
-  expect(DIAL_SIZE).toBe(124)
+  const tree = nodes(paneView(TABLE, paneModel({ j }), { surface: 'desktop', now: T0 }))
+  const texts = tree.filter(n => n.type === 'Text').map(n => n.props.children)
+  expect(texts.slice(0, 3)).toEqual(['9h 30m', 'Within budget', 'Est. left today'])
+  expect(texts.some(x => /stay on budget|●/.test(String(x)))).toBe(false)
+  expect(tree.some(n => n.type === 'Box' && n.props.alignItems === 'center' && n.props.flexDirection === 'column')).toBe(false)
+  expect(tree.filter(n => n.type === 'Svg' && (n.props.width === 124 || /viewBox="0 0 160 160"/.test(n.props.source)))).toEqual([])
 })
 
-test('the pane drawn again 5 seconds on: the dial\'s rings and core go on from where they were', async ($, on) => {
-  engine(on)
-  big(on)
-  offers(on)
-  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
-  const clock = mock.clock(on, { now: T0 + 12300 })
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10, [], 182700))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  const dialOf = async () => {
-    const ui = await $.ui.mount(PANE)
-    const dial = (await ui.findAll({ type: 'Svg' })).find((s: any) => s.props.width === DIAL_SIZE)
-    await ui.unmount()
-    return dial.props
-  }
-  const first = await dialOf()
-  await clock.advance(5000)
-  const second = await dialOf()
-  expect([first.width, first.height, second.width, second.height]).toEqual([124, 124, 124, 124])
+test('the pane drawn again 5 seconds on: an agent\'s robot goes on from where it was', () => {
+  const m = paneModel({ running: [{ id: 'a1', text: 'reader: the logs', words: 'reader: the logs', prog: '', time: '1m', on: 'Haiku 5.5 medium', bar: null }] as any })
+  const robotOf = (now: number) => nodes(paneView(TABLE, m, { surface: 'desktop', now })).find(n => n.type === 'Svg' && n.props.alt === 'An agent at work').props
+  const first = robotOf(T0 + 12300), second = robotOf(T0 + 17300)
+  expect([first.width, first.height]).toEqual([ROBOT_SIZE, ROBOT_SIZE])
   const a = begins(first.source), b = begins(second.source)
-  expect(a.map(x => x[0])).toEqual([90, 40, 4])
-  a.forEach(([dur, begin], i) => expect(hundredth((((begin - b[i][1]) % dur) + dur) % dur)).toBe(5 % dur))
-  // the figure did not change: but for where the animations stand, the same drawing
+  a.forEach(([dur, begin], i) => expect(hundredth((((begin - b[i][1]) % dur) + dur) % dur)).toBe(hundredth(5 % dur)))
   const still = (svg: string) => svg.replace(/begin="-?[\d.]+s"/g, 'begin=""')
   expect(still(second.source)).toBe(still(first.source))
 })
@@ -5911,13 +5921,21 @@ const notification = (id: string, status: string) => ({
   text: '<task-notification>\n<task-id>' + id + '</task-id>\n<status>' + status + '</status>\n<summary>Background command ' + status + '</summary>\n</task-notification>',
   origin: { kind: 'task-notification' },
 } as any)
-// the pane's texts as drawn now, from the Background tasks heading on
+// the pane's texts as drawn now, from the Background tasks heading on: the
+// section folded at first is opened by a press on its row (0.9.91), and
+// stays open
 const taskTexts = async ($: any, surface = 'desktop') => {
-  const ui = await $.ui.mount({ ...PANE, surface } as any)
-  const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
-  await ui.unmount()
-  const at = texts.indexOf('▸ BACKGROUND TASKS')
-  // (the Refresh button's text, the pane's last row, is not a task)
+  const textsOf = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface } as any)
+    const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => String(t.text))
+    if (texts.some(t => /^▸ BACKGROUND TASKS · \d+ RUNNING$/.test(t))) await ui.press({ key: 'pacing-pane-tasks' })
+    await ui.unmount()
+    return texts
+  }
+  let texts = await textsOf()
+  if (texts.some(t => /^▸ BACKGROUND TASKS/.test(t))) texts = await textsOf()
+  const at = texts.findIndex(t => /^▾ BACKGROUND TASKS · \d+ RUNNING$/.test(t))
+  // (the Refresh button's text, at the heading's end, is not a task)
   return at < 0 ? null : texts.slice(at + 1).filter((t: any) => t !== 'Refresh')
 }
 
@@ -5934,6 +5952,11 @@ test('background tasks at the foot of the pane: the kind, what it is and how lon
   await $.tool.call({ tool: 'Bash', command: 'ls' } as any)
   await $.tool.call({ tool: 'Bash', command: 'sleep 100', run_in_background: true, agentId: 'ag1' } as any)
   await clock.advance(60000)
+  // folded at first: one row, "Background tasks · 2 running" (0.9.91, the user's word: "background tasks collapsed")
+  const folded = await $.ui.mount(PANE)
+  const shut = (await folded.findAll({ type: 'Text' })).map((t: any) => String(t.text))
+  await folded.unmount()
+  expect(shut.slice(shut.indexOf('▸ BACKGROUND TASKS · 2 RUNNING')).filter((t: string) => t !== 'Refresh')).toEqual(['▸ BACKGROUND TASKS · 2 RUNNING'])
   expect(await taskTexts($)).toEqual(['shell', 'Run the dev server', '3m', 'monitor', 'the deploy log', '1m'])
   // the terminal: the same rows as text
   expect(await taskTexts($, 'terminal')).toEqual(['shell', 'Run the dev server', '3m', 'monitor', 'the deploy log', '1m'])
@@ -6146,7 +6169,7 @@ test('an agent\'s row as it is drawn: the robot beside a Button that holds its w
   expect(texts).toContain('verifier is running 40s')
   // the terminal: the same words, the robot as a character
   const term = nodes(paneView(TABLE, m, { surface: 'terminal', onAgent: () => {} }))
-  expect(term.filter(n => n.type === 'Button' && n.props.plain).map(n => n.props.label)).toEqual(['🤖 reader: read the logs, searching 3m (Haiku 5.5)'])
+  expect(term.filter(n => n.type === 'Button' && String(n.props.key).startsWith('pacing-agent-')).map(n => n.props.label)).toEqual(['🤖 reader: read the logs, searching 3m (Haiku 5.5)'])
   expect(term.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('🤖 verifier is running 40s')
   // nothing to press with: text
   expect(nodes(paneView(TABLE, m, { surface: 'desktop' })).filter(n => n.type === 'Button' && String(n.props.key).startsWith('pacing-agent-'))).toEqual([])
@@ -6562,7 +6585,9 @@ test('freeSlot: the lowest slot not in use; a row is coloured by its slot, not i
   const tree = nodes(paneView(TABLE, m, { surface: 'desktop', onAgent: () => {} }))
   const slots = [1, 2, 0, PALETTE.length + 1, 4]
   expect(tree.filter(n => n.type === 'Text' && n.props.children === 'Haiku 5.5').map(n => n.props.color)).toEqual(slots.map(k => PALETTE[k % PALETTE.length]))
-  expect(tree.filter(n => n.type === 'Svg' && n.props.alt === 'An agent at work').map(n => n.props.source)).toEqual(slots.map(k => robotSvg(PALETTE[k % PALETTE.length], k)))
+  // (the done one a check mark in its robot's place, 0.9.91)
+  expect(tree.filter(n => n.type === 'Svg' && n.props.alt === 'An agent at work').map(n => n.props.source)).toEqual(slots.filter((_, i) => i !== 2).map(k => robotSvg(PALETTE[k % PALETTE.length], k)))
+  expect(tree.filter(n => n.type === 'Svg' && n.props.alt === 'An agent done').map(n => n.props.source)).toEqual([checkSvg()])
   expect(tree.filter(n => n.type === 'Box' && String(n.props.key).startsWith('pacing-agent-box-')).map(n => n.props.hover.backgroundColor)).toEqual(slots.map(k => rgba(PALETTE[k % PALETTE.length], AGENT_HOVER)))
   expect(tree.filter(n => n.type === 'Box' && n.props.display === 'none').map(n => n.props.borderColor)).toEqual([rgba(PALETTE[1], CARD_EDGE)])
   // the palette: seven cool colours, none a level's (0.9.81: no amber, no pink)
@@ -6594,7 +6619,7 @@ test('an agent keeps its colour and robot as another ends: of three the first en
   const drawn = async () => {
     const ui = await $.ui.mount(PANE)
     const rows = (await drawnBoxes(ui)).filter(b => String(b.key).startsWith('pacing-agent-box-')).map(b => [String(b.key).slice('pacing-agent-box-'.length), b.hover.backgroundColor])
-    const robots = (await ui.findAll({ type: 'Svg' })).filter((v: any) => v.props?.alt === 'An agent at work').map((v: any) => v.props.source)
+    const robots = (await ui.findAll({ type: 'Svg' })).filter((v: any) => /^An agent (at work|done)$/.test(v.props?.alt)).map((v: any) => v.props.source)
     await ui.unmount()
     return { rows, robots }
   }
@@ -6612,7 +6637,8 @@ test('an agent keeps its colour and robot as another ends: of three the first en
   live = ['ag2', 'ag3']
   const after = await drawn()
   expect(after.rows).toEqual([['ag2', lit(1)], ['ag3', lit(2)], ['ag1', lit(0)]])
-  expect(after.robots).toEqual([before.robots[1], before.robots[2], before.robots[0]])
+  // (the done one's robot a check mark, 0.9.91)
+  expect(after.robots).toEqual([before.robots[1], before.robots[2], checkSvg()])
   // a new one while that done row shows: the next free slot, not the first agent's
   live = ['ag2', 'ag3', 'ag4']
   await spawn($, 'pacing:reader', 'opus', true, 'check the links')
@@ -6736,7 +6762,7 @@ test('the pane\'s Compact where the direct call is refused: /compact as if typed
 // a colour of the yellow, orange, red run (the white #f8fafc is not one)
 const RUN_HUE = /#f[4-79ab][0-9a-f]{4}/
 
-test('colours by points over the line: from the normal colour at the line blending to yellow at 5 over, then orange and red at 30; a bar\'s and the dial\'s cells the same', () => {
+test('colours by points over the line: from the normal colour at the line blending to yellow at 5 over, then orange and red at 30; a bar\'s cells the same', () => {
   expect(OVER_CALM).toBe(5)
   expect(OVER_RED).toBe(30)
   const X = '#22d3ee'
@@ -6788,31 +6814,22 @@ test('colours by points over the line: from the normal colour at the line blendi
     expect((svg.match(new RegExp('fill="' + BUDGET_LINE + '"', 'g')) || []).length).toBe(3)
   }
   for (const [pct, line] of [[50, 73.3], [64, 60], [100, 20]]) expect(barSvg([{ pct, color: LEVEL_COLORS.ok }], line)).toContain('fill="' + BUDGET_LINE + '" filter=')
-  for (const dial of Object.values(DIALS)) for (const pct of [30, 90]) expect((dial as any)(pct, LEVEL_COLORS.ok, 50)).toContain(BUDGET_LINE)
-  // the dial: none of the run under the line; 4 past it on the way to
-  // yellow, its OVER LINE word too; further past, from yellow to red
-  expect(reactorSvg(50, LEVEL_COLORS.ok, 73)).not.toMatch(RUN_HUE)
-  const dial4 = reactorSvg(54, LEVEL_COLORS.ok, 50)
-  for (const c of [YELLOW, ORANGE, '#f43f5e']) expect(dial4).not.toContain(c)
-  expect(dial4).toContain('fill="' + overText(4, HUD) + '">OVER LINE<')
-  expect(reactorSvg(100, LEVEL_COLORS.ok, 50)).toContain(overText((26 + 0.5) / 48 * 100 - 50, sweepAt(LEVEL_COLORS.ok, 26 / 47)))
-  expect(reactorSvg(100, LEVEL_COLORS.ok, 50)).toContain(kept('#f43f5e', sweepAt(LEVEL_COLORS.ok, 1)))
 })
 
-test('the pane\'s texts by points over: the week 3 over and Fable 4 over on the way to yellow; the week 10 over orange-red, Fable 40 over yellow', () => {
+test('the pane\'s texts by points over: the week\'s words in its band\'s colour (0.9.91), 3 over amber, 10 over orange; Fable 40 over yellow', () => {
   const base = { all: 50, line: 60, level: 'ok', premiumLabel: 'Fable 5.2' }
   const texts = (j: any) => nodes(paneView(TABLE, paneModel({ j }), { surface: 'desktop' })).filter(n => n.type === 'Text')
   const find = (j: any, what: string) => texts(j).find(n => String(n.props.children).includes(what))
   const colorOf = (j: any, what: string) => { const n = find(j, what); return n && n.props.color }
   // on the line: the normal colours
   const on = { ...base, all: 60, level: 'ok', weekLevel: 'ok', premium: 60 }
-  expect(colorOf(on, 'Within budget')).toBe('success')
-  // a little over: the week's words 3/5 of the way from green to yellow; Fable's has no words (its bar shows it)
+  expect(colorOf(on, 'Within budget')).toBe(SUCCESS_HEX)
+  // a little over: the week's words amber; Fable's has no words (its bar shows it)
   const little = { ...base, all: 63, level: 'over', weekLevel: 'over', premium: 64 }
-  expect(colorOf(little, 'Close to budget')).toBe(overText(3, SUCCESS_HEX))
-  // over by 10: the week's words orange toward red; Fable's on its own scale, half way to yellow
+  expect(colorOf(little, 'Close to budget')).toBe(toneShade(3))
+  // over by 10: the week's words orange; Fable's on its own scale, half way to yellow
   const ten = { ...base, all: 70, level: 'throttle', weekLevel: 'throttle', premium: 70, premiumHeld: true }
-  expect(colorOf(ten, 'Far over the budget line')).toBe(overText(10, SUCCESS_HEX))
+  expect(colorOf(ten, 'Over budget · +10')).toBe(toneShade(10))
   expect(colorOf(ten, 'saved for hard tasks. Other')).toBe(premText(10, DIM_HEX))
   expect(colorOf(ten, '70%')).toBe(overText(10, sweepAt(LEVEL_COLORS.ok, 0.7)))
   // Fable 40 over: yellow, bold, with its mark
@@ -6880,25 +6897,25 @@ test('Fable\'s own colours: from its normal colours at the line blending to yell
   expect(week.find(n => n.type === 'Svg' && String(n.props.alt).startsWith('Weekly') && String(n.props.source).includes('width="480"')).props.source).toContain(overText((23 + 0.5) / 36 * 100 - 60, sweepAt(LEVEL_COLORS.ok, 23 / 35)))
 })
 
-test('the week over its line in the pane: its colours on the line, blending to yellow by 5 over (the bar, the dial, the figure and the words), past that the run', () => {
-  const view = (all: number, level: string, dial?: string) => nodes(paneView(TABLE, paneModel({ j: { all, line: 60, level, weekLevel: level } }), { surface: 'desktop', dial }))
+test('the week over its line in the pane: the bar its colours on the line, blending to yellow by 5 over, past that the run; the headline in its band\'s colour (0.9.91)', () => {
+  const view = (all: number, level: string) => nodes(paneView(TABLE, paneModel({ j: { all, line: 60, level, weekLevel: level } }), { surface: 'desktop' }))
   const svgs = (v: any[]) => v.filter(n => n.type === 'Svg' && /^Weekly/.test(String(n.props.alt))).map(n => String(n.props.source))
   const texts = (v: any[]) => v.filter(n => n.type === 'Text' && typeof n.props.color === 'string').map(n => n.props.color)
-  // on the line: none of the run, the words 'success'
+  // on the line: none of the run, the chip's words green
   const at = view(60, 'ahead')
   for (const s of svgs(at)) expect(s).not.toMatch(RUN_HUE)
-  expect(texts(at)).toContain('success')
-  // 2.5 over: the words on the way, not yet yellow
+  expect(texts(at)).toContain(SUCCESS_HEX)
+  // 2.5 over: close to budget, the words half way from green to over budget's colour
   const half = view(62.5, 'over')
-  expect(texts(half)).toContain(overText(2.5, SUCCESS_HEX))
-  expect(texts(half)).not.toContain(YELLOW)
-  // 5 over: the words and the figure yellow, 30% of their base kept; the bar and the dial with no orange or red
+  expect(texts(half)).toContain(toneShade(2.5))
+  // 5 over: still close, amber; the bar with no orange or red
   const five = view(65, 'over')
-  expect(svgs(five).length).toBe(2)
-  expect(texts(five)).toContain(overText(5, SUCCESS_HEX))
+  expect(svgs(five).length).toBe(1)
+  expect(texts(five)).toContain(toneShade(5))
   for (const s of svgs(five)) for (const c of [ORANGE, '#f43f5e']) expect(s).not.toContain(c)
-  // 6 over: on along the run
-  expect(texts(view(66, 'throttle'))).toContain(overText(6, SUCCESS_HEX))
+  // 6 over: over budget, amber toward orange; past 10, far over, orange toward red
+  expect(texts(view(66, 'throttle'))).toContain(toneShade(6))
+  expect(texts(view(71, 'throttle'))).toContain(toneShade(11))
 })
 
 test('the 5-hour window: a bar under the per-model meter, with when it resets and from 85% that heavy work waits; never when it fills (the user\'s word, 0.9.65)', () => {
@@ -6906,12 +6923,12 @@ test('the 5-hour window: a bar under the per-model meter, with when it resets an
   const j = { all: 50, line: 60, level: 'ok', premium: 40, premiumLabel: 'Fable 5.2', five: 42, fiveReset: '2026-11-27T12:30:00Z' }
   const m = paneModel({ j, now })
   expect(m.meters.map(x => x.label)).toEqual(['Weekly', 'Fable 5.2', '5-hour'])
-  expect(m.meters[2]).toEqual({ label: '5-hour', pct: 42, line: null, five: true, note: 'resets in 2h 30m' })
+  expect(m.meters[2]).toEqual({ label: '5-hour', pct: 42, line: null, five: true, kind: 'five', note: 'resets in 2h 30m', lineText: '', reset: 'resets in 2h 30m' })
   expect(paneModel({ j: { ...j, fiveFull: '2026-11-27T11:20:00Z' }, now }).meters[2].note).toBe('resets in 2h 30m')
   expect(FIVE_HOLD).toBe(85)
   expect(paneModel({ j: { ...j, five: 88 }, now }).meters[2].note).toBe('resets in 2h 30m · heavy work waits for the reset')
   // once its reset has passed: 0 until the next reading
-  expect(paneModel({ j, now: Date.parse('2026-11-27T13:00:00Z') }).meters[2]).toEqual({ label: '5-hour', pct: 0, line: null, five: true, note: 'started over; the figure comes with the next reading' })
+  expect(paneModel({ j, now: Date.parse('2026-11-27T13:00:00Z') }).meters[2]).toEqual({ label: '5-hour', pct: 0, line: null, five: true, kind: 'five', note: 'started over; the figure comes with the next reading', lineText: 'started over', reset: '' })
   // no figure, no bar
   expect(paneModel({ j: { ...j, five: null }, now }).meters.map(x => x.label)).toEqual(['Weekly', 'Fable 5.2'])
   // drawn: a bar with no line, and its words
@@ -6922,12 +6939,17 @@ test('the 5-hour window: a bar under the per-model meter, with when it resets an
 
 test('a change of level is a short toast: the change and one step, never the whole advice', () => {
   const was = { level: 'over' }
-  const j = { level: 'throttle', levelBy: 'premium', premiumLabel: 'Fable 5.2', premiumHeld: true, recommend: { label: 'Opus 5.5', effort: 'high' },
+  const j = { level: 'throttle', levelBy: 'premium', premium: 32, all: 15, line: 20, premiumLabel: 'Fable 5.2', premiumHeld: true, recommend: { label: 'Opus 5.5', effort: 'high' },
     do: 'Fable 5.2\'s meter is at throttle: this session belongs on Opus 5.5 high now, and Fable 5.2 is kept for judgment work; a toast tells the user. no manual change now: the session dispatches everything to Opus 5.5 medium subagents and does itself only what they would get wrong.' }
   const text = levelToastText(was, j)
-  expect(text.endsWith('close to budget -> far over the budget line (Fable\'s meter). Fable 5.2 is kept for hard tasks; pick Opus 5.5 high in the model menu.')).toBe(true)
-  // (the pane's words are longer than "far over budget" was: 135 characters at the longest)
+  // the words by the pane's bands (0.9.91), by the points of the meter that
+  // set the level (Fable's 12 over); without the figures, by the level
+  expect(text.endsWith('close to budget -> far over budget (Fable\'s meter). Fable 5.2 is kept for hard tasks; pick Opus 5.5 high in the model menu.')).toBe(true)
   expect(text.length).toBeLessThan(140)
+  const week = (all: number, level: string) => ({ level, all, line: 20, tierNames: { 2: 'Opus 5.5 medium' } })
+  expect(levelToastText(week(23, 'over'), week(27, 'throttle'))).toBe('⚠️ close to budget -> over budget. Most work goes to Opus 5.5 medium subagents.')
+  expect(levelToastText(week(27, 'throttle'), week(32, 'throttle'))).toBe('⚠️ over budget -> far over budget. Most work goes to Opus 5.5 medium subagents.')
+  expect(levelToastText(week(32, 'throttle'), week(96, 'stop'))).toBe('🔴 far over budget -> the week is nearly used. Wrap up.')
   expect(levelStepText({ level: 'throttle', tierNames: { 2: 'Opus 5.5 medium' } })).toBe('Most work goes to Opus 5.5 medium subagents.')
   // raised to throttle by a trend alone, the work routes as before: nothing said of it (0.9.59)
   expect(levelStepText({ level: 'throttle', routeLevel: 'on pace', tierNames: { 2: 'Opus 5.5 medium' } })).toBe('')
@@ -6935,6 +6957,23 @@ test('a change of level is a short toast: the change and one step, never the who
   // below throttle no toast is due, so no step either
   expect(levelStepText({ level: 'ahead' })).toBe('')
   expect(levelStepText({ level: 'over', premiumOut: true, premiumLabel: 'Fable 5.2', recommend: { label: 'Opus 5.5', effort: 'high' } })).toBe('Fable 5.2 is out until the reset; pick Opus 5.5 high in the model menu.')
+})
+
+// 0.9.91: the level steps at 5 points over, the band at 5.5 (whole points):
+// 5.2 over is throttle and still close to budget, and the toast then names
+// the band once, never "close to budget -> close to budget"
+test('a level toast names the band once when the step stays inside it, and both bands when it changes', () => {
+  const week = (all: number, level: string) => ({ level, all, line: 20, tierNames: { 2: 'Opus 5.5 medium' } })
+  const inside = levelToastText(week(23, 'over'), week(25.2, 'throttle'))
+  expect(inside).toBe('⚠️ close to budget. Most work goes to Opus 5.5 medium subagents.')
+  expect(inside.includes('->')).toBe(false)
+  // the same by the per-model meter's points, where it set the level
+  const fable = (premium: number, level: string) => ({ ...week(15, level), levelBy: 'premium', premium, premiumLabel: 'Fable 5.2' })
+  expect(levelToastText(fable(24, 'over'), fable(25.4, 'throttle'))).toBe('⚠️ close to budget (Fable\'s meter). Most work goes to Opus 5.5 medium subagents.')
+  // a band change says both, the level the same or not
+  expect(levelToastText(week(25.2, 'throttle'), week(26, 'throttle'))).toBe('⚠️ close to budget -> over budget. Most work goes to Opus 5.5 medium subagents.')
+  expect(levelToastText(fable(25.4, 'throttle'), fable(31, 'throttle'))).toBe('⚠️ close to budget -> far over budget (Fable\'s meter). Most work goes to Opus 5.5 medium subagents.')
+  expect(levelToastText(week(31, 'throttle'), week(96, 'stop'))).toBe('🔴 far over budget -> the week is nearly used. Wrap up.')
 })
 
 // ---- Claude Code's auto-compact window ----
@@ -7104,111 +7143,55 @@ test('a refused /autocompact at a start is one toast, at most one per load; the 
   expect(autoCompactFailedText('auto', '')).toBe('❌ Claude Code\'s auto-compact was not set to its default. /autocompact auto sets it.')
 })
 
-test('the pane\'s auto-compact row: its words with small − and + by 50k; none past the bounds; one dim line for Claude Code\'s own or when off; no switch', () => {
-  expect(AUTO_COMPACT_STEP).toBe(50000)
-  expect(paneModel({}).autoCompact).toBe(null)
-  expect(AUTO_COMPACT_OFF_TEXT).toBe('Auto-compact: pacing leaves it alone (/pacing autocompact 750k or auto turns it back on)')
-  expect(AUTO_COMPACT_OWN_TEXT).toBe('Auto-compact: Claude Code\'s own (/pacing autocompact 750k sets pacing\'s window again)')
-  expect(paneModel({ autoCompact: 'off' }).autoCompact).toEqual({ text: AUTO_COMPACT_OFF_TEXT, off: true })
-  expect(paneModel({ autoCompact: 'auto' }).autoCompact).toEqual({ text: AUTO_COMPACT_OWN_TEXT, own: true })
-  expect(paneModel({ autoCompact: 750000 }).autoCompact).toEqual({ text: 'Auto Compact at 750k', own: false, less: 700000, more: 800000 })
-  expect(paneModel({ autoCompact: 100000 }).autoCompact).toEqual({ text: 'Auto Compact at 100k', own: false, less: null, more: 150000 })
-  expect(paneModel({ autoCompact: 1000000 }).autoCompact).toEqual({ text: 'Auto Compact at 1M', own: false, less: 950000, more: null })
-  // off the 50k grid: the next step on it
-  expect(paneModel({ autoCompact: 120000 }).autoCompact).toEqual({ text: 'Auto Compact at 120k', own: false, less: 100000, more: 150000 })
-  const bd = { totalTokens: 100000, maxTokens: 1000000, percentage: 10, categories: [] }
-  const view = (m: any, surface: string, extra: any = {}) => nodes(paneView(TABLE, m, { surface, ...extra }))
-  const keys = (m: any, surface: string) => view(m, surface).filter(n => n.type === 'Button').map(n => n.props.key + ': ' + (n.props.label ?? [n.props.children].flat().map((c: any) => (c && c.props ? c.props.children : c)).join('')))
-  for (const surface of ['desktop', 'terminal']) {
-    expect(keys(paneModel({ bd, autoCompact: 750000 }), surface)).toEqual(['pacing-pane-autocompact-less: −', 'pacing-pane-autocompact-more: +', 'pacing-pane-refresh: Refresh'])
-    expect(keys(paneModel({ autoCompact: 1000000 }), surface)).toEqual(['pacing-pane-autocompact-less: −', 'pacing-pane-refresh: Refresh'])
-    // no switch anywhere, in no state
-    for (const ac of [750000, 'auto', 'off']) {
-      expect(keys(paneModel({ bd, autoCompact: ac }), surface).some(k => k.startsWith('pacing-pane-autocompact-auto'))).toBe(false)
-      expect(view(paneModel({ bd, autoCompact: ac }), surface).some(n => n.type === 'Svg' && /Auto Compact/.test(String(n.props.alt)))).toBe(false)
-    }
-    // Claude Code's own and off: one dim line, and no button
-    for (const [ac, text] of [['auto', AUTO_COMPACT_OWN_TEXT], ['off', AUTO_COMPACT_OFF_TEXT]]) {
-      expect(keys(paneModel({ bd, autoCompact: ac }), surface)).toEqual(['pacing-pane-refresh: Refresh'])
-      expect(view(paneModel({ bd, autoCompact: ac }), surface).filter(n => n.type === 'Text' && String(n.props.children).includes('Auto-compact')).map(n => [n.props.children, n.props.dimColor, n.props.size])).toEqual([[text, true, 'caption']])
-    }
+test('the pane\'s context says where it compacts (0.9.91): "183k, compacts at 300k", its bar against that point; Claude Code\'s own point where the breakdown says it; off or not known, the size alone; no − or +', () => {
+  const bd = { totalTokens: 183000, maxTokens: 333000, rawMaxTokens: 333000, percentage: 55, categories: [{ kind: 'buffer', tokens: 33000 }], modelWindow: 1000000 }
+  expect(compactPointOf(300000, bd)).toBe(300000)
+  expect(paneModel({ bd, autoCompact: 300000 }).context).toEqual({ used: '183k', text: '183k, compacts at 300k', at: '300k', left: '117k', tokens: 183000, max: 300000, pct: 61 })
+  // a window the model does not have: its own, a buffer short
+  expect(compactPointOf(750000, { ...bd, modelWindow: 200000 })).toBe(167000)
+  // auto: Claude Code's window less its buffer
+  expect(compactPointOf('auto', { ...bd, rawMaxTokens: 1000000 })).toBe(967000)
+  expect(paneModel({ bd: { ...bd, rawMaxTokens: 1000000 }, autoCompact: 'auto' }).context.text).toBe('183k, compacts at 967k')
+  // auto without a buffer row, off, none: the size alone, no bar
+  expect(compactPointOf('auto', { ...bd, categories: [] })).toBe(null)
+  for (const ac of ['off', null]) expect(paneModel({ bd, autoCompact: ac as any }).context).toEqual({ used: '183k', text: '183k', at: '', left: '', tokens: 183000, max: null, pct: null })
+  expect((paneModel({}) as any).autoCompact).toBeUndefined()
+  // drawn: no − or + and no auto-compact line, on any surface, in either layout
+  for (const view of [paneView, modernView]) for (const surface of ['desktop', 'terminal']) for (const ac of [300000, 'auto', 'off']) {
+    const tree = nodes(view(TABLE, paneModel({ bd, autoCompact: ac as any }), { surface }))
+    expect(tree.some(n => n.type === 'Button' && /autocompact/.test(String(n.props.key)))).toBe(false)
+    expect(tree.some(n => n.type === 'Text' && /auto.compact/i.test(String(n.props.children)))).toBe(false)
   }
-  // the surface's own button with its label, on the desktop as on the terminal (0.9.53: the user's choice among nine ways to draw it; no plain Button, no Text in it, no Box round it)
-  const sign = (surface: string) => view(paneModel({ bd, autoCompact: 750000 }), surface).find(n => n.props && n.props.key === 'pacing-pane-autocompact-less')
-  const edged = (tree: any[], key: string) => tree.find(n => n.type === 'Box' && n.props.borderStyle && [n.props.children].flat().some((c: any) => c && c.props && c.props.key === key))
-  for (const surface of ['desktop', 'terminal']) {
-    const d = sign(surface)
-    expect([surface, d.type, d.props.label, d.props.plain, d.props.variant, d.props.children]).toEqual([surface, 'Button', '−', undefined, 'secondary', undefined])
-    expect(edged(view(paneModel({ bd, autoCompact: 750000 }), surface), 'pacing-pane-autocompact-less')).toBeUndefined()
+  const sci = nodes(paneView(TABLE, paneModel({ bd, autoCompact: 300000 }), { surface: 'desktop' }))
+  const sciTexts = sci.filter(n => n.type === 'Text').map(n => n.props.children)
+  for (const x of ['183k', 'compacts at 300k', '61%']) expect(sciTexts).toContain(x)
+  expect(sci.find(n => n.type === 'Svg' && /^Context /.test(String(n.props.alt))).props.alt).toBe('Context 61% of the way to where it compacts')
+  const modTexts = nodes(modernView(TABLE, paneModel({ bd, autoCompact: 300000 }), { surface: 'desktop' })).filter(n => n.type === 'Text').map(n => n.props.children)
+  for (const x of ['Context', '183k', 'compacts at 300k', '117k left']) expect(modTexts).toContain(x)
+  expect(sciTexts.some((s: any) => /to go/.test(String(s)))).toBe(false)
+  // off: the size alone, no bar
+  const off = nodes(paneView(TABLE, paneModel({ bd, autoCompact: 'off' }), { surface: 'desktop' }))
+  expect(off.some(n => n.type === 'Svg' && /^Context /.test(String(n.props.alt)))).toBe(false)
+  expect(off.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('183k')
+  // Compact: the surface's own button with its label, a line of room above it (0.9.53, 0.9.50)
+  const big = { ...bd, totalTokens: 400000 }
+  for (const view of [paneView, modernView]) {
+    const desk = nodes(view(TABLE, paneModel({ bd: big, tokens: 400000, autoCompact: 750000 }), { surface: 'desktop' }))
+    const b = desk.find(n => n.props && n.props.key === 'pacing-pane-compact')
+    expect([b.type, b.props.label, b.props.plain, b.props.variant, b.props.children]).toEqual(['Button', 'Compact', undefined, 'secondary', undefined])
+    expect(desk.find(n => n.type === 'Box' && [n.props.children].flat().some((c: any) => c && c.props && c.props.key === 'pacing-pane-compact')).props.marginTop).toBe(1)
   }
-  // Compact and Refresh the same, Compact with a line of room above it
-  const big = { totalTokens: 400000, maxTokens: 1000000, rawMaxTokens: 1000000, percentage: 40, categories: [], modelWindow: 1000000 }
-  const desk = view(paneModel({ bd: big, tokens: 400000, autoCompact: 750000 }), 'desktop', { onRefresh: () => {} })
-  for (const [key, label] of [['pacing-pane-compact', 'Compact'], ['pacing-pane-refresh', 'Refresh'], ['pacing-pane-autocompact-less', '−'], ['pacing-pane-autocompact-more', '+']]) {
-    const b = desk.find(n => n.props && n.props.key === key)
-    expect([key, b.type, b.props.label, b.props.plain, b.props.variant, b.props.children]).toEqual([key, 'Button', label, undefined, 'secondary', undefined])
-    expect(edged(desk, key)).toBeUndefined()
-  }
-  expect(desk.find(n => n.type === 'Box' && [n.props.children].flat().some((c: any) => c && c.props && c.props.key === 'pacing-pane-compact')).props.marginTop).toBe(1)
-  const term = view(paneModel({ bd: big, tokens: 400000, autoCompact: 750000 }), 'terminal', { onRefresh: () => {} })
-  expect(term.find(n => n.props && n.props.key === 'pacing-pane-refresh').props.label).toBe('Refresh')
-  // one row: the words left, − and + at its right end
-  const rowOf = view(paneModel({ bd, autoCompact: 750000 }), 'desktop').find(n => n.type === 'Box' && n.props.justifyContent === 'space-between' && [n.props.children].flat().some((c: any) => c && c.props && c.props.children === 'Auto Compact at 750k'))
-  expect(nodes(rowOf).filter((n: any) => n.type === 'Button').length).toBe(2)
-  // a press gives the step's value
-  const pressOf = (key: string, surface = 'desktop') => { const got: any[] = []; view(paneModel({ bd, autoCompact: 750000 }), surface, { onAutoCompact: (v: any) => got.push(v) }).find(n => n.props && n.props.key === key).props.onPress(); return got }
-  expect(pressOf('pacing-pane-autocompact-less')).toEqual([700000])
-  expect(pressOf('pacing-pane-autocompact-more', 'terminal')).toEqual([800000])
 })
 
-test('a press on − or + in the pane: config.mjs stores it, then /autocompact runs with it, and the row shows it', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  let config = '{}'
-  // config.mjs stands for itself: the file holds what it was run with
-  const seen = autoEngine(on, { config: () => config, has: () => ({ autocompactSource: 'settings', rawMaxTokens: 783000 }), run: argv => {
-    if (argv[2] !== 'autocompact') return null
-    const v = argv[3]
-    config = JSON.stringify({ autoCompact: v === 'auto' || v === 'off' ? v : Number(v) })
-    return { exitCode: 0, stdout: 'auto-compact window: ...\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
-  } })
-  await start($)
-  await clock.settle()
-  expect(seen.runs).toEqual([])
-  const texts = async (ui: any) => (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
-  let ui = await $.ui.mount(PANE)
-  expect(await texts(ui)).toContain('Auto Compact at 750k')
-  await ui.press({ key: 'pacing-pane-autocompact-less' })
-  await clock.settle()
-  await ui.unmount()
-  const stored = seen.scripts.filter(a => a[2] === 'autocompact')
-  expect(stored.map(a => a.slice(2))).toEqual([['autocompact', '700000']])
-  expect(stored[0][1].endsWith('/skills/pacing/scripts/config.mjs')).toBe(true)
-  expect(seen.runs).toEqual(['/autocompact 733000'])
-  ui = await $.ui.mount(PANE)
-  expect(await texts(ui)).toContain('Auto Compact at 700k')
-  await ui.press({ key: 'pacing-pane-autocompact-more' })
-  await clock.settle()
-  await ui.unmount()
-  expect(seen.scripts.filter(a => a[2] === 'autocompact').map(a => a[3])).toEqual(['700000', '750000'])
-  expect(seen.runs).toEqual(['/autocompact 733000', '/autocompact 783000'])
-  // the turn's end after a press has nothing more to run
-  await $.turn.complete(turn('claude-opus-5-5', 1))
-  await clock.settle()
-  expect(seen.runs.length).toBe(2)
-  // a success says nothing
-  expect(seen.toasts).toEqual([])
-})
-
-test('Claude Code\'s own auto-compact set by /autocompact auto: the pane says so in one dim line, with nothing to press', async ($, on) => {
+test('Claude Code\'s own auto-compact set by /autocompact auto: the pane says where it compacts, from the breakdown, with nothing to press', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
   const seen = autoEngine(on, { config: () => '{"autoCompact":"auto"}', has: () => ({ autocompactSource: 'auto', rawMaxTokens: 1000000 }) })
   await start($)
   await clock.settle()
   const ui = await $.ui.mount(PANE)
-  const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
-  expect(texts).toContain(AUTO_COMPACT_OWN_TEXT)
+  const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => String(t.text))
+  expect(texts).toContain('compacts at 967k')
   const buttons = (await ui.findAll({ type: 'Button' })).map((b: any) => b.key ?? b.props?.key)
   expect(buttons.filter((k: any) => String(k).startsWith('pacing-pane-autocompact'))).toEqual([])
   await ui.unmount()
@@ -7313,7 +7296,9 @@ test('an agent\'s figures have places of their own on the desktop: the progress 
   expect(tree.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('side session Fix the docs')
   // the bar and its figure in one row: the bar takes the room, the figure is PROG_CELLS wide in the mono face
   const barRows = tree.filter(n => n.type === 'Box' && n.props.flexDirection === 'row' && [n.props.children].flat().some((c: any) => c && c.type === 'Box' && [c.props.children].flat().length === 1 && [c.props.children].flat().some((k: any) => k && k.type === 'Svg' && /^(Step|About)/.test(k.props.alt))))
-  expect(barRows.map(r => [r.props.children[0].props.flexGrow, r.props.children[0].props.minWidth, r.props.children[1].props.flexShrink, textOf(r.props.children[1].props.children[0]).props.children, textOf(r.props.children[1].props.children[0]).props.mono, textOf(r.props.children[1].props.children[0]).props.tabular, textOf(r.props.children[1].props.children[0]).props.wrap])).toEqual([[1, 0, 0, '  2/4', true, true, undefined], [1, 0, 0, ' ~60%', true, true, undefined]])
+  const figureOf = (r: any) => textOf(r.props.children[1].props.children[0]).props
+  const placed = barRows.map(r => [r.props.children[0].props.flexGrow, r.props.children[0].props.minWidth, r.props.children[1].props.flexShrink, figureOf(r).children, figureOf(r).mono, figureOf(r).tabular, figureOf(r).wrap])
+  expect(placed).toEqual([[1, 0, 0, '  2/4', true, true, undefined], [1, 0, 0, ' ~60%', true, true, undefined]])
   // the time at the right of the tag's line; a figure without a bar goes before it; without a tag the time alone, at the right
   const timeRows = tree.filter(n => n.type === 'Box' && n.props.flexDirection === 'row' && [n.props.children].flat().some((c: any) => c && c.type === 'Box' && c.props.flexShrink === 0 && [c.props.children].flat().map(textOf).some((k: any) => k && k.type === 'Text' && k.props.tabular && k.props.dimColor)))
   expect(timeRows.map(r => [r.props.justifyContent, r.props.children.length, textOf(r.props.children[r.props.children.length - 1].props.children[0]).props.children])).toEqual([['space-between', 2, '3m'], ['space-between', 2, '40s'], ['space-between', 2, '~95% · 9m'], ['flex-end', 1, '1m']])
@@ -7356,8 +7341,8 @@ test('Agents at work never draws past the pane: every Box gives way, the words w
   // the tags are cut, not wrapped; no output box, though two rows carry lines
   expect(inside.filter(n => n.type === 'Text' && String(n.props.children).startsWith('Fable 5.2 xhigh')).map(n => n.props.wrap)).toEqual(['truncate-end'])
   expect(inside.filter(n => n.type === 'Box' && n.props.backgroundColor === OUT_FILL)).toEqual([])
-  // a drawing with a set width is the robot alone (36); the frames and step bars take the slot's width
-  for (const s of inside.filter(n => n.type === 'Svg')) expect(s.props.width === undefined || (s.props.width === 36 && s.props.alt === 'An agent at work')).toBe(true)
+  // a drawing with a set width is the robot alone, or the check mark in its place (ROBOT_SIZE, 0.9.91); the frames and step bars take the slot's width
+  for (const s of inside.filter(n => n.type === 'Svg')) expect(s.props.width === undefined || (s.props.width === ROBOT_SIZE && /^An agent (at work|done)$/.test(s.props.alt))).toBe(true)
   // the Button keeps the whole words as its label
   expect(inside.find(n => n.type === 'Button' && n.props.key === 'pacing-agent-a3').props.label).toBe('reader: ' + LONG)
   // the terminal: no output lines, no zero-width spaces
@@ -7465,6 +7450,12 @@ test('an agent\'s task list in Background tasks: one row, folded, "▸ <its task
   for (const [subject, activeForm] of [['Read the diff', 'Reading the diff'], ['Update the line tests', 'Updating the line tests'], ['Run the suite', 'Running the suite']]) await $.tool.call({ tool: 'TaskCreate', subject, activeForm, agentId: 'ag1' } as any)
   await $.tool.call({ tool: 'TaskUpdate', taskId: '1', status: 'completed', agentId: 'ag1' } as any)
   await $.tool.call({ tool: 'TaskUpdate', taskId: '2', status: 'in_progress', agentId: 'ag1' } as any)
+  // the section folded at first (0.9.91): its one row counts the list as running; a press opens it
+  const shut = await $.ui.mount(PANE)
+  expect((await shut.findAll({ type: 'Text' })).map((t: any) => t.text)).toContain('▸ BACKGROUND TASKS · 1 RUNNING')
+  expect(await shut.find({ type: 'Button', key: 'pacing-todo-ag1' })).toBeFalsy()
+  await shut.press({ key: 'pacing-pane-tasks' })
+  await shut.unmount()
   const view = async () => {
     const ui = await $.ui.mount(PANE)
     const texts = (await ui.findAll({ type: 'Text' })).map((t: any) => t.text)
@@ -7473,7 +7464,7 @@ test('an agent\'s task list in Background tasks: one row, folded, "▸ <its task
   }
   let v = await view()
   expect(v.label).toBe('▸ update node tests · 3 tasks, 1 done')
-  expect(v.texts).toContain('▸ BACKGROUND TASKS')
+  expect(v.texts).toContain('▾ BACKGROUND TASKS · 1 RUNNING')
   expect(v.texts).not.toContain('Update the line tests')
   // no box under its row says its task under way (0.9.81)
   expect(v.texts).not.toContain('Updating the line tests')
@@ -7526,7 +7517,8 @@ test('no box under an agent\'s row, whatever the engine hands the module: reads,
     await ui.unmount()
     const from = t.indexOf('Haiku 5.5') + 1
     const to = t.findIndex((x: string, i: number) => i >= from && /^▸ /.test(x))
-    return t.slice(from, to < 0 ? t.length : to).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(x)))
+    // (Refresh, small text at the pane's end since 0.9.91, is no box)
+    return t.slice(from, to < 0 ? t.length : to).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(x)) && x !== 'Refresh')
   }
   const step = async (text: string) => { say = text; for await (const _ of ($.turn as any).step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-haiku-5-5', agentId: 'ag1' })) { /* drained */ } }
   await $.session.measure(measure(10))
@@ -7569,7 +7561,9 @@ test('no box under an agent\'s row, whatever the engine hands the module: reads,
   await clock.settle()
   live = false
   texts = await paneTexts()
-  expect(texts.some((s: string) => s.startsWith('reader: read the logs ✓ done · '))).toBe(true)
+  // (its words and its time; a check mark in its robot's place says done, 0.9.91)
+  expect(texts).toContain('reader: read the logs')
+  expect(texts.some((s: string) => /✓ done/.test(s))).toBe(false)
   expect(await box()).toEqual([])
   expect(texts.some((s: string) => /Done: |Changed /.test(s))).toBe(false)
   expect(texts).not.toContain('3 failures in the band tests')
@@ -7605,7 +7599,8 @@ test('nothing under an agent\'s row says what its calls did (0.9.81): a suite it
     await ui.unmount()
     const from = t.indexOf('Haiku 5.5') + 1
     const to = t.findIndex((x: string, i: number) => i >= from && /^▸ /.test(x))
-    return t.slice(from, to < 0 ? t.length : to).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(x)))
+    // (Refresh, small text at the pane's end since 0.9.91, is no box)
+    return t.slice(from, to < 0 ? t.length : to).filter((x: string, i: number) => !(i === 0 && /^\d+[smh]$/.test(x)) && x !== 'Refresh')
   }
   await $.session.measure(measure(10))
   await spawn($, 'pacing:verifier', 'haiku', true, 'run the suites')
@@ -7624,8 +7619,10 @@ test('nothing under an agent\'s row says what its calls did (0.9.81): a suite it
   await clock.settle()
   const ui = await $.ui.mount(PANE)
   const texts = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
+  const marks = (await ui.findAll({ type: 'Svg' })).filter((v: any) => v.props?.alt === 'An agent done').length
   await ui.unmount()
-  expect(texts.filter((x: string) => /✓ done/.test(x)).length).toBe(1)
+  // (a check mark in its robot's place, 0.9.91)
+  expect(marks).toBe(1)
   expect(texts.filter((x: string) => /one failing test|1 test failed|Running the tests|Changing pane|│/.test(x))).toEqual([])
 })
 
@@ -7635,8 +7632,9 @@ test('contextAt: a breakdown moved to a measure\'s size, its categories kept; wi
   const bd = { ...BREAKDOWN, rawMaxTokens: 433000, maxTokens: 433000, modelWindow: 1000000 }
   const at = contextAt(bd, 400000, 1000000)
   expect([at.totalTokens, at.percentage, at.rawMaxTokens, at.categories]).toEqual([400000, 92, 433000, bd.categories])
-  expect(paneModel({ bd: at }).context).toEqual({ used: '400k', of: '1M', tokens: 400000, max: 1000000, pct: 40 })
-  expect(paneModel({ bd: contextAt(null, 23000, 1000000) }).context).toEqual({ used: '23k', of: '1M', tokens: 23000, max: 1000000, pct: 2 })
+  // (against where it compacts, 0.9.91: the setting, no further than the model window less its buffer)
+  expect(paneModel({ bd: at, autoCompact: 750000 }).context).toEqual({ used: '400k', text: '400k, compacts at 750k', at: '750k', left: '350k', tokens: 400000, max: 750000, pct: 53 })
+  expect(paneModel({ bd: contextAt(null, 23000, 1000000), autoCompact: 1000000 }).context).toEqual({ used: '23k', text: '23k, compacts at 967k', at: '967k', left: '944k', tokens: 23000, max: 967000, pct: 2 })
   // no size: what was there
   expect(contextAt(bd, undefined as any)).toBe(bd)
   expect(contextAt(null, null as any)).toBe(null)
@@ -7654,23 +7652,23 @@ test('the pane\'s context bar follows each request, not only a turn\'s end; the 
   on('fs.read', () => ({ value: '{}' }))
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
-    const used = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)).find((x: string) => / of 1M$/.test(x))
+    const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
     const b = await compactButton(ui)
     await ui.unmount()
     return [used, b ? (b.label ?? b.props?.label) : null]
   }
   await $.session.measure(measure(10, [], 378000))
   await clock.settle()
-  expect(await shown()).toEqual(['378k of 1M', 'Compact'])
+  expect(await shown()).toEqual(['378k, compacts at 750k', 'Compact'])
   // a request later in the same turn: the bar moves with it
   live = 395000
   await $.session.measure(measure(10, [], 395000))
-  expect(await shown()).toEqual(['395k of 1M', 'Compact'])
+  expect(await shown()).toEqual(['395k, compacts at 750k', 'Compact'])
   // Claude Code compacts by itself: the next request's measure gives the size after it
   live = 23000
   await $.session.measure(measure(10, [], 23000))
   await clock.settle()
-  expect(await shown()).toEqual(['23k of 1M', null])
+  expect(await shown()).toEqual(['23k, compacts at 750k', null])
 })
 
 test('a press on the pane\'s Compact: the size it compacts at with Compacting…, then the size after, never a blank bar', async ($, on) => {
@@ -7692,25 +7690,25 @@ test('a press on the pane\'s Compact: the size it compacts at with Compacting…
   })
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
-    const used = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)).find((x: string) => / of 1M$/.test(x))
+    const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
     const b = await compactButton(ui)
     await ui.unmount()
     return [used, b ? (b.label ?? b.props?.label) : null]
   }
   await $.session.measure(measure(10, [], 380000))
   await clock.settle()
-  expect(await shown()).toEqual(['380k of 1M', 'Compact'])
+  expect(await shown()).toEqual(['380k, compacts at 750k', 'Compact'])
   // grown a little since the last measure: the press shows where it compacts
   live = 386000
   const ui = await $.ui.mount(PANE)
   await ui.press({ key: 'pacing-pane-compact' })
   await ui.unmount()
   await clock.advance(1)
-  expect(await shown()).toEqual(['386k of 1M', 'Compacting…'])
+  expect(await shown()).toEqual(['386k, compacts at 750k', 'Compacting…'])
   release()
   await clock.advance(1)
   await clock.settle()
-  expect(await shown()).toEqual(['41k of 1M', null])
+  expect(await shown()).toEqual(['41k, compacts at 750k', null])
 })
 
 // ---- compactions pacing does not hear (0.9.65) ----
@@ -7725,7 +7723,7 @@ const liveUsage = (on: any, read: () => number) => on('session.usage', (_: unkno
 })
 const paneUsed = async ($: any) => {
   const ui = await $.ui.mount(PANE)
-  const used = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)).find((x: string) => / of 1M$/.test(x))
+  const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
   await ui.unmount()
   return used
 }
@@ -7750,7 +7748,7 @@ test('the pane\'s Compact with the session idle, the session.compact hook never 
   await $.session.measure(measure(10, [], 858000))
   await $.turn.complete(turn('claude-fable-5-2', 1))
   await clock.settle()
-  expect(await paneUsed($)).toBe('858k of 1M')
+  expect(await paneUsed($)).toBe('858k, compacts at 750k')
   const said = toasts.length
   const ui = await $.ui.mount(PANE)
   await ui.press({ key: 'pacing-pane-compact' })
@@ -7762,7 +7760,7 @@ test('the pane\'s Compact with the session idle, the session.compact hook never 
   await clock.advance(1)
   await clock.settle()
   expect(toasts.slice(said)).toEqual(['🗜️ compacted.'])
-  expect(await paneUsed($)).toBe('24k of 1M')
+  expect(await paneUsed($)).toBe('24k, compacts at 750k')
 })
 
 test('a /compact queued behind a turn: the toast that it waits is called off when the turn ends first', async ($, on) => {
@@ -8050,22 +8048,22 @@ test('a typed /compact: the pane shows the size it compacts at with Compacting�
   on('command.run', async () => { await compacting; live = 23000; return { text: '' } })
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
-    const used = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)).find((x: string) => / of 1M$/.test(x))
+    const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
     const b = await compactButton(ui)
     await ui.unmount()
     return [used, b ? (b.label ?? b.props?.label) : null]
   }
   await $.session.measure(measure(10, [], 380000))
   await clock.settle()
-  expect(await shown()).toEqual(['380k of 1M', 'Compact'])
+  expect(await shown()).toEqual(['380k, compacts at 750k', 'Compact'])
   live = 400000
   const run = $.command.run({ command: 'compact', args: '' })
   await clock.advance(1)
-  expect(await shown()).toEqual(['400k of 1M', 'Compacting…'])
+  expect(await shown()).toEqual(['400k, compacts at 750k', 'Compacting…'])
   done()
   await run
   // the size after it at once, no Compact offer, and no measure needed
-  expect(await shown()).toEqual(['23k of 1M', null])
+  expect(await shown()).toEqual(['23k, compacts at 750k', null])
 })
 
 test('a terminal draws the week\'s budget line on its bar as ┃, as the per-model bar\'s', () => {
@@ -8133,4 +8131,462 @@ test('Models this session: a model off the ladder in force is named by itself, n
   expect(tierMix(own, k.tierOf, prices, {}, k.tierOf, k.tierNames).map(x => tierName(k, x.tier))).toEqual(['Fable 5.2 high'])
   // without names (an older budget.mjs): by tier, as before
   expect(tierMix(own, j.tierOf, prices, {}, j.agentTierOf).map(x => x.tier)).toEqual([1])
+})
+
+// ---- a new install (0.9.91): the flag, the ladder fitted to the plan, the welcome ----
+const FLAG_AT = '2026-12-12T08:00:00.000Z'
+const WELCOME_LINES = [
+  'This week: 36 % used, the budget line is at 47 % today.',
+  'Pacing hands work to subagents on cheaper models by itself, so the week lasts to its reset.',
+  'Settings: /pacing setup. The guide: /pacing-guide.',
+]
+// a plan without a per-model window: the weekly meter and the 5-hour one alone
+const NO_PER_MODEL = { plan: { windows: [USAGE.plan.windows[0], USAGE.plan.windows[1]], extraUsage: { enabled: false } } }
+// The engine beneath a new install: first-run.json and config.json as they
+// stand (null: no such file), the app's usage tool, and the runs, those of
+// `config.mjs first` apart (`firsts`, answered by `first`) from budget.mjs's
+const newInstallEngine = (on: any, opts: { flag: () => string | null; config?: () => string | null; usage?: () => unknown; first?: (words: string[]) => string; layout?: (v: string) => boolean }) => {
+  const seen = { runs: [] as string[][], firsts: [] as string[][], order: [] as string[], flagReads: 0, toasts: [] as string[], layouts: [] as string[] }
+  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
+  on('session.id', () => ({ value: 'local_s1' }))
+  on('fs.read', (_: unknown, e: any) => {
+    const p = String(e.path)
+    if (/[\\/]\.claude[\\/]pacing[\\/]first-run\.json$/.test(p)) { seen.flagReads++; const v = opts.flag(); if (v === null) throw new Error('ENOENT'); return { value: v } }
+    if (/[\\/]\.claude[\\/]pacing[\\/]config\.json$/.test(p) && opts.config) { const v = opts.config(); if (v === null) throw new Error('ENOENT'); return { value: v } }
+    return { value: '{}' }
+  })
+  on('tool.call', (_: unknown, e: any) => (e.tool === USAGE_TOOL ? usageAnswer(opts.usage ? opts.usage() : USAGE) : { result: {} }))
+  on('process.run', (_: unknown, e: any) => {
+    const argv = [...e.argv]
+    if (/config\.mjs$/.test(argv[1]) && argv[2] === 'first') {
+      seen.firsts.push(argv.slice(2))
+      seen.order.push(argv.slice(2).join(' '))
+      return { value: { exitCode: 0, stdout: (opts.first ? opts.first(argv.slice(3)) : '') + '\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    }
+    if (/config\.mjs$/.test(argv[1]) && argv[2] === 'layout') {
+      seen.layouts.push(argv[3])
+      const ok = opts.layout ? opts.layout(argv[3]) : true
+      return { value: { exitCode: ok ? 0 : 1, stdout: ok ? 'layout: ' + argv[3] + '\n' : 'could not write config.json\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    }
+    seen.runs.push(argv)
+    seen.order.push('reading')
+    return { value: answer('ahead', 36, { line: 46.7, needFull: null, full: true }) }
+  })
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
+  return seen
+}
+
+test('a new install: the flag as it must read; the welcome\'s three lines, the first one a number; this session\'s alone, with a reading, until Got it', () => {
+  expect([FIRST_LOOKS, FIRST_LOOK_AGAIN]).toEqual([3, 2000])
+  // no file, an empty one or another shape is no new install
+  for (const text of ['{}', 'not json', '[]', 'null', JSON.stringify({ fitted: 'none' }), JSON.stringify({ at: 5 })]) expect(firstOf(text)).toBe(null)
+  expect(firstOf(JSON.stringify({ at: FLAG_AT, fitted: 'none' }))).toEqual({ at: FLAG_AT, fitted: 'none' })
+  expect(welcomeLines(36.4, 46.7)).toEqual(WELCOME_LINES)
+  expect(welcomeLines(36.4, 46.7, true)).toEqual([...WELCOME_LINES, 'This plan has no per-model weekly meter, so pacing runs without one (premium none).'])
+  expect(welcomeLines(0, 14.3)[0]).toBe('This week: 0 % used, the budget line is at 14 % today.')
+  expect(WELCOME_FITTED).toBe(welcomeLines(1, 2, true)[3])
+  const j = { all: 36.4, line: 46.7 }
+  expect(welcomeOf({ mine: true, gone: false, run: { at: FLAG_AT } }, j)).toEqual(WELCOME_LINES)
+  expect(welcomeOf({ mine: true, gone: false, run: { at: FLAG_AT, fitted: 'none' } }, j)).toEqual([...WELCOME_LINES, WELCOME_FITTED])
+  expect(welcomeOf({ mine: true, gone: false, run: { at: FLAG_AT, fitted: 'kept' } }, j)).toEqual(WELCOME_LINES)
+  // another session's, dismissed, no reading yet, no new install
+  expect([welcomeOf({ mine: false, gone: false, run: { at: FLAG_AT } }, j), welcomeOf({ mine: true, gone: true, run: { at: FLAG_AT } }, j),
+    welcomeOf({ mine: true, gone: false, run: { at: FLAG_AT } }, null), welcomeOf(null, j)]).toEqual([null, null, null, null])
+  // asked for only while it is nobody's: a new install, not this session's yet, not on its way
+  const free = (more: Record<string, unknown> = {}) => welcomeFree({ run: { at: FLAG_AT }, mine: false, gone: false, claiming: false, ...more })
+  expect([free(), free({ run: null }), free({ run: { at: FLAG_AT, welcome: { session: 'x' } } }), free({ mine: true }), free({ gone: true }), free({ claiming: true }), welcomeFree(null)])
+    .toEqual([true, false, false, false, false, false, false])
+  // an asking that fails is made twice in a session, no more
+  expect([free({ claimTries: 1 }), free({ claimTries: 2 })]).toEqual([true, false])
+})
+
+test('the welcome in the pane: first in it, above the meters, its lines as text, the two layouts and Got it, buttons that hold their labels alone; none in the minimized form or without one', () => {
+  const reading = { level: 'ahead', all: 36.4, line: 46.7, left: { points: 10.3, tokens: null }, premium: 40, premiumLabel: 'Fable 5.2' }
+  // no key at all unless there is one: a model as it was
+  expect('welcome' in paneModel({ j: reading })).toBe(false)
+  expect('welcome' in paneModel({ j: reading, welcome: [] as any })).toBe(false)
+  const m = paneModel({ j: reading, welcome: welcomeLines(36.4, 46.7) })
+  expect(m.welcome).toEqual(WELCOME_LINES)
+  for (const surface of ['desktop', 'terminal']) {
+    let pressed = 0
+    const picks: string[] = []
+    const tree = nodes(paneView(TABLE, m, { surface, placement: 'dock', onWelcome: () => { pressed++ }, onLayout: (v: string) => picks.push(v) }))
+    const texts = tree.filter(n => n.type === 'Text').map(n => String(n.props.children).replace(/\u200b/g, ''))
+    expect(texts.slice(0, 6)).toEqual(['▸ WELCOME', ...WELCOME_LINES, 'Layout', '10%'])
+    // the two layouts under its lines (0.9.91, the user's word: "graphics should be a choice when first installing"): a press picks one
+    const layouts = tree.filter(n => n.type === 'Button' && /^pacing-pane-layout-/.test(String(n.props.key)))
+    expect(layouts.map(b => [b.props.key, b.props.label, b.props.children, b.props.variant])).toEqual([['pacing-pane-layout-scifi', 'Sci Fi', undefined, 'secondary'], ['pacing-pane-layout-modern', 'Modern', undefined, 'secondary']])
+    layouts[1].props.onPress()
+    expect(picks).toEqual(['modern'])
+    // the one pressed is marked
+    expect(nodes(paneView(TABLE, m, { surface, placement: 'dock', picked: 'modern' })).filter(n => n.type === 'Button' && /^pacing-pane-layout-/.test(String(n.props.key))).map(b => b.props.label)).toEqual(['Sci Fi', '✓ Modern'])
+    // every line wraps; the first one, the figures, in the medium weight
+    const lines = tree.filter(n => n.type === 'Text' && WELCOME_LINES.includes(String(n.props.children).replace(/\u200b/g, '')))
+    expect(lines.map(n => [n.props.wrap, n.props.weight])).toEqual([['wrap', 'medium'], ['wrap', undefined], ['wrap', undefined]])
+    const button = tree.find(n => n.type === 'Button' && n.props.key === 'pacing-pane-welcome')
+    expect([button.props.label, button.props.children, button.props.variant]).toEqual(['Got it', undefined, 'secondary'])
+    button.props.onPress()
+    expect(pressed).toBe(1)
+    // a section like the others on a surface that draws: its edges in its own accent
+    if (surface === 'desktop') expect(tree.filter(n => n.type === 'Svg' && / edge of a section$/.test(String(n.props.alt)) && String(n.props.source).includes(ACCENTS.welcome)).length).toBe(2)
+  }
+  // the minimized form has nothing to press: none
+  const glance = nodes(paneView(TABLE, m, { surface: 'desktop', placement: 'widget' }))
+  expect(glance.some(n => n.type === 'Button')).toBe(false)
+  expect(glance.some(n => n.type === 'Text' && /WELCOME|This week:/.test(String(n.props.children)))).toBe(false)
+  // without a welcome: no block, no button
+  const plain = nodes(paneView(TABLE, paneModel({ j: reading }), { surface: 'desktop', placement: 'dock' }))
+  expect(plain.some(n => n.type === 'Button' && n.props.key === 'pacing-pane-welcome')).toBe(false)
+  expect(plain.some(n => n.type === 'Text' && /WELCOME/.test(String(n.props.children)))).toBe(false)
+})
+
+// ---- the pane's two layouts (0.9.91, the user's words: "graphics should be
+// a choice when first installing and a setting you can change", "call them
+// Sci Fi and Modern layout modes") ----
+
+// a model with every section, as both layouts draw it
+const LAYOUT_NOW = new Date(2026, 11, 8, 10, 0).getTime()
+const layoutModel = (extra: any = {}) => paneModel({
+  j: { all: 55, line: 73.3, level: 'ok', weekLevel: 'ok', tokenUsd: 0.000008, paceUsd: 14.05, left: { points: 18.3, tokens: 13000000 }, premium: 60, premiumLabel: 'Fable 5.2', five: 42,
+    fiveReset: new Date(2026, 11, 8, 12, 10).toISOString(), reset: new Date(2026, 11, 10, 12, 0).toISOString() },
+  now: LAYOUT_NOW, bd: { totalTokens: 183000, maxTokens: 1000000, rawMaxTokens: 1000000, percentage: 18, categories: [], modelWindow: 1000000 }, autoCompact: 300000,
+  running: [
+    { id: 'a1', text: 'reader: read the logs 3m', words: 'reader: read the logs', prog: '2/4', time: '3m', model: null, on: 'Haiku 5.5 medium', bar: { done: 2, total: 4 }, slot: 0 },
+    { id: 'a2', done: true, state: 'done', text: 'verifier ✓ done · 1m', words: 'verifier: the suite', prog: '', time: '1m', model: null, on: 'Sonnet 5.5 medium', bar: null, slot: 1 },
+  ],
+  tasks: [{ id: 'bg1', kind: 'shell', what: 'Run the dev server', state: 'running', time: '3m' }],
+  ...extra,
+} as any)
+// a drawing holds the four elements alone, and a Button its label or one Text
+const wellFormed = (tree: any[]) => {
+  expect([...new Set(tree.map(n => n.type))].sort()).toEqual(['Box', 'Button', 'Svg', 'Text'].filter(t => tree.some(n => n.type === t)).sort())
+  for (const b of tree.filter(n => n.type === 'Button')) {
+    expect(typeof b.props.label).toBe('string')
+    expect(b.props.children === undefined || (b.props.children.type === 'Text' && typeof b.props.children.props.children === 'string')).toBe(true)
+  }
+}
+
+test('the layout: Sci Fi unless config.json says Modern; a pick in the welcome draws at once, until config.json says it', () => {
+  expect(LAYOUT_NAMES).toEqual({ scifi: 'Sci Fi', modern: 'Modern' })
+  expect(layoutOf(null, {})).toBe('scifi')
+  expect(layoutOf({}, {})).toBe('scifi')
+  expect(layoutOf({ layout: 'modern' }, {})).toBe('modern')
+  expect(layoutOf({ layout: 'other' }, {})).toBe('scifi')
+  expect(layoutOf({ layout: 'scifi' }, { layoutNow: 'modern' })).toBe('modern')
+  expect(layoutOf({ layout: 'modern' }, { layoutNow: 'scifi' })).toBe('scifi')
+})
+
+test('Modern: the same model, flat; the figure with its level\'s chip, the meters solid with their line, today and the reset under them, the context against where it compacts, the small robot or its check mark (0.9.91)', () => {
+  const m = layoutModel()
+  const tree = nodes(modernView(TABLE, m, { surface: 'desktop', onAgent: () => {}, onTasks: () => {}, onRefresh: () => {} }))
+  wellFormed(tree)
+  expect(tree.filter(n => n.type === 'Text').map(n => n.props.children)).toEqual([
+    '7h 20m', 'Within budget', 'Est. left today',
+    'Weekly', '55 %', 'line 73 % today', 'resets Thu 12:00',
+    'Fable 5.2', '60 %', 'line 73 % today · takes hard tasks', 'resets Thu 12:00',
+    '5-hour', '42 %', 'resets in 2h 10m',
+    'Context', '183k', 'compacts at 300k', '117k left',
+    'Agents', 'reader: read the logs', '2/4 · 3m', 'Haiku 5.5 medium', 'verifier: the suite', '1m', 'Sonnet 5.5 medium',
+    '▸ Background tasks · 1 running', 'Refresh',
+  ])
+  // no HUD: no frames, no section edges, no glow; hairlines between the sections
+  const svgs = tree.filter(n => n.type === 'Svg')
+  expect(svgs.some(n => /edge of a section|frame/i.test(String(n.props.alt)))).toBe(false)
+  expect(svgs.some(n => String(n.props.source).includes('filter='))).toBe(false)
+  expect(svgs.filter(n => n.props.alt === 'A divider').length).toBe(4)
+  // the bars: solid, rounded, BAR_H high; the week's an accent of its own, Fable's its own, the 5-hour neutral
+  expect(BAR_H).toBe(8)
+  const barOf = (alt: RegExp) => String(svgs.find(n => alt.test(String(n.props.alt))).props.source)
+  expect(barOf(/^Weekly/)).toContain(MODERN.week)
+  expect(barOf(/^Fable 5.2/)).toContain(MODERN.premium)
+  expect(barOf(/^5-hour/)).toContain(MODERN.five)
+  expect(barOf(/^Weekly/)).toContain('height="' + BAR_H + '"')
+  expect(solidBarSvg(55, MODERN.week, 73.3)).toBe(barOf(/^Weekly/))
+  expect(svgs.find(n => /^Context/.test(String(n.props.alt))).props.alt).toBe('Context 61% of the way to where it compacts')
+  // the agents: the robot at ROBOT_SIZE, the done one a check mark; a thin bar of its steps
+  expect(svgs.filter(n => /^An agent/.test(String(n.props.alt))).map(n => [n.props.alt, n.props.width])).toEqual([['An agent at work', ROBOT_SIZE], ['An agent done', ROBOT_SIZE]])
+  expect(svgs.find(n => n.props.alt === 'Step 2 of 4').props.source).toBe(thinBarSvg(0.5, PALETTE[0]))
+  // the agents' rows open their transcripts, as in Sci Fi
+  expect(tree.filter(n => n.type === 'Button' && /^pacing-agent-a1/.test(String(n.props.key))).length).toBe(3)
+  // the tasks open by a press on their row
+  expect(nodes(modernView(TABLE, layoutModel({ tasksOpen: true }), { surface: 'desktop', onTasks: () => {} })).filter(n => n.type === 'Text').map(n => n.props.children).slice(-5)).toEqual(['▾ Background tasks · 1 running', 'Refresh', 'shell', 'Run the dev server', '3m'])
+  // the terminal: bars of blocks, no drawings; the minimized form: the budget and the week, nothing to press
+  const term = nodes(modernView(TABLE, m, { surface: 'terminal', onAgent: () => {} }))
+  wellFormed(term)
+  expect(term.filter(n => n.type === 'Svg').length).toBe(0)
+  expect(term.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('✓ verifier: the suite · 1m (Sonnet 5.5 medium)')
+  const glance = nodes(modernView(TABLE, m, { surface: 'desktop', placement: 'widget' }))
+  expect(glance.filter(n => n.type === 'Text').map(n => n.props.children)).toEqual(['7h 20m Est. left today', 'Weekly 55%'])
+  expect(glance.some(n => n.type === 'Button')).toBe(false)
+  // the welcome first, its layouts and Got it, as in Sci Fi
+  const welcome = nodes(modernView(TABLE, layoutModel({ welcome: welcomeLines(36.4, 46.7) }), { surface: 'desktop', picked: 'modern' }))
+  expect(welcome.filter(n => n.type === 'Text').map(n => String(n.props.children).replace(/\u200b/g, '')).slice(0, 5)).toEqual(['Welcome', ...WELCOME_LINES, 'Layout'])
+  expect(welcome.filter(n => n.type === 'Button').slice(0, 3).map(b => b.props.label)).toEqual(['Sci Fi', '✓ Modern', 'Got it'])
+})
+
+test('Modern never draws past a narrow pane (360 px): every Box gives way, words wrap with long runs made breakable, tags cut, nothing drawn at a set width but the robot and the check mark', () => {
+  const LONG = 'x'.repeat(200)
+  const m = layoutModel({
+    running: [
+      { id: 'a1', text: 'implementer: ' + LONG, words: 'implementer: ' + LONG, prog: '2/7', time: '14m', model: null, on: 'Fable 5.2 xhigh with a very long model tag that will not fit', bar: { done: 2, total: 7 }, slot: 0 },
+      { id: 'a5', done: true, state: 'done', text: 'verifier ✓ done · 9m', words: 'verifier: https://example.com/' + LONG, prog: '', time: '9m', model: null, on: 'Sonnet 5.5 medium', bar: null, slot: 1 },
+      ...Array.from({ length: 6 }, (_, i) => ({ id: 'b' + i, text: 'tester ' + i, words: 'tester ' + i, prog: '~50%', time: '1m', model: null, on: 'Haiku 5.5 low', bar: { frac: 0.5 } })),
+    ],
+    tasks: [{ id: 'bg1', kind: 'shell', what: 'X:/pacing/pacing/hooks/' + LONG, state: 'running', time: '3m' }],
+    tasksOpen: true,
+    welcome: ['This week: ' + LONG],
+  })
+  for (const tree of [nodes(modernView(TABLE, m, { surface: 'desktop', onAgent: () => {}, onTasks: () => {} }))]) {
+    wellFormed(tree)
+    for (const b of tree.filter(n => n.type === 'Box' && n.props.flexShrink !== 0)) expect(b.props.minWidth).toBe(0)
+    for (const n of tree.filter(n => n.type === 'Text')) {
+      const said = String(n.props.children)
+      if (n.props.wrap === 'wrap') expect(said.split(/[\s\u200b]/).every(p => [...p].length <= BREAK_AT + 1)).toBe(true)
+      else if (n.props.wrap !== 'truncate-end') expect([...said].length).toBeLessThan(40)
+    }
+    expect(tree.find(n => n.type === 'Text' && String(n.props.children).startsWith('Fable 5.2 xhigh')).props.wrap).toBe('truncate-end')
+    for (const v of tree.filter(n => n.type === 'Svg')) expect(v.props.width === undefined || (v.props.width === ROBOT_SIZE && /^An agent (at work|done)$/.test(v.props.alt))).toBe(true)
+    // the bars scale to the slot: a viewBox, no set width on the element
+    expect(hairSvg()).toContain('viewBox=')
+  }
+})
+
+test('whether the plan has a per-model window at all, any model\'s (usageOf perModel)', () => {
+  expect(usageOf(usageAnswer())!.perModel).toBe(true)
+  expect(usageOf(usageAnswer(NO_PER_MODEL))!.perModel).toBe(false)
+  // another model's window than the config names: no figure, but a per-model meter all the same
+  const opus = { plan: { windows: [...NO_PER_MODEL.plan.windows, { label: 'Weekly · Opus', percentUsed: 7, resetsAt: RESET }] } }
+  expect([usageOf(usageAnswer(opus))!.premium, usageOf(usageAnswer(opus))!.perModel]).toEqual([null, true])
+  expect(usageOf(usageAnswer(opus), null as any)!.perModel).toBe(true)
+})
+
+test('a new install\'s ladder: a plan without a per-model window gets `first fit none` before its first full reading, once; one with a window `first fit keep`', async ($, on) => {
+  engine(on)
+  let flag: any = { at: FLAG_AT }
+  let usage: unknown = NO_PER_MODEL
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify(flag), usage: () => usage,
+    first: words => { flag = { ...flag, fitted: words[1] === 'none' ? 'none' : 'kept' }; return words[1] === 'none' ? 'fitted: premium none (the plan has no per-model weekly meter)' : 'fitted: kept (the per-model meter stays Fable 5.2)' } })
+  await $.session.measure(measure(36))
+  expect(seen.firsts).toEqual([['first', 'fit', 'none']])
+  expect(seen.runs[0][1]).toMatch(/budget\.mjs$/)
+  // fitted first, then the reading that goes by it
+  expect(seen.order).toEqual(['first fit none', 'reading'])
+  expect(seen.runs[0].slice(2)).toContain('--premium')
+  expect(seen.runs[0][seen.runs[0].indexOf('--premium') + 1]).toBe('-')
+  // later readings: the flag says fitted, nothing more is run or read for it
+  const reads = seen.flagReads
+  await $.session.measure(measure(38))
+  await $.session.measure(measure(40))
+  expect(seen.order).toEqual(['first fit none', 'reading', 'reading', 'reading'])
+  expect(seen.flagReads).toBe(reads)
+})
+
+test('a new install on a plan with a per-model window keeps the default, Fable above the ladder: `first fit keep`, once', async ($, on) => {
+  engine(on)
+  let flag: any = { at: FLAG_AT }
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify(flag), first: words => { flag = { ...flag, fitted: 'kept' }; return 'fitted: kept (the per-model meter stays Fable 5.2)' } })
+  await $.session.measure(measure(36))
+  await $.session.measure(measure(38))
+  expect(seen.firsts).toEqual([['first', 'fit', 'keep']])
+  expect(seen.runs[0][seen.runs[0].indexOf('--premium') + 1]).toBe('41')
+})
+
+test('a fit that changes nothing (the flag stays unfitted) is tried twice in a session, no more', async ($, on) => {
+  engine(on)
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify({ at: FLAG_AT }), first: () => 'could not write first-run.json' })
+  for (const pct of [36, 38, 40, 42]) await $.session.measure(measure(pct))
+  expect(seen.firsts).toEqual([['first', 'fit', 'keep'], ['first', 'fit', 'keep']])
+  expect(seen.runs.length).toBe(4)
+})
+
+test('an install from before: no flag beside its config.json is read once and never again, and nothing of a new install runs or shows', async ($, on) => {
+  engine(on)
+  // (a plan without a per-model window, and a config that says Fable: left as it is)
+  const seen = newInstallEngine(on, { flag: () => null, config: () => JSON.stringify({ premium: 'fable' }), usage: () => NO_PER_MODEL })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  const clock = mock.clock(on, { now: T0 })
+  for (const pct of [36, 38, 40]) await $.session.measure(measure(pct))
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  for (let i = 0; i < 2; i++) {
+    const ui = await $.ui.mount(PANE)
+    expect((await ui.findAll({ type: 'Text' })).some((t: any) => /WELCOME|This week:/.test(String(t.text)))).toBe(false)
+    expect((await ui.findAll({ type: 'Button' })).some((b: any) => b.props.key === 'pacing-pane-welcome')).toBe(false)
+    await ui.unmount()
+    await clock.advance(1)
+  }
+  expect(seen.firsts).toEqual([])
+  expect(seen.runs.length).toBe(3)
+  expect(seen.flagReads).toBe(1)
+})
+
+test('neither config.json nor the flag yet (the start hook still makes them): looked for again at a reading and at a turn\'s end, then fitted', async ($, on) => {
+  engine(on)
+  let flag: any = null
+  let config: string | null = null
+  const seen = newInstallEngine(on, { flag: () => (flag ? JSON.stringify(flag) : null), config: () => config, usage: () => NO_PER_MODEL,
+    first: () => { flag = { ...flag, fitted: 'none' }; return 'fitted: premium none (the plan has no per-model weekly meter)' } })
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.measure(measure(36))
+  expect([seen.flagReads, seen.firsts.length]).toEqual([1, 0])
+  // a turn's end looks again while neither is there
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect(seen.flagReads).toBe(2)
+  // the start hook has made both: the next reading fits the ladder
+  flag = { at: FLAG_AT }
+  config = '{}'
+  await clock.advance(CONFIG_FRESH)
+  await $.session.measure(measure(38))
+  expect(seen.firsts).toEqual([['first', 'fit', 'none']])
+})
+
+test('the welcome in a session: asked for at the pane\'s first full draw with a reading, once; drawn first in the pane until Got it, which notes it in the flag', async ($, on) => {
+  engine(on)
+  let flag: any = { at: FLAG_AT, fitted: 'none' }
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify(flag), config: () => JSON.stringify({ premium: null }), usage: () => NO_PER_MODEL, first: words => {
+    if (words[0] === 'welcome') { if (!flag.welcome) flag = { ...flag, welcome: { session: words[1], by: words[2], at: FLAG_AT } }; return flag.welcome.session === words[1] ? 'welcome: yours' : 'welcome: taken' }
+    if (words[0] === 'done') { flag = { ...flag, welcome: { ...flag.welcome, done: FLAG_AT } }; return 'welcome: done' }
+    return ''
+  } })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  const clock = mock.clock(on, { now: T0 })
+  const drawn = async (pane: any = PANE) => { const ui = await $.ui.mount(pane); const t = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text).replace(/\u200b/g, '')); await ui.unmount(); return t }
+  // no reading yet: nothing to say, nothing asked for
+  expect((await drawn()).includes('▸ WELCOME')).toBe(false)
+  await clock.advance(1)
+  expect(seen.firsts).toEqual([])
+  await $.session.measure(measure(36))
+  // the minimized form asks for nothing
+  await drawn({ ...PANE, props: { ...PANE.props, placement: 'widget' } })
+  await clock.advance(1)
+  expect(seen.firsts).toEqual([])
+  // the first full draw with a reading: asked for, for this session, once
+  expect((await drawn()).includes('▸ WELCOME')).toBe(false)
+  await clock.advance(1)
+  expect(seen.firsts).toEqual([['first', 'welcome', 'local_s1', 'pane']])
+  expect(flag.welcome.session).toBe('local_s1')
+  // drawn from then on, first in the pane: the three lines, and the ladder's fit
+  const texts = await drawn()
+  expect(texts.slice(0, 5)).toEqual(['▸ WELCOME', ...WELCOME_LINES, WELCOME_FITTED])
+  expect(texts).toContain('▸ THIS WEEK')
+  await $.turn.complete(turn('claude-opus-5-5', 1))
+  expect((await drawn()).slice(0, 4)).toEqual(['▸ WELCOME', ...WELCOME_LINES])
+  expect(seen.firsts.length).toBe(1)
+  // Got it: gone at once, and noted in the flag
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'pacing-pane-welcome' })
+  await clock.advance(1)
+  await ui.unmount()
+  expect(seen.firsts.at(-1)).toEqual(['first', 'done'])
+  expect(typeof flag.welcome.done).toBe('string')
+  expect((await drawn()).includes('▸ WELCOME')).toBe(false)
+  await clock.advance(1)
+  expect(seen.firsts.length).toBe(2)
+})
+
+test('a layout picked in the welcome: the pane redraws in it at once, config.json gets it by config.mjs layout, the layout drawn marked from the start; Got it keeps it; a write that fails says so in a toast, the pick drawn on in this session (0.9.91)', async ($, on) => {
+  engine(on)
+  const flag: any = { at: FLAG_AT, fitted: 'kept', welcome: { session: 'local_s1', by: 'pane', at: FLAG_AT } }
+  let cfg: any = {}
+  let writes = true
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify(flag), config: () => JSON.stringify(cfg), first: words => (words[0] === 'done' ? 'welcome: done' : ''),
+    layout: v => (writes ? ((cfg = { ...cfg, layout: v }), true) : false) })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  const clock = mock.clock(on, { now: T0 })
+  const drawn = async () => {
+    const ui = await $.ui.mount(PANE)
+    const texts = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text).replace(/\u200b/g, ''))
+    const picks = (await ui.findAll({ type: 'Button' })).filter((b: any) => /^pacing-pane-layout-/.test(String(b.key ?? b.props?.key))).map((b: any) => b.label ?? b.props?.label)
+    await ui.unmount()
+    // Sci Fi's headings are capitals with a mark; Modern's are words
+    return { layout: texts.includes('▸ THIS WEEK') ? 'scifi' : texts.includes('Weekly') ? 'modern' : '?', welcome: texts.includes('▸ WELCOME') || texts.includes('Welcome'), picks }
+  }
+  await $.session.measure(measure(36))
+  expect(await drawn()).toEqual({ layout: 'scifi', welcome: true, picks: ['✓ Sci Fi', 'Modern'] })
+  // a write that fails: a toast says how to set it; the pick is drawn on
+  writes = false
+  const ui0 = await $.ui.mount(PANE)
+  await ui0.press({ key: 'pacing-pane-layout-modern' })
+  await ui0.unmount()
+  await clock.advance(1)
+  expect(seen.toasts).toEqual([ICON.failed + ' the pane\'s layout was not saved: /pacing layout modern sets it.'])
+  expect(cfg.layout).toBe(undefined)
+  expect(await drawn()).toEqual({ layout: 'modern', welcome: true, picks: ['Sci Fi', '✓ Modern'] })
+  writes = true
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'pacing-pane-layout-modern' })
+  await ui.unmount()
+  await clock.advance(1)
+  expect(seen.layouts).toEqual(['modern', 'modern'])
+  expect(cfg.layout).toBe('modern')
+  expect(await drawn()).toEqual({ layout: 'modern', welcome: true, picks: ['Sci Fi', '✓ Modern'] })
+  // Got it: the welcome goes, the layout stays
+  const ui2 = await $.ui.mount(PANE)
+  await ui2.press({ key: 'pacing-pane-welcome' })
+  await ui2.unmount()
+  await clock.advance(1)
+  expect(await drawn()).toEqual({ layout: 'modern', welcome: false, picks: [] })
+  expect(seen.toasts.length).toBe(1)
+})
+
+test('a reload of the session the welcome belongs to shows it on, without asking again', async ($, on) => {
+  engine(on)
+  let flag: any = { at: FLAG_AT, fitted: 'kept', welcome: { session: 'local_s1', by: 'pane', at: FLAG_AT } }
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify(flag) })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  const clock = mock.clock(on, { now: T0 })
+  const drawn = async () => { const ui = await $.ui.mount(PANE); const t = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text).replace(/\u200b/g, '')); await ui.unmount(); await clock.advance(1); return t }
+  // this module's memory is new (a reload): the flag names this session
+  await $.session.measure(measure(36))
+  expect((await drawn()).slice(0, 4)).toEqual(['▸ WELCOME', ...WELCOME_LINES])
+  expect(seen.firsts).toEqual([])
+})
+
+test('an asking for the welcome that fails is made twice, not at every draw', async ($, on) => {
+  engine(on)
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify({ at: FLAG_AT, fitted: 'kept' }), first: () => 'could not write first-run.json' })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.measure(measure(36))
+  for (let i = 0; i < 5; i++) {
+    const ui = await $.ui.mount(PANE)
+    expect((await ui.findAll({ type: 'Text' })).some((x: any) => /WELCOME/.test(String(x.text)))).toBe(false)
+    await ui.unmount()
+    await clock.advance(1)
+  }
+  expect(seen.firsts).toEqual([['first', 'welcome', 'local_s1', 'pane'], ['first', 'welcome', 'local_s1', 'pane']])
+})
+
+test('a welcome that is another session\'s is not drawn here, and not asked for', async ($, on) => {
+  engine(on)
+  let flag: any = { at: FLAG_AT, fitted: 'kept', welcome: { session: 'local_other', by: 'pane', at: FLAG_AT } }
+  const seen = newInstallEngine(on, { flag: () => JSON.stringify(flag) })
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 182700, window: 1000000, percent: 18, breakdown: BREAKDOWN }, rateLimits: [] } }))
+  const clock = mock.clock(on, { now: T0 })
+  await $.session.measure(measure(36))
+  for (let i = 0; i < 2; i++) {
+    const ui = await $.ui.mount(PANE)
+    expect((await ui.findAll({ type: 'Text' })).some((x: any) => /WELCOME|This week:/.test(String(x.text)))).toBe(false)
+    await ui.unmount()
+    await clock.advance(1)
+  }
+  expect(seen.firsts).toEqual([])
+})
+
+test('/pacing nudge off (workNudge, 0.9.91): no line for the session\'s own work while it is off; a config that does not say it gets the line', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  // a new install's config.json
+  let config = JSON.stringify({ compactAsk: false, agentNotices: false, workNudge: false })
+  const seen = editEngine(on, { config: () => config })
+  await $.session.measure(measure(10, [], BIG))
+  await $.prompt.submit({ text: 'change the scripts', asUser: true })
+  for (const name of ['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'e.mjs', 'f.mjs', 'g.mjs']) expect((await editCall($, inWork(name))).context).toBe(undefined)
+  expect(seen.ran.length).toBe(7)
+  expect(seen.store['nudge:local_s1']).toBe(undefined)
+  // `/pacing nudge on`, or a config from before that says nothing: the turn's next edit gets it, with every edit in its count
+  config = '{}'
+  await clock.advance(CONFIG_FRESH)
+  expect((await editCall($, inWork('h.mjs'))).context).toEqual([nudgeText(8)])
 })

@@ -359,12 +359,15 @@ const ROOM_TAKES = {
   judgment: 'subagents: judgment work with a clear deliverable',
   hard: 'a subagent: the hardest contained task, one at a time',
 };
-// how far over a meter is, in words for that row
-const OVER_WORDS = { over: 'over its budget line', throttle: 'far over its budget line' };
+// how far over a meter is, in words for that row: the pane's bands, by its
+// points over the line (line.mjs wordsOf, 0.9.91)
+const overWords = d => wordsOf(paced(d), d);
+// the level in the user's words: the pane's bands, by the points over the
+// line of the meter that set it (0.9.91, the user's "Yes, bands there too")
+const levelSaid = wordsOf(level, levelBy === 'premium' ? premDelta : delta);
 // the sheet under the bars, as GUIDE.md's ladder table: each tier and the
 // work it takes right now, at this level
-// (the level in the pane's words: line.mjs LEVEL_WORDS)
-const sheet =[['tier', 'model', 'takes now · ' + wordsOf(level)]];
+const sheet =[['tier', 'model', 'takes now · ' + levelSaid]];
 ladder.forEach((t, i) => {
   const work = CLASSES.filter(cls => pick(route[cls]) === t && !keptHere(cls));
   const bulky = ladder.length > 1 && i === ladder.length - 1
@@ -387,8 +390,8 @@ if (premOut) (premOff && tiers[0] ? [{ label: premLabel, effort: tiers[0].effort
 // the per-model meter's model above the ladder (line.mjs premUp): a subagent's
 if (premUp && ladder.length && level !== 'stop') sheet.push(['+', name(premUp), sessionOff ? 'the session: judgment and quick work' + (upJudgment ? '; subagents: judgment work with a clear deliverable, by default' : '')
   // (its room goes by the figures: a meter under its line whose trend runs past the reset is said as that)
-  : ROOM_TAKES[premRoom] || 'not now: ' + (premLevel === 'over' || premLevel === 'throttle' ? (premDelta > 0 ? 'its meter is ' + OVER_WORDS[paced(premDelta)] : 'its meter is set to pass 100 % before the reset')
-    : 'the week is ' + (OVER_WORDS[paced(delta)] || 'nearly used'))]);
+  : ROOM_TAKES[premRoom] || 'not now: ' + (premLevel === 'over' || premLevel === 'throttle' ? (premDelta > 0 ? 'its meter is ' + overWords(premDelta) : 'its meter is set to pass 100 % before the reset')
+    : 'the week is ' + (delta > 0 ? overWords(delta) : 'nearly used'))]);
 if (premHeld) tiers.filter(t => t.model === premium).forEach(t => sheet.push(['-', name(t), 'kept for judgment: one contained hard task at a time, as a subagent']));
 // the last column wraps within WIDTH, its continuation lines under its start
 const widths = sheet[0].map((_, c) => Math.max(...sheet.map(r => r[c].length)));
@@ -409,10 +412,9 @@ const premWhy = premLevel ? premLabel + '\'s meter at ' + Math.round(prem) + ' %
   + (premTrend && premTrend.bumped ? ', and its trend projects ' + Math.round(premTrend.projected) + ' % at the reset' : '') : '';
 const t1 = ladder[0] ? 'tier 1 ' + name(ladder[0]) : 'tier 1';
 const t2s = ladder[1] ? 'tier 2 ' + name(ladder[1]) + ' subagents' : 'tier 2 subagents';
-// the level in the user's words (line.mjs LEVEL_WORDS: the pane's), then the
+// the level in the user's words (levelSaid, above: the pane's), then the
 // routing it gives (routeLevel: up to 5 points over the work routes as within
 // budget). The week's trend is its own figure, never the level (0.9.87).
-const levelSaid = wordsOf(level);
 // where routine work goes: its tier, at high effort while the week has room
 // (line.mjs routineTier)
 const routineTo = routineUp ? 'tier ' + (ladder.indexOf(pick(route.routine)) + 1) + ' subagents at ' + routineTier.effort + ' effort (' + name(routineTier) + ': the trend leaves ' + unused + ' % of the week unused)' : t2s;
@@ -431,7 +433,7 @@ const because = level === 'stop' ? 'at 95 % or more the week is nearly used: wra
     : levelSaid + (calmRoute && (level === 'over' || level === 'throttle') ? ', but work routes as within budget until the week itself is more than 5 points over its line' : '') + ', so ' + routeWords[routeLevel];
 const allWhy = 'The weekly meter at ' + Math.round(used) + ' % is ' + compare + ' today\'s allowed ' + Math.round(budget) + ' %';
 let why = (levelBy === 'premium'
-  ? premWhy + ': ' + wordsOf(level) + ', worse than the weekly meter alone (' + wordsOf(levelBefore) + ', ' + compare + '), and ' + premLabel + ' runs tier 1, so that meter decides: '
+  ? premWhy + ': ' + levelSaid + ', worse than the weekly meter alone (' + wordsOf(levelBefore, delta) + ', ' + compare + '), and ' + premLabel + ' runs tier 1, so that meter decides: '
   : allWhy + ': ')
   + because
   + (upJudgment ? ' ' + (upMedium ? 'Judgment and medium' : 'Judgment') + ' work with a clear deliverable goes to ' + aName(premUp) + ' subagent by default.' : '')
@@ -441,7 +443,7 @@ let why = (levelBy === 'premium'
   + (premOut ? ' ' + premLabel + '\'s meter is at 100 %, so it left the ladder until the reset'
     + (ladder[0] ? ' and ' + name(ladder[0]) + ' takes tier 1.' : ' and no model is left.') : '')
   + (premHeld ? ' ' + premWhy + (premKept ? ': it was ' + wordsOf('throttle') + ' earlier, and a hold stays for the rest of the day and until the meter is ' + HOLD_RELEASE + ' points under its line, so the session stays on '
-    : ': ' + wordsOf('throttle') + ' for that meter, so the session moves to ') + name(ladder[0]) + ' at tier 1 and keeps '
+    : ': ' + wordsOf('throttle', premDelta) + ' for that meter, so the session moves to ') + name(ladder[0]) + ' at tier 1 and keeps '
     + premLabel + ' for judgment work, one contained hard task at a time.' : '');
 console.log('');
 wrap(why, WIDTH).forEach(l => console.log(l));

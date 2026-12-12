@@ -19,7 +19,8 @@ import { ICON, TOAST_LONG, sayLevel, LINE_MAX } from './common.mjs';
 // {} and is kept as long: most people have none. An engine without a clock
 // reads the file each time, as before.
 export const CONFIG_FRESH = 3000;
-const pf = { home: null, config: null, at: 0 };
+// (missing: no config.json at its last read; see "a new install")
+const pf = { home: null, config: null, at: 0, missing: false };
 // Claude Code's folder: CLAUDE_CONFIG_DIR where it is set (the scripts
 // follow it too, paths.mjs), else ~/.claude
 async function homeOf($) {
@@ -45,11 +46,13 @@ export async function configOf($) {
   let now = null;
   try { now = await $.clock.now(); } catch { /* no clock: read each time */ }
   if (pf.config && now !== null && now >= pf.at && now - pf.at < CONFIG_FRESH) return pf.config;
-  let c = {};
+  let c = {}, text = null;
+  try { text = await pacingFile($, 'config.json'); } catch { /* none */ }
+  pf.missing = text === null;
   try {
-    const v = JSON.parse(await pacingFile($, 'config.json'));
+    const v = JSON.parse(text);
     if (v && typeof v === 'object' && !Array.isArray(v)) c = v;
-  } catch { /* none, or not to be read: every setting at its default */ }
+  } catch { /* not to be read: every setting at its default */ }
   if (now !== null) { pf.config = c; pf.at = now; }
   return c;
 }
@@ -57,6 +60,65 @@ export async function configOf($) {
 async function settingOn($, key) { try { return (await configOf($))[key] !== false; } catch { return true; } }
 // the offers to compact (compactAsk)
 export async function compactAskOn($) { return settingOn($, 'compactAsk'); }
+
+// ---- a new install (0.9.91) ----
+// config.mjs writes first-run.json as it creates config.json where there
+// was none, and never else (paths.mjs, "a new install"): the one flag for
+// a new install, with what it was given once (`fitted`, `welcome`). The
+// module reads it at a session's start (lookFirst) into its memory `fi`:
+// `run`, the flag as last read (null: no new install), and `settled`,
+// whether that is known. A data folder with a config.json and no flag is
+// an install from before: one read that finds no file, at the start, and
+// it is never asked again. With neither file the start hook may still be
+// making both (it and the module start together), so the look is made
+// again: FIRST_LOOKS times FIRST_LOOK_AGAIN apart, then at a reading and
+// at a main turn's end, until one of the two is there. A flag that reads
+// as anything but its own shape (`{}`) is none.
+export const FIRST_LOOKS = 3;
+export const FIRST_LOOK_AGAIN = 2000;
+export const firstMemory = () => ({ run: null, settled: false, fitting: false, fitTries: 0, claiming: false, claimTries: 0, mine: false, gone: false });
+export const firstOf = text => {
+  try { const v = JSON.parse(text); return v && typeof v === 'object' && !Array.isArray(v) && typeof v.at === 'string' ? v : null; } catch { return null; }
+};
+export const firstArgv = (root, ...words) => ['node', root + '/skills/pacing/scripts/config.mjs', 'first', ...words];
+// (`fi.mine`: the welcome is this session's and not yet dismissed)
+export async function lookFirst($, fi) {
+  let run = null;
+  try { run = firstOf(await pacingFile($, 'first-run.json')); } catch { run = null; }
+  if (run) {
+    fi.run = run;
+    fi.settled = true;
+    if (run.welcome && !run.welcome.done && !fi.mine) { try { fi.mine = run.welcome.session === await $.session.id(); } catch { /* not known: not this one's */ } }
+  } else if (!fi.run) {
+    try { await configOf($); if (!pf.missing) fi.settled = true; } catch { /* the next look */ }
+  }
+  return fi.run;
+}
+// The ladder fitted to the plan, once, at a new install's first reading
+// with every meter (`m`, usageOf): a plan whose usage has no
+// `Weekly · <model>` window gets `premium none` (config.mjs `first fit
+// none`: no model above the ladder, no meter to wait for); one with such a
+// window keeps the default, Fable above the ladder (`first fit keep`).
+// config.mjs notes it in the flag, so it is done once for the install,
+// whichever session's reading comes first, and a setting the user changes
+// later stands. One process, once in an install's life; two tries at most
+// in a session should it fail. Never for an install that is not new.
+export async function fitLadder($, fi, m) {
+  if (!fi || !m || fi.fitting || fi.fitTries >= 2) return;
+  if (!fi.settled) await lookFirst($, fi);
+  if (!fi.run || fi.run.fitted) return;
+  fi.fitting = true;
+  fi.fitTries++;
+  try {
+    const r = await $.process.run(firstArgv($.plugin.root, 'fit', m.perModel ? 'keep' : 'none'), { timeoutMs: 20000 });
+    if (r && r.exitCode === 0) {
+      // the flag as it stands now (another session may have fitted it), and
+      // the config with the premium it has from here
+      await lookFirst($, fi);
+      configStale();
+    }
+  } catch { /* at the next reading */ } finally { fi.fitting = false; }
+}
 
 // what budget.mjs is run with for a reading from the hooks module; `dry`
 // computes from given figures and logs nothing. `m` is every meter the
@@ -126,7 +188,8 @@ const isoOf = v => {
 // `resetsAt`), `plan.extraUsage` (`enabled`, `spent`, `monthlyLimit`,
 // `currency`) and `context` (`tokensUsed`, `percentUsed`, `categories[]` of
 // `name`, `tokens`). `premium` is config.json's per-model meter (a model's
-// short name; null: the plan has none).
+// short name; null: the plan has none). `perModel`: whether the plan has a
+// per-model window at all, any model's (fitLadder).
 export const usageOf = (res, premium = 'fable') => {
   for (const t of textsOf(res)) {
     let v;
@@ -145,6 +208,7 @@ export const usageOf = (res, premium = 'fable') => {
     return {
       all: week.percentUsed, reset: isoOf(week.resetsAt),
       premium: prem && amount(prem.percentUsed) ? prem.percentUsed : null,
+      perModel: !!by(l => l.startsWith('weekly') && !l.includes('all models')),
       five: five && amount(five.percentUsed) ? five.percentUsed : null, fiveReset: five ? isoOf(five.resetsAt) : null,
       context: amount(ctx.percentUsed) ? ctx.percentUsed : null, contextTokens: amount(ctx.tokensUsed) ? ctx.tokensUsed : null,
       categories: cats.length ? cats.join(',') : null,
@@ -172,8 +236,9 @@ export async function limitsNow($) {
 // refuse those figures, from the two windows the engine gave (`week`,
 // `five`), where it gave any. `spend` ({ total, sent }: the session's dollars
 // so far and as far as a reading took them) hands budget.mjs the dollars
-// since, and counts them sent once a reading ran.
-export async function runReading($, week, five, session, spend = null, health = null) {
+// since, and counts them sent once a reading ran. `first`: the module's
+// memory of a new install (fitLadder), or null.
+export async function runReading($, week, five, session, spend = null, health = null, first = null) {
   const total = spend ? spend.total : 0;
   const spent = spend ? total - spend.sent : 0;
   // One reading counts one failure at most (0.9.53): with the app's usage
@@ -200,6 +265,8 @@ export async function runReading($, week, five, session, spend = null, health = 
   try {
     const m = await metersNow($);
     if (!m) return await plain();
+    // a new install's ladder, before the reading that goes by it
+    if (first && !(first.settled && (!first.run || first.run.fitted))) await fitLadder($, first, m);
     const own = m.five !== null;
     let j = null;
     try {
@@ -240,7 +307,7 @@ function sayFailing($, health) {
   try { $.ui.toast(failedText(health.fails, health.why), { timeoutMs: TOAST_LONG }); } catch { /* an engine without toasts */ }
 }
 // One reading at a time, taken in one place. `rd` is the session's own
-// ({ running, health, spend, un, session(), held(), hold(j), setLast(v) }).
+// ({ running, health, spend, un, first, session(), held(), hold(j), setLast(v) }).
 // The flag is set and cleared here alone: this was written out five times,
 // the copies had drifted, and one cleared a flag another had set, so two
 // readings ran at once and handed budget.mjs the same dollars twice. Answers
@@ -255,7 +322,7 @@ export async function takeReading($, rd, { at, week, five, lastFirst = false } =
     if (week === undefined) ({ week, five } = await limitsNow($));
     const pct = week && week.resetsAt ? week.percentUsed : null;
     if (lastFirst) rd.setLast({ pct, at });
-    const j = await runReading($, week, five, rd.session(), rd.spend, rd.health);
+    const j = await runReading($, week, five, rd.session(), rd.spend, rd.health, rd.first || null);
     if (j) {
       rd.setLast({ pct: pct !== null ? pct : j.all, at });
       sayLevel($, rd.held(), j, rd.session(), typeof at === 'number' ? at : Date.now(), rd.said);
@@ -270,3 +337,5 @@ export async function noticesOn($) { return settingOn($, 'agentNotices'); }
 export async function switchOn($) { return settingOn($, 'switchAsk'); }
 // whether a role agent's Agent call is held to the routing (enforceRouting)
 export async function enforceOn($) { return settingOn($, 'enforceRouting'); }
+// whether a session that does an agent's work itself is told so (workNudge)
+export async function nudgeOn($) { return settingOn($, 'workNudge'); }

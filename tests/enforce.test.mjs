@@ -257,7 +257,7 @@ describe('the setting: enforce on | off', () => {
       s.config(['enforce', 'off']);
       assert.equal(JSON.parse(s.read('config.json')).enforceRouting, false);
       assert.match(s.config([]).out, /^role agents held to the routing's model and effort: off$/m);
-      assert.match(s.run('doctor.mjs').out, /switch on, enforce off, 3 tiers/);
+      assert.match(s.run('doctor.mjs').out, /switch on, enforce off, nudge \w+, 3 tiers/);
       s.config(['reset']);
       assert.equal(JSON.parse(s.read('config.json')).enforceRouting, false);
       s.config(['apply', 'enforce', 'on']);
@@ -268,7 +268,7 @@ describe('the setting: enforce on | off', () => {
       // in the guide's table and the script's own list; the short help names five commands, not this one
       assert.doesNotMatch(s.config(['help']).out, /enforce/);
       assert.match(s.config(['help', 'full']).out, /^\| `\/pacing enforce on`, `\/pacing enforce off` \| /m);
-      assert.match(s.config(['nonsense']).out, /\| switch on\|off \| enforce on\|off \| models on\|off \|/);
+      assert.match(s.config(['nonsense']).out, /\| switch on\|off \| enforce on\|off \| nudge on\|off \| models on\|off \|/);
       s.writeConfig({ ...JSON.parse(s.read('config.json')), enforceRouting: 'sometimes' });
       assert.match(s.config([]).out, /the routing held for role agents is not on or off: the default is used/);
     } finally { s.cleanup(); }

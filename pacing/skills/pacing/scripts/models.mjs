@@ -32,8 +32,9 @@ export const modelOf = id => {
 // from before that field was Fable's
 export const meterLabel = m => (m && MODELS[m] ? MODELS[m].label : 'Fable');
 
-// The settings a fresh config.json holds, in the order it is written
-// (config.mjs adds the install date). The one place the defaults are: what
+// The settings a config.json holds, in the order it is written (config.mjs
+// adds the install date; a new install's file has three of them off, see
+// newInstall below). The one place the defaults are: what
 // reads a config that lacks a key (budget.mjs through line.mjs, doctor.mjs,
 // saved.mjs, config.mjs's own texts) takes it from here, with setting().
 // The ladder: Opus 5.5 high for the session, Opus 5.5 medium and Sonnet 5.5
@@ -48,9 +49,12 @@ export const meterLabel = m => (m && MODELS[m] ? MODELS[m].label : 'Fable');
 // to the routing's model and effort (readings.mjs enforcedOf), and tells a
 // session that does an agent's work itself (a big change in a large
 // session, bulky reading, a long run) to hand it over (readings.mjs
-// workNote). autoCompact:
+// workNote); workNudge: that telling alone (0.9.91). autoCompact:
 // the window Claude Code's /autocompact is set to (the hooks module runs
 // it), a token count, 'auto' (Claude Code's own) or 'off' (left alone).
+// layout: how the side pane is drawn, 'scifi' (the HUD frame, the dial) or
+// 'modern' (flat sections, solid bars), the user's choice (0.9.91); a config
+// from before, or a new install until it is chosen, has Sci Fi.
 export const tier = (model, effort) => ({ model, label: MODELS[model].label, effort });
 export const defaults = () => ({
   tiers: [tier('opus', 'high'), tier('opus', 'medium'), tier('sonnet', 'medium')],
@@ -60,13 +64,26 @@ export const defaults = () => ({
   agentNotices: true,
   switchAsk: true,
   enforceRouting: true,
+  workNudge: true,
   autoCompact: 750000,
+  layout: 'scifi',
   premium: 'fable',
   fallback: { model: 'opus', effort: 'high' },
   reader: { model: 'haiku', effort: 'medium' },
   verifier: { model: 'haiku', effort: 'medium' },
 });
+// What a new install's config.json holds (0.9.91): the defaults, with the
+// notices off that a first day does not need: the toasts about subagents,
+// the offers to compact and the nudge to hand work over. Written into the
+// file as it is created (config.mjs), so it holds for that install alone: a
+// config.json from before keeps what it has, and a key it lacks reads as
+// the default above, on. The status line, the pane and the toast when the
+// per-model meter's model is out or held stay as they are.
+export const QUIET = { compactAsk: false, agentNotices: false, workNudge: false };
+export const newInstall = () => ({ ...defaults(), ...QUIET });
 // what /autocompact takes: a window from 100 000 to 1 000 000 tokens
+// the pane's two layouts, as the setting names them (the user's words: Sci Fi and Modern)
+export const LAYOUTS = ['scifi', 'modern'];
 export const AUTO_COMPACT_MIN = 100000, AUTO_COMPACT_MAX = 1000000;
 // a setting as it stands: the config's own value, else the default. null is
 // a value of its own (no per-model meter, no fallback), not a missing one.
@@ -101,6 +118,8 @@ export const checkConfig = raw => {
   drop('agentNotices', v => typeof v === 'boolean', 'the toasts about running subagents are not on or off');
   drop('switchAsk', v => typeof v === 'boolean', 'the offers to switch model or effort are not on or off');
   drop('enforceRouting', v => typeof v === 'boolean', 'the routing held for role agents is not on or off');
+  drop('workNudge', v => typeof v === 'boolean', 'the nudge to hand work over is not on or off');
+  drop('layout', v => LAYOUTS.includes(v), 'the pane\'s layout is not scifi or modern');
   drop('paneModels', v => typeof v === 'boolean', "the pane's Models this session is not on or off");
   drop('autoCompact', v => v === 'auto' || v === 'off' || (Number.isInteger(v) && v >= AUTO_COMPACT_MIN && v <= AUTO_COMPACT_MAX), 'the auto-compact window is not a token count from 100k to 1M, auto or off');
   return { cfg: c, problems };
@@ -111,6 +130,6 @@ export const checkConfig = raw => {
 // setting since removed, left in older files and ignored. A new setting goes
 // in SETTINGS; a removed one moves to RETIRED.
 export const SETTINGS = ['tiers', 'lastDayWeight', 'premium', 'fallback', 'reader', 'verifier', 'setNextModel', 'compactAsk',
-  'agentNotices', 'switchAsk', 'enforceRouting', 'autoCompact', 'paneModels', 'installed', 'primary'];
+  'agentNotices', 'switchAsk', 'enforceRouting', 'workNudge', 'autoCompact', 'layout', 'paneModels', 'installed', 'primary'];
 // (autoReload, 0.9.81: the new-version notice is always the row above the prompt)
 export const RETIRED = ['agentsPanel', 'autoReload'];

@@ -1,7 +1,7 @@
 // The nudge when the session does an agent's work itself (0.9.83).
 // Part of the hooks module (see common.mjs).
 
-import { USAGE_TOOL, enforceOn } from './meters.mjs';
+import { USAGE_TOOL, enforceOn, nudgeOn } from './meters.mjs';
 import { SESSIONS_TOOL, ROUTING_FRESH, routedText } from './agents.mjs';
 
 // ---- a nudge when the session does an agent's work itself (0.9.83) ----
@@ -50,7 +50,9 @@ import { SESSIONS_TOOL, ROUTING_FRESH, routedText } from './agents.mjs';
 // NUDGE_GAP in the session (the time it was last said is kept under the
 // session's id, 'nudge:<id>', and in the copy's memory `ed`). Not said:
 // for a subagent's calls (`e.agentId`), nor where the hold above moves nothing (no routing ROUTING_FRESH young, none
-// at "stop", `/pacing enforce off`); the count goes on meanwhile, and the
+// at "stop", `/pacing enforce off`), nor after `/pacing nudge off` (0.9.91:
+// the line's own setting, workNudge; a new install starts with it off); the
+// count goes on meanwhile, and the
 // session's next call gets the line once those hold, naming all that
 // applies by then. A call costs a count, a look at its path or its text's
 // length, and for a foreground shell call the clock: the setting is asked
@@ -149,7 +151,7 @@ export async function workNote($, ed, e, r, began, reading, context = null) {
   if (!routing) return null;
   if (now === null) now = await $.clock.now();
   const age = now - Date.parse(routing.at);
-  if (!(age >= 0 && age < ROUTING_FRESH) || !(await enforceOn($)) || !(await nudgeDue($, ed, now))) return null;
+  if (!(age >= 0 && age < ROUTING_FRESH) || !(await enforceOn($)) || !(await nudgeOn($)) || !(await nudgeDue($, ed, now))) return null;
   ed.said = true;
   return workNudge(by, routing);
 }

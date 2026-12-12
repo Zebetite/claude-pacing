@@ -123,6 +123,41 @@ export const loadConfig = check => {
   return { cfg, problems, missing: false, damaged: false, changed: JSON.stringify(cfg) !== JSON.stringify(raw) };
 };
 
+// ---- a new install (0.9.91) ----
+// first-run.json is the one flag for it: config.mjs writes it, once, as it
+// creates config.json where there was none ({ at }: when). A data folder
+// with a config.json from before never gets one, and nothing here changes
+// for it. What a new install is given once is noted in it:
+//   fitted   'none' or 'kept': the ladder fitted to the plan at the first
+//            reading that had every meter (config.mjs `first fit`)
+//   welcome  { session, by, at, done }: the session the welcome belongs to,
+//            the first to ask ('pane': the hooks module's pane draws it
+//            until Got it, `done`; 'start': the start line said it)
+// The hooks module reads it (meters.mjs lookFirst) and hook.mjs does.
+export const firstRunFile = path.join(dataDir, 'first-run.json');
+// the flag as it must read: anything else (no file, `{}`) is no new install
+export const firstOf = v => (v && typeof v === 'object' && !Array.isArray(v) && typeof v.at === 'string' ? v : null);
+export const firstRun = () => { try { return firstOf(JSON.parse(fs.readFileSync(firstRunFile, 'utf8'))); } catch { return null; } };
+// The welcome is one session's: the first to ask gets it (true), and asks
+// again with the same answer; any other, and an install that is not new,
+// gets false. `update` is safe.mjs's updateJson, handed in as for the marks
+// below. `done`: said whole at once (the start line), nothing left to dismiss.
+export const claimWelcome = (update, id, by, { done = false, now = Date.now() } = {}) => {
+  if (!id) return false;
+  let mine = false;
+  try {
+    update(firstRunFile, cur => {
+      const f = firstOf(cur);
+      mine = !!f && !!f.welcome && f.welcome.session === id;
+      if (!f || f.welcome) return null;
+      mine = true;
+      const at = new Date(now).toISOString();
+      return { ...f, welcome: { session: id, by, at, ...(done ? { done: at } : {}) } };
+    }, { tries: 3, waitMs: 400 });
+  } catch { mine = false; }
+  return mine;
+};
+
 // ---- sessions at work in a project ----
 // Two sessions editing one checkout overwrite each other's work. Each session
 // leaves a mark per project, <data>/sessions/<project>.json, an entry per

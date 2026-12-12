@@ -39,6 +39,9 @@ test('no reading and no handover: the delegation rules alone, nothing for the us
 }));
 
 test('the delegation rules come after the facts, at every start and after a compaction, which shows the user nothing again', withHome(s => {
+  // an install from before 0.9.91 (a new one's first start with a reading
+  // carries its welcome between the two: tests/welcome.test.mjs)
+  s.writeConfig({});
   state(s, OVER);
   const start = parse(s.hook({ input: JSON.stringify({ session_id: 'a', source: 'startup' }) }));
   assert.match(start.systemMessage, /^Pacing \(0 h ago\)/);
@@ -53,6 +56,7 @@ test('the delegation rules come after the facts, at every start and after a comp
   assert.match(rulesOf(start), /where it says "by default", a design, a review or the final check of a large change goes to a subagent on that model, and a specified change too where the line names it;/);
   // a debugging hunt keeps its reasoning, not its legwork (0.9.74)
   assert.match(rulesOf(start), /Kept here: decisions, the reasoning of a debugging hunt,/);
+  assert.match(rulesOf(start), /a quick fix \(a line or two: a colour, a word\), done at once and never queued behind a running agent's other work/);
   assert.match(rulesOf(start), /A debugging hunt hands out its legwork too: a run over a minute .* goes to pacing:verifier, and a read across many files or of a long log to pacing:reader/);
   // the route skill is named once, in the rules
   assert.equal(ctxOf(start).split('pacing:route skill').length, 2);
@@ -108,9 +112,12 @@ test('something needs saying: the reading in full, the level in the pane\'s word
   assert.match(ctxOf(j), /^Pacing \(skill `pacing`, last reading 0 h ago\): weekly meter 44 % used, budget line 41 %, level over\. Recommended model for this session: Fable 5\.2 high\. Do not tell the user to switch model or effort: the plugin moves work to subagents on the right models by itself \(pacing:route\)\./);
   assert.doesNotMatch(ctxOf(j), /model menu/);
   assert.match(ctxOf(j), /This reading is fresh/);
-  // far over, and the week nearly used
+  // over, far over (the pane's bands, 0.9.91), and the week nearly used
+  state(s, { all: 48, line: 41, level: 'throttle' });
+  assert.match(parse(s.hook()).systemMessage, /budget line 41 %, over budget\. Pacing hands work/);
   state(s, { all: 60, line: 41, level: 'throttle' });
-  assert.match(parse(s.hook()).systemMessage, /budget line 41 %, far over the budget line\. Pacing hands work/);
+  assert.match(parse(s.hook()).systemMessage, /budget line 41 %, far over budget\. Pacing hands work/);
+  assert.match(ctxOf(parse(s.hook())), /budget line 41 %, level throttle\./);
   state(s, { all: 97, line: 60, level: 'stop' });
   j = parse(s.hook());
   assert.match(j.systemMessage, /^Pacing \(0 h ago\): weekly meter 97 % used, budget line 60 %, the week is nearly used\./);

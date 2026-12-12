@@ -3,7 +3,7 @@
 // Part of the hooks module (see common.mjs).
 
 import { ICON, TOAST_LONG, kTok, kText, redraw } from './common.mjs';
-import { configStale, configOf } from './meters.mjs';
+import { configOf } from './meters.mjs';
 import { commandFailed, sameModel, COMPACT_RUN_WAIT, COMPACT_WAIT_TEXT, whileWaiting } from './switch.mjs';
 
 // ---- an offer to compact ----
@@ -142,8 +142,6 @@ export const AUTO_COMPACT_DEFAULT = 750000;
 // what /autocompact takes (models.mjs has the same bounds for config.mjs)
 export const AUTO_COMPACT_MIN = 100000;
 export const AUTO_COMPACT_MAX = 1000000;
-// one press of the pane's − or +
-export const AUTO_COMPACT_STEP = 50000;
 // the setting as config.json holds it; a value config.mjs would refuse is the default
 export const autoCompactOf = c => {
   const v = c && c.autoCompact;
@@ -176,8 +174,6 @@ export const autoCompactHas = (bd, want, window = null) => {
   const set = autoCompactWindow(want, autoCompactBuffer(bd));
   return source === 'settings' && bd.rawMaxTokens === (window > 0 ? Math.min(set, window) : set);
 };
-// the pane's words for the setting
-export const autoCompactText = v => (v === 'auto' ? 'Auto-compact: Claude Code\'s default' : 'Auto Compact at ' + kText(v));
 // `arg`: what /autocompact was given (the window, a buffer above `want`)
 export const autoCompactFailedText = (want, why, arg = want) => {
   const w = String(why || '').replace(/\s+/g, ' ').trim();
@@ -185,10 +181,8 @@ export const autoCompactFailedText = (want, why, arg = want) => {
   return ICON.failed + ' Claude Code\'s auto-compact was not set to ' + (want === 'auto' ? 'its default' : kText(want))
     + (short ? ': ' + short.replace(/[.\s]+$/, '') : '') + '. /autocompact ' + arg + ' sets it.';
 };
-// config.mjs stores a press's value (it owns config.json)
-export const autoCompactArgv = (root, v) => ['node', root + '/skills/pacing/scripts/config.mjs', 'autocompact', String(v)];
 // /autocompact with `want`; whether it took. A failure is told once per
-// load where `quiet` (the run at a start or a change), at every press else.
+// load where `quiet` (the run at a start or a change).
 async function autoCompactRun($, ac, want, quiet, bd = null) {
   let why = '', arg = String(want);
   try {
@@ -226,26 +220,6 @@ export async function autoCompactCheck($, ac, model) {
     if (model || !ac.model) ac.model = model || (typeof bd.model === 'string' ? bd.model : null);
     if (!autoCompactHas(bd, want, u.context.window)) await autoCompactRun($, ac, want, true, bd);
   } catch { /* the next start or change */ } finally { ac.busy = false; }
-}
-// A press on the pane's − or +: config.json first, through config.mjs, then
-// /autocompact with the new value. One press at a time.
-export async function autoCompactPress($, ac, v) {
-  if (ac.pressing) return;
-  ac.pressing = true;
-  try {
-    let r = null;
-    try { r = await $.process.run(autoCompactArgv($.plugin.root, v), { timeoutMs: 20000 }); } catch { /* said below */ }
-    if (!r || r.exitCode !== 0) {
-      const why = String((r && r.stdout) || '').trim().split('\n')[0];
-      $.ui.toast(ICON.failed + ' the auto-compact setting was not saved' + (why ? ': ' + why.replace(/[.\s]+$/, '') : '') + '.', { timeoutMs: TOAST_LONG });
-      return;
-    }
-    configStale();
-    // the check at the next turn's end has nothing more to do
-    ac.want = v;
-    redraw($);
-    await autoCompactRun($, ac, v, false);
-  } catch { /* the toast said it */ } finally { ac.pressing = false; redraw($); }
 }
 
 // ---- what the band's compaction buttons do ----

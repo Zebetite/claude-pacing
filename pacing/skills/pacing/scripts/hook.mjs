@@ -5,8 +5,9 @@
 // When all is normal (within budget, nothing out, held, stale or waiting)
 // both are one short line. When an earlier session left a handover for this
 // project, both also name its file, and when another session has been at
-// work in this project, both say so. Prints nothing when there is none of
-// the three. As `hook.mjs end`
+// work in this project, both say so. A new install's welcome goes to the
+// session once, where no pane has shown it (0.9.91, below). Prints nothing
+// when there is none of these. As `hook.mjs end`
 // (SessionEnd) it only takes this session's mark off the project.
 // Declared by the plugin in hooks/hooks.json; reads ~/.claude/pacing, and at
 // the first start creates config.json and BRIEF.local.md there (below).
@@ -15,8 +16,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { relabel, meterLabel } from './models.mjs';
-import { wordsOf } from './line.mjs';
-import { dataDir, configFile, projectRoot, pendingHandovers, ageText, markSession, unmarkSession, otherSessions, recentHookReading, isReading } from './paths.mjs';
+import { bandWords, welcomeLines, WELCOME_LAYOUTS } from './line.mjs';
+import { dataDir, configFile, projectRoot, pendingHandovers, ageText, markSession, unmarkSession, otherSessions, recentHookReading, isReading, firstRun, claimWelcome } from './paths.mjs';
 import { updateJson } from './safe.mjs';
 import { delegationText } from './delegation.mjs';
 
@@ -66,9 +67,12 @@ const sessionId = async () => {
   });
 };
 const span = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; };
+// (kept for the welcome below, which goes to one session)
+let startId = null;
 try {
   const root = projectRoot(process.env.CLAUDE_PROJECT_DIR || process.cwd());
   const id = await sessionId();
+  startId = id;
   // `hook.mjs end` (SessionEnd): the session is over or its conversation was
   // cleared, and its mark goes, so the session that follows is not warned of it
   if (process.argv[2] === 'end') { unmarkSession(updateJson, root, id); process.exit(0); }
@@ -103,9 +107,11 @@ try {
 } catch { /* the defaults stand; the next start tries again */ }
 
 // the delegation rules go last, after the facts, at every level (stop: wrap up)
+// (`welcome`: a new install's, once; see below)
+let welcome = '';
 const out = (visible, context, level) => console.log(JSON.stringify({
   ...(visible && source !== 'compact' ? { systemMessage: visible } : {}),
-  hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: [context, delegationText(level)].filter(Boolean).join('\n\n') } }));
+  hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: [context, welcome, delegationText(level)].filter(Boolean).join('\n\n') } }));
 
 const stateFile = path.join(dataDir, 'state.json');
 let s = null;
@@ -124,6 +130,23 @@ const ageH = Math.round((Date.now() - taken) / 3600000);
 // stepped up since, so last night's throttle may be this morning's ahead)
 const lastMidnight = new Date(); lastMidnight.setHours(0, 0, 0, 0);
 const stale = ageH >= 12 || taken < lastMidnight;
+// ---- the welcome of a new install (0.9.91; paths.mjs, "a new install") ----
+// The pane draws it in the first session that shows one. Where none has (a
+// terminal, an engine without the hooks module, a view too narrow for the
+// pane), this start says the same three lines, once: as text the session
+// passes on, not a line of its own. Only on a fresh reading, since the
+// first line is its figures; not after a compaction; and to one session,
+// the first to ask (claimWelcome), so a pane and a start never both say it.
+// An install with a config.json from before 0.9.91 has no flag: one small
+// read that finds no file, and nothing more. No pane said it, so it names
+// the pane's two layouts (WELCOME_LAYOUTS), which the pane's welcome offers.
+try {
+  const first = !stale && source !== 'compact' && startId ? firstRun() : null;
+  if (first && !first.welcome && claimWelcome(updateJson, startId, 'start', { done: true })) {
+    welcome = 'Pacing, WELCOME (a new install; say this to the user once, as one short paragraph at the start of your first reply, keeping its figures and its two commands): '
+      + [...welcomeLines(s.all, s.line, first.fitted === 'none'), WELCOME_LAYOUTS].join(' ');
+  }
+} catch { /* a welcome is a convenience: the start goes on without it */ }
 // no model to recommend: every tier is on the model whose meter is full (and
 // no fallback is set), or the state is an older one without the field
 const hasNext = !!(s.next && s.next.label && s.next.effort);
@@ -136,12 +159,12 @@ const trend = s.trend ? ', trend ' + (s.trend.rate >= 0 ? '+' : '') + s.trend.ra
 const premLabel = meterLabel(s.premiumModel);
 // the per-model meter, paced on the same line, may have set the level or
 // moved the session off its model. The level: for the session its own name,
-// which the route skill's rules go by; for the user the pane's words
-// (line.mjs LEVEL_WORDS).
+// which the route skill's rules go by; for the user the pane's words, by
+// its bands (line.mjs bandWords, 0.9.91).
 const factsWith = level => 'weekly meter ' + s.all + ' % used, budget line ' + s.line + ' %, ' + level
   + (s.levelBy === 'premium' ? ' (set by ' + premLabel + '\'s meter at ' + s.premium + ' %)' : '')
   + (s.premiumOut || s.fableOut ? ', ' + premLabel + ' out' : s.premiumHeld ? ', ' + premLabel + ' at ' + s.premium + ' % is over its budget line: kept for judgment work' : '') + trend;
-const facts = factsWith('level ' + s.level), shown = factsWith(wordsOf(s.level));
+const facts = factsWith('level ' + s.level), shown = factsWith(bandWords(s));
 // a reading the hooks module took after a turn, not one the session asked for
 const auto = s.source === 'hook' ? ', automatic' : '';
 // A reading without the per-model meter carries the figure of the last full
