@@ -230,7 +230,10 @@ export const overBy = (segments, marker) => Math.round(segments.reduce((a, s) =>
 // drawing w wide: its tip stays on the line (on the week's last day the
 // line is at 100 and the arrow's right half was cut off: 0.9.53)
 const arrowLeft = (x, half, w) => num(clamp(x, half + 0.5, w - half - 0.5) - half);
-export const barSvg = memo('bar',(segments, marker = null, w = 480, h = 34, loud = false, warm = null) => {
+// the bars' cells and drawing a little taller (0.9.92, the user's word: "make
+// progressbars a little bigger"): 18 high in a 38 drawing, from 14 in 34
+const BAR_CH = 18, BAR_H = 38;
+export const barSvg = memo('bar',(segments, marker = null, w = 480, h = BAR_H, loud = false, warm = null) => {
   const total = clamp(segments.reduce((a, s) => a + Math.max(0, s.pct), 0), 0, 100);
   // (not by `loud`: under the line a loud bar is the plain one, name and all)
   const g = 'glow-' + drawingId('bar', segments, marker, w, h);
@@ -242,7 +245,7 @@ export const barSvg = memo('bar',(segments, marker = null, w = 480, h = 34, loud
   if (loud && marker !== null && overBy(segments, marker) >= 1) return loudBarSvg(segments, marker, w, h + LINE_TAG + 10);
   // with a marker, room above the cells for its arrow
   if (marker !== null) h += 5;
-  const n = BAR_CELLS, gap = 3, slant = 5, top = marker !== null ? 13 : 8, ch = 14;
+  const n = BAR_CELLS, gap = 3, slant = 5, top = marker !== null ? 13 : 8, ch = BAR_CH;
   const cw = (w - slant - gap * (n - 1)) / n;
   // at least one cell for anything above nothing
   const lit = total > 0 ? Math.max(1, Math.round(total / 100 * n)) : 0;
@@ -281,7 +284,7 @@ export const barSvg = memo('bar',(segments, marker = null, w = 480, h = 34, loud
 });
 const loudBarSvg = (segments, marker, w, h) => {
   const g = 'glow-' + drawingId('loud', segments, marker, w, h);
-  const n = BAR_CELLS, gap = 3, slant = 5, ch = 14, top = LINE_TAG + 14;
+  const n = BAR_CELLS, gap = 3, slant = 5, ch = BAR_CH, top = LINE_TAG + 14;
   const cw = (w - slant - gap * (n - 1)) / n;
   const total = clamp(segments.reduce((a, s) => a + Math.max(0, s.pct), 0), 0, 100);
   const lit = total > 0 ? Math.max(1, Math.round(total / 100 * n)) : 0;
@@ -774,7 +777,7 @@ export const paneView = (t, m, o = {}) => {
   const moving = svg => phased(svg, o.now);
   const head = (text, accent = HUD) => Text({ size: 'caption', mono: true, weight: 'semibold', color: accent, children: '▸ ' + text.toUpperCase() });
   const bar = (segments, marker, alt, loud = false) => (hasSvg
-    ? t.Svg({ source: barSvg(segments, marker, 480, 34, loud), alt })
+    ? t.Svg({ source: barSvg(segments, marker, 480, BAR_H, loud), alt })
     // (the week's line too: only the per-model bar had its ┃, 0.9.30 to
     // 0.9.53, and a terminal has no dial to show the week's)
     : Text({ color: segments[0] ? segments[0].color : undefined, children: barText(segments, 24, marker) }));
@@ -864,7 +867,7 @@ export const paneView = (t, m, o = {}) => {
       // (0.9.91, the user's word: "compacts at" under the bar, as in Modern)
       between(Text({ weight: 'medium', wrap: 'wrap', children: c.at ? c.used : c.text }), c.pct != null ? Text({ tabular: true, mono: true, weight: 'semibold', color: ctone, children: Math.round(c.pct) + '%' }) : null),
       c.pct == null ? null
-        : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: CONTEXT_FILL }], null, 480, 34, false, warm), alt })
+        : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: CONTEXT_FILL }], null, 480, BAR_H, false, warm), alt })
         : bar([{ pct: c.pct, color: ctone }], null, alt),
       c.at ? cap('compacts at ' + c.at) : null, // (0.9.91, the user's word: no "left" figure in Sci Fi; Modern says "117k left")
       compact,

@@ -3547,3 +3547,11 @@ compact settings not in layout and text saying when it compacts." And:
   per-model meter's trend raised it) or one said without points, by the
   level alone, over as close to budget and throttle as over budget. The
   levels, the routing, the `do:` lines and what is a toast stay.
+
+## Taller bars in Sci Fi (0.9.92)
+
+The user: "make "budget line 33%" a little smaller". Caption is already the
+smallest Text size the app's panes have, so the words could not shrink; the
+user then: "perhaps make progressbars a little bigger". pane.mjs `BAR_CH` and
+`BAR_H`: the Sci Fi bars' cells 18 high in a 38 drawing (from 14 in 34), for
+the meters, the loud per-model bar and the context. Modern is unchanged.

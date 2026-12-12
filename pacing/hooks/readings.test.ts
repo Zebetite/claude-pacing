@@ -5720,7 +5720,7 @@ test('a drawing is built once for the same input, and the last 64 are kept', () 
   expect(buildsDone()).toBe(done + 1)
   expect(builtCount()).toBe(kept + 1)
   // an argument left out and its default given: the same drawing
-  expect(barSvg([{ pct: 41, color: '#22d3ee' }], 50, 480, 34)).toBe(bar)
+  expect(barSvg([{ pct: 41, color: '#22d3ee' }], 50, 480, 38)).toBe(bar)
   for (let i = 0; i < MEMO_MAX + 10; i++) rulerSvg(100 + i)
   expect(builtCount()).toBe(MEMO_MAX)
   expect(MEMO_MAX).toBe(64)
