@@ -48,9 +48,8 @@ import { SESSIONS_TOOL, ROUTING_FRESH, routedText } from './agents.mjs';
 // to with the model and effort the routing gives it (workNudge). The call
 // itself is never refused or changed. Once a turn, and not again within
 // NUDGE_GAP in the session (the time it was last said is kept under the
-// session's id, 'nudge:<id>', as the room toast's day is, and in the
-// copy's memory `ed`). Not said: for a subagent's calls (`e.agentId`), nor
-// where the hold above moves nothing (no routing ROUTING_FRESH young, none
+// session's id, 'nudge:<id>', and in the copy's memory `ed`). Not said:
+// for a subagent's calls (`e.agentId`), nor where the hold above moves nothing (no routing ROUTING_FRESH young, none
 // at "stop", `/pacing enforce off`); the count goes on meanwhile, and the
 // session's next call gets the line once those hold, naming all that
 // applies by then. A call costs a count, a look at its path or its text's

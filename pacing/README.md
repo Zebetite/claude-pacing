@@ -76,7 +76,10 @@ very hard task only. The reader takes logs and searches on Haiku and unfamiliar 
 on the lowest tier, never above it. A role agent the session starts on
 another model or effort than the routing gives it is moved to the
 routing's before it starts (`/pacing enforce off` turns
-that off; a toast says so while the pane is hidden). A session over 150k tokens of context that in one turn edits 6 files or makes 15 edits itself gets one note to hand such a change to the implementer (it keeps the session's context small); one that reads over 20 000 characters of output in one result (50 000 in all) or runs a command for over a minute, to hand that to the reader or the verifier at less cost (also off with `enforce off`). The budget line is drawn against the
+that off; a toast says so while the pane is hidden). In auto mode, where
+Claude Code refuses a call changed after its review, the call is refused
+with the model and effort to send it with, and the session sends it
+again. A session over 150k tokens of context that in one turn edits 6 files or makes 15 edits itself gets one note to hand such a change to the implementer (it keeps the session's context small); one that reads over 20 000 characters of output in one result (50 000 in all) or runs a command for over a minute, to hand that to the reader or the verifier at less cost (also off with `enforce off`). The budget line is drawn against the
 weekly meter ("Weekly · all models") and against Fable's meter. `skills/pacing/GUIDE.md` explains the
 rules; `skills/pacing/SKILL.md` (reports and settings) and
 `skills/route/SKILL.md` (delegating work) are what Claude follows.

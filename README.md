@@ -162,7 +162,9 @@ has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
   verifier for tests and checks, an implementer for specified edits, and
   a researcher for documentation. The plugin holds each to the routing's
   model and effort: a call that asks another is moved to it before the
-  agent starts. A session over 150k tokens of context that in one turn
+  agent starts (in auto mode, where Claude Code refuses a changed call,
+  the call is refused with the model and effort to send it with, and the
+  session sends it again). A session over 150k tokens of context that in one turn
   edits 6 files or makes 15 edits itself is told once to hand such a
   change to the implementer, which keeps its context small; one that
   reads over 20 000 characters of output in one result (50 000 in all)

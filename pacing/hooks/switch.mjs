@@ -66,14 +66,13 @@ export async function noteSet($, ss, command, args) {
 // Not now, by urgency:
 //   out     the per-model meter's model is out until the reset: warning colour
 //   held    that meter is over its line: warning colour
-//   room    the other way (0.9.81): that model, above the ladder, has room
-//           (the reading recommends it for the session: budget.mjs's
-//           premNext, 'free' room in its meter with the week ahead) and the
-//           session runs on another. A toast, once a day at most (roomDue).
 // Nothing else: a session on another model or effort than recommended gets
 // no row, since the plugin moves the work to subagents on the right models
 // by itself (the user's word: switch only sometimes, never less effort for
-// being over).
+// being over). Nor the other way (0.9.90): a session below the model above
+// the ladder is told nothing while that model has room, toast or row (the
+// user's word: "there was a toast about switching to fable, though all
+// those were gone").
 // Switch runs /model and /effort as if typed (a live test: $.command.run
 // with /model answered "Set model to ... for this session only", and
 // $.session.model() agreed); where a run fails, the box is filled with the
@@ -101,9 +100,9 @@ export const switchOffer = (j, curModel, curEffort, ctx = null) => {
     const cost = large ? costText(j, ctx * price / 1e6) : '';
     return { kind, from: curModel, model: t.model, label: t.label, effort: t.effort, urgent: kind === 'out' || kind === 'held', compactFirst: large,
       // said in a toast, not offered in a row (see below)
-      say: kind === 'out' || kind === 'held' || kind === 'room',
+      say: kind === 'out' || kind === 'held',
       text: text + (large ? ' A switch stores this session\'s ' + kTok(ctx) + ' tokens again' + (cost ? ' (about ' + cost + ' of the budget)' : '') + ': compact first.' : ''),
-      icon: kind === 'out' ? ICON.stop : kind === 'held' ? ICON.worse : kind === 'room' ? ICON.room : ICON.switched, key: kind + ':' + t.model + ':' + t.effort };
+      icon: kind === 'out' ? ICON.stop : kind === 'held' ? ICON.worse : ICON.switched, key: kind + ':' + t.model + ':' + t.effort };
   };
   // Another model is recommended in a toast, never offered as a press (the
   // user's word, 0.9.56). Live in the desktop app a press ran /model, which
@@ -128,32 +127,12 @@ export const switchOffer = (j, curModel, curEffort, ctx = null) => {
     const over = typeof j.all === 'number' && typeof j.line === 'number' ? Math.round(j.all - j.line) : null;
     return make('effort', rec, 'Switch to ' + rec.effort + ' effort: ' + (over !== null && over > 0 ? 'the week is ' + over + ' points over its budget line.' : 'the reading recommends it.'));
   }
-  // The model above the ladder has room and the session runs below it: a
-  // toast too, for the same reason a press is none (see above).
-  if (rec && !onPrem && j.premiumOff && sameModel(rec.model, prem) && !j.premiumOut && !j.premiumHeld)
-    return make('room', rec, name.split(' ')[0] + ' has room this week: a switch to ' + rec.label + ' ' + rec.effort + ' for this session uses it.');
   // Nothing else: the plugin changes models and effort by itself, through
   // the subagents it starts (the user's word: the user switches only
-  // sometimes).
+  // sometimes). The model above the ladder with room and the session below
+  // it: nothing either (0.9.90, see above).
   return null;
 };
-// The room toast comes once a day for a session at most: the day it was
-// last said is kept under the session's id ('room:<id>'), so a reload does
-// not say it again, and in the copy's memory (`rm`) where there is no store.
-// (the day in UTC, "2026-12-09": the same for every session of the account)
-export const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
-export async function roomDue($, rm, now) {
-  const day = dayOf(now);
-  if (rm.day === day) return false;
-  rm.day = day;
-  try {
-    const id = await $.session.id();
-    if (!id) return true;
-    if ((await $.store.get('room:' + id)) === day) return false;
-    await $.store.set('room:' + id, day);
-  } catch { /* no store or no id: this copy's own memory */ }
-  return true;
-}
 // After a press. `was`: the model before it; where the model changed, the
 // app's model menu may go on naming that one for a while, and the toast says
 // so. A read-back that disagrees right after the press is read again after

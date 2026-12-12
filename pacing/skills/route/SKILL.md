@@ -27,9 +27,9 @@ many files).
 This session's model is the user's to set; the lever is delegation.
 
 - **Role agents**, always with the routing lines' `model` and `effort`:
-  the plugin moves any other call to the routing's model and effort and
-  says so. Routine work to the implementer passes the routine effort
-  explicitly, else it is a specified change:
+  the plugin moves any other call to them; in auto mode it refuses,
+  naming both: resend. Routine work to the implementer passes the routine
+  effort explicitly, else it is a specified change:
 
   | agent type | takes | tier |
   |---|---|---|

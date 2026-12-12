@@ -26,7 +26,7 @@ export const ICON = {
   waiting: '📦', // a new version waiting for /reload-plugins
   compacted: '🗜️', // compacted, or a compaction on offer
   pause: '💤', // the cache lapsed, or is about to, in a pause
-  room: '💡', // allowance that goes unused at the reset, or room in the per-model meter
+  room: '💡', // no toast leads with it since 0.9.90 (room in the per-model meter, said to a session below it)
 };
 // Routine toasts (started, a switch or a compaction the person just pressed
 // for) stay the engine's 4 seconds; what should not be missed stays

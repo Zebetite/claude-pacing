@@ -438,6 +438,8 @@ export const shortModel = id => { const m = /^(?:claude-)?([a-z]+)/.exec(String(
 // A call outside its two rows goes to the row on the model it asked for,
 // else to the one for the harder task: the lowest tier for the reader and
 // the verifier (never above it), the routine tier for the researcher.
+// In auto mode the call is refused with what to send in its place, not
+// rewritten (see "the routing asked for, not rewritten, in auto mode").
 // A call that names no model runs on the agent file's (AGENT_MODEL, as
 // agents/*.md say: 'inherit' is the session's), one that names no effort at
 // the session's. Not held: with no routing ROUTING_FRESH young (none at
@@ -481,6 +483,25 @@ export const enforcedNote = (role, x, asked, routing) => 'Pacing (automatic note
 // the toast for the user
 export const enforcedToast = (role, x, asked, routing) => ICON.switched + ' ' + role + ' moved to ' + routedText(x.model, x.effort, routing)
   + ', as the routing says (' + (asked.model || asked.effort ? 'asked: ' : 'the call named ') + routedText(asked.model, asked.effort, routing) + ')';
+// ---- the routing asked for, not rewritten, in auto mode (0.9.90) ----
+// In auto mode the classifier has reviewed a call before this hook hears it,
+// and the engine refuses one a hook then rewrote ("a hook changed this
+// call's input after auto mode reviewed it"): twice in one session the user
+// saw a failed call. So there, and wherever the mode cannot be read, a call
+// outside the routing is refused with one line that names the model and
+// effort to send it with; the session's next call carries them and passes as
+// it is. The other modes run no such review and keep the rewrite. The toast
+// comes once, as the corrected call runs (within ASK_FRESH of the refusal);
+// that call gets no hidden line, the refusal has said it.
+export const REWRITE_MODES = ['default', 'acceptEdits', 'bypassPermissions', 'dontAsk', 'plan'];
+export const ASK_FRESH = 5 * 60 * 1000;
+// the session's permission mode as the engine holds it ("auto", "default"), or null where it cannot be read
+export async function modeNow($) {
+  try { const r = await $.state.get({ plugin: 'engine', key: 'mode' }); return r && typeof r.value === 'string' ? r.value : null; } catch { return null; }
+}
+// the refusal the session reads: what to send the call with
+export const enforcedAsk = (role, x, asked, routing) => 'Pacing (automatic, not from the user): send this pacing:' + role + ' call again with model "' + x.model + '" and effort "' + x.effort + '", '
+  + x.why + ' (the call ' + (asked.model || asked.effort ? 'asked ' : 'named ') + routedText(asked.model, asked.effort, routing) + '); nothing else changes.';
 // what a run's usage spent, { in, out, read, write }, or null without usage
 export const spentOf = u => (u ? { in: u.input_tokens || 0, out: u.output_tokens || 0, read: u.cache_read_input_tokens || 0, write: u.cache_creation_input_tokens || 0 } : null);
 export const recordArgv = (root, role, id, model, effort, tokens, spent = null) => ['node', root + '/skills/pacing/scripts/config.mjs', 'agent', role, id, model, effort, String(Math.round(tokens)),

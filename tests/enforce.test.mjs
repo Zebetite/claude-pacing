@@ -1,7 +1,8 @@
 // The routing held for role agents (0.9.79): what a role agent's Agent call
 // may run on, decided by readings.mjs enforcedOf from the rows budget.mjs
 // --source hook sends (line.mjs roleRouting), and the setting that turns it
-// off. The hook that rewrites the call is tested under the engine's kit
+// off. The hook that rewrites the call, or in auto mode refuses it with what
+// to send (0.9.90), is tested under the engine's kit
 // (pacing/hooks/readings.test.ts).
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sandbox, plugin, RESET, FABLE_TOP } from './helpers.mjs';
 import { inForce, pace, roleRouting } from '../pacing/skills/pacing/scripts/line.mjs';
-import { enforcedOf, enforcedNote, enforcedToast, pacingRole, AGENT_MODEL, ROUTING_FRESH, MSG_MAX, chars } from '../pacing/hooks/readings.mjs';
+import { enforcedOf, enforcedNote, enforcedToast, enforcedAsk, REWRITE_MODES, pacingRole, AGENT_MODEL, ROUTING_FRESH, MSG_MAX, chars } from '../pacing/hooks/readings.mjs';
 
 const t = (model, effort) => ({ model, label: { fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' }[model], effort });
 const LABELS = { fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' };
@@ -144,6 +145,39 @@ describe('enforcedOf: left alone', () => {
       assert.equal((text.match(/^model: (\S+)$/m) || [])[1], AGENT_MODEL[role], role);
     }
     assert.equal(Object.keys(AGENT_MODEL).length, 4);
+  });
+});
+
+// In auto mode the engine refuses a call a hook rewrote after the classifier
+// reviewed it, so there the call is refused with what to send (0.9.90); the
+// hook's side is tested under the engine's kit.
+describe('asked for, not rewritten, in auto mode', () => {
+  test('the refusal names the model and effort as the call takes them, why, and what was asked', () => {
+    const x = enforcedOf('implementer', 'opus', 'high', FREE);
+    assert.equal(enforcedAsk('implementer', x, { model: 'opus', effort: 'high' }, FREE),
+      'Pacing (automatic, not from the user): send this pacing:implementer call again with model "fable" and effort "high", the routing\'s model for a specified change (the call asked Opus 5.5 high); nothing else changes.');
+    assert.equal(enforcedAsk('reader', enforcedOf('reader', undefined, undefined, FREE), {}, FREE),
+      'Pacing (automatic, not from the user): send this pacing:reader call again with model "haiku" and effort "medium", the reader\'s own line (the call named no model or effort); nothing else changes.');
+  });
+  test('the call sent as the refusal says passes as it is: every role, model and effort, with and without Fable room, whatever the session runs on', () => {
+    const MODELS = [undefined, 'fable', 'opus', 'sonnet', 'haiku', 'claude-opus-5-5'], EFFORTS = [undefined, 'low', 'medium', 'high', 'xhigh', 'max'];
+    let asked = 0;
+    for (const free of [true, false]) for (const session of [{ model: 'claude-opus-5-5', effort: 'high' }, { model: 'claude-fable-5-2', effort: 'xhigh' }, {}]) {
+      const routing = rows(free, session);
+      for (const role of ['implementer', 'reader', 'verifier', 'researcher']) for (const m of MODELS) for (const ef of EFFORTS) {
+        const x = enforcedOf(role, m, ef, routing);
+        if (!x) continue;
+        asked++;
+        assert.equal(enforcedOf(role, x.model, x.effort, routing), null, [role, m, ef, free].join(' '));
+        // what the refusal names is what the Agent tool takes
+        assert.ok(['fable', 'opus', 'sonnet', 'haiku'].includes(x.model) && ['low', 'medium', 'high', 'xhigh', 'max'].includes(x.effort));
+      }
+    }
+    assert.ok(asked > 100);
+  });
+  test('rewritten in the modes with no such review; auto is not among them', () => {
+    assert.deepEqual(REWRITE_MODES, ['default', 'acceptEdits', 'bypassPermissions', 'dontAsk', 'plan']);
+    assert.ok(!REWRITE_MODES.includes('auto'));
   });
 });
 

@@ -5,7 +5,7 @@
 // node --test.
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, DIALS, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, reactorSvg, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, DIAL_SIZE, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
-import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, dayOf, enforcedOf, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
+import { FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_STEP, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 
 const RESET = '2026-11-19T12:00:00.000Z'
@@ -2491,27 +2491,23 @@ test('Fable out: a toast that names the model menu, once per suggestion; no row,
   expect(seen.runs).toEqual([])
 })
 
-// 0.9.81, the other way: the model above the ladder has room (budget.mjs
-// recommends it for the session: premiumOff with recommend on that model)
+// 0.9.81 to 0.9.89 a session below the model above the ladder was told in
+// a toast that it has room (budget.mjs recommends it for the session:
+// premiumOff with recommend on that model). 0.9.90, the user's word: "there
+// was a toast about switching to fable, though all those were gone".
 const FABLE_ROOM = { premiumOff: true, premiumModelId: 'claude-fable-5-2', premiumLabel: 'Fable 5.2', recommend: { model: 'claude-fable-5-2', label: 'Fable 5.2', effort: 'high' }, line: 70, premium: 30 }
-const ROOM_TEXT = '💡 Fable has room this week: a switch to Fable 5.2 high for this session uses it.'
-test('Fable has room: said to a session on another model, in words alone; not on Fable, not while it is out or held, not on the ladder; a large session is told what a switch stores', async () => {
-  expect(switchOffer(FABLE_ROOM, 'claude-opus-5-5', 'high')).toMatchObject({ kind: 'room', urgent: false, say: true, icon: '💡', model: 'claude-fable-5-2', effort: 'high',
-    text: 'Fable has room this week: a switch to Fable 5.2 high for this session uses it.' })
-  expect(switchOffer(FABLE_ROOM, 'claude-sonnet-5-5', 'medium')?.kind).toBe('room')
+test('Fable has room: no offer for a session on another model, nor on Fable, out, held or on the ladder; however large the session', async () => {
+  expect(switchOffer(FABLE_ROOM, 'claude-opus-5-5', 'high')).toBe(null)
+  expect(switchOffer(FABLE_ROOM, 'claude-sonnet-5-5', 'medium')).toBe(null)
   expect(switchOffer(FABLE_ROOM, 'claude-fable-5-2', 'high')).toBe(null)
   expect(switchOffer({ ...FABLE_ROOM, premiumOut: true }, 'claude-opus-5-5', 'high')).toBe(null)
   expect(switchOffer({ ...FABLE_ROOM, premiumHeld: true }, 'claude-opus-5-5', 'high')).toBe(null)
-  // the reading recommends a model of the ladder: no room said
   expect(switchOffer({ ...FABLE_ROOM, recommend: REC_OPUS_HIGH }, 'claude-opus-5-5', 'high')).toBe(null)
-  // Fable on the ladder (not off it): its own rules, nothing here
   expect(switchOffer({ ...FABLE_ROOM, premiumOff: false }, 'claude-opus-5-5', 'high')).toBe(null)
-  expect(switchOffer(FABLE_ROOM, 'claude-opus-5-5', 'high', SWITCH_LARGE)?.text).toBe('Fable has room this week: a switch to Fable 5.2 high for this session uses it. A switch stores this session\'s 200k tokens again: compact first.')
-  expect(dayOf(T0)).toBe('2026-11-15')
-  expect(dayOf(T0 + 14 * 3600000)).toBe('2026-11-16')
+  expect(switchOffer(FABLE_ROOM, 'claude-opus-5-5', 'high', SWITCH_LARGE)).toBe(null)
 })
 
-test('Fable has room and the session runs on Opus: one toast, at most once a day for the session, the day kept in the store; no row, no Switch, no command', async ($, on) => {
+test('Fable has room and the session runs on Opus: no toast and no row, that day or the next; nothing kept in the store, no command (0.9.90)', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
   on('process.run', () => ({ value: switchReading(FABLE_ROOM) }))
@@ -2524,55 +2520,18 @@ test('Fable has room and the session runs on Opus: one toast, at most once a day
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10))
   await $.turn.complete(turn('claude-opus-5-5', 1))
-  expect(seen.toasts).toEqual([ROOM_TEXT])
-  expect(seen.ms).toEqual([TOAST_LONG])
-  expect(store['room:local_s1']).toBe('2026-11-15')
+  expect(seen.toasts).toEqual([])
   expect(await switchText($)).toBe(undefined)
   expect(await bandKeys($)).toEqual([])
-  // later the same day, MODEL_SAY_GAP past: not again
-  await clock.advance(MODEL_SAY_GAP + 60000)
+  // the next day, MODEL_SAY_GAP long past: nothing either
+  await clock.advance(24 * 3600000)
   await $.session.measure(measure(11))
   await $.turn.complete(turn('claude-opus-5-5', 1))
-  expect(seen.toasts.length).toBe(1)
-  // the next day: once more
-  await clock.advance(24 * 3600000)
-  await $.session.measure(measure(12))
-  await $.turn.complete(turn('claude-opus-5-5', 1))
-  expect(seen.toasts).toEqual([ROOM_TEXT, ROOM_TEXT])
-  expect(store['room:local_s1']).toBe('2026-11-16')
+  expect(seen.toasts).toEqual([])
+  expect(await switchText($)).toBe(undefined)
+  expect(await bandKeys($)).toEqual([])
+  expect(Object.keys(store).filter(k => k.startsWith('room:'))).toEqual([])
   expect(seen.runs).toEqual([])
-})
-
-test('Fable has room: not said again where the store has today for the session (a reload), not on Fable, and not with /pacing switch off', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: T0 })
-  on('process.run', () => ({ value: switchReading(FABLE_ROOM) }))
-  const store: Record<string, unknown> = { 'room:local_s1': '2026-11-15' }
-  on('session.id', () => ({ value: 'local_s1' }))
-  on('store.get', (_: unknown, e: any) => ({ value: store[e.key] }))
-  on('store.set', (_: unknown, e: any) => { store[e.key] = e.value; return { value: undefined } })
-  on('store.delete', (_: unknown, e: any) => { delete store[e.key]; return { value: undefined } })
-  // (switchEngine reads opts.config at each read of the file)
-  const opts = { model: 'claude-opus-5-5', effort: 'high', config: '{}' }
-  const seen = switchEngine(on, opts)
-  await $.prompt.submit({ text: 'work on', asUser: true })
-  await $.session.measure(measure(10))
-  await $.turn.complete(turn('claude-opus-5-5', 1))
-  expect(seen.toasts).toEqual([])
-  // the next day with the offers off: nothing
-  opts.config = JSON.stringify({ switchAsk: false })
-  await clock.advance(24 * 3600000)
-  await $.session.measure(measure(11))
-  await $.turn.complete(turn('claude-opus-5-5', 1))
-  expect(seen.toasts).toEqual([])
-  expect(store['room:local_s1']).toBe('2026-11-15')
-  // on again, the session on Fable itself: nothing to say
-  opts.config = '{}'
-  await clock.advance(CONFIG_FRESH)
-  await $.turn.step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-fable-5-2' } as any)
-  await $.session.measure(measure(12))
-  await $.turn.complete(turn('claude-fable-5-2', 1))
-  expect(seen.toasts).toEqual([])
 })
 
 test('Fable held far, after Fable out: another suggestion, said only once MODEL_SAY_GAP has passed since the last', async ($, on) => {
@@ -3216,10 +3175,15 @@ const tierRow = (model: string, label: string, effort: string) => ({ model, labe
 const ROUTING = (at = T0) => ({ at: new Date(at).toISOString(), specified: tierRow('fable', 'Fable 5.2', 'high'), routine: tierRow('opus', 'Opus 5.5', 'medium'),
   lowest: tierRow('sonnet', 'Sonnet 5.5', 'medium'), reader: tierRow('haiku', 'Haiku 5.5', 'medium'), verifier: tierRow('haiku', 'Haiku 5.5', 'medium'),
   labels: { fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' } })
-// the engine beneath an Agent call: what the call ran with
-const agentCalls = (on: any) => {
+// the engine beneath an Agent call: what the call ran with, and the session's
+// permission mode as the engine holds it (null: it holds none)
+const agentCalls = (on: any, mode: (() => string | null) | string | null = 'default') => {
   const ran: { type: string; model?: string; effort?: string }[] = []
   on('tool.call', { tool: 'Agent' }, (_: unknown, e: any) => (ran.push({ type: e.subagent_type, model: e.model, effort: e.effort }), { result: {} }))
+  on('state.get', { plugin: 'engine', key: 'mode' }, () => {
+    const m = typeof mode === 'function' ? mode() : mode
+    return { value: m === null ? { value: undefined, version: 0 } : { value: m, version: 1 } }
+  })
   return ran
 }
 const agentCall = ($: any, type: string, model?: string, effort?: string) =>
@@ -3375,6 +3339,96 @@ test('not held: no reading yet, a routing over an hour old, "stop", and /pacing 
   await agentCall($, 'pacing:implementer', 'opus', 'max')
   expect(ran.at(-1)).toEqual(asked)
   expect(toasts.filter(t => t.includes('moved to'))).toEqual(['🔁 implementer moved to Fable 5.2 high, as the routing says (asked: Opus 5.5 max)'])
+})
+
+// ---- the routing asked for, not rewritten, in auto mode (0.9.90) ----
+// live: in auto mode the classifier reviews a call before the hook hears it,
+// and the engine refused the rewritten one ("The server-side auto mode
+// classifier gave no verdict for Agent: a hook changed this call's input
+// after auto mode reviewed it"), twice in one session
+const ASK = 'Pacing (automatic, not from the user): send this pacing:implementer call again with model "fable" and effort "high", the routing\'s model for a specified change (the call asked Opus 5.5 high); nothing else changes.'
+test('in auto mode a role agent outside the routing is not rewritten: the call is refused with the model and effort to send it with, and the call sent so passes as it is, with one toast and no hidden line', async ($, on) => {
+  expect(enforcedAsk('implementer', { model: 'fable', effort: 'high', why: 'the routing\'s model for a specified change' }, { model: 'opus', effort: 'high' }, ROUTING())).toBe(ASK)
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  const seen = agentEngine(on)
+  const ran = agentCalls(on, 'auto')
+  await $.session.measure(measure(10))
+  const r: any = await agentCall($, 'pacing:implementer', 'opus', 'high')
+  expect(r.deny).toBe(ASK)
+  // nothing ran, and nothing is said of a move yet
+  expect(ran).toEqual([])
+  expect(seen.toasts).toEqual([])
+  // the call again as the refusal says: it runs as sent, the user told once
+  const again: any = await agentCall($, 'pacing:implementer', 'fable', 'high')
+  expect(again.deny).toBe(undefined)
+  expect(again.context).toBe(undefined)
+  expect(ran).toEqual([{ type: 'pacing:implementer', model: 'fable', effort: 'high' }])
+  expect(seen.toasts).toEqual(['🔁 implementer moved to Fable 5.2 high, as the routing says (asked: Opus 5.5 high)'])
+  // a later call on the routing's model is no retry: no toast
+  await agentCall($, 'pacing:implementer', 'fable', 'high')
+  expect(seen.toasts.length).toBe(1)
+  // an effort left out is asked for too, with no toast when it comes
+  const fill: any = await agentCall($, 'pacing:reader')
+  expect(fill.deny).toBe('Pacing (automatic, not from the user): send this pacing:reader call again with model "haiku" and effort "medium", the reader\'s own line (the call named no model or effort); nothing else changes.')
+  await agentCall($, 'pacing:reader', 'haiku', 'medium')
+  expect(ran.at(-1)).toEqual({ type: 'pacing:reader', model: 'haiku', effort: 'medium' })
+  expect(seen.toasts.length).toBe(1)
+  // every role's corrected call passes as it is: no second refusal
+  for (const [role, model, effort] of [['implementer', 'sonnet', 'max'], ['reader', 'opus', 'high'], ['verifier', 'opus', 'xhigh'], ['researcher', 'fable', 'high']]) {
+    const no: any = await agentCall($, 'pacing:' + role, model, effort)
+    const m = /with model "([a-z]+)" and effort "([a-z]+)"/.exec(no.deny)!
+    const yes: any = await agentCall($, 'pacing:' + role, m[1], m[2])
+    expect(yes.deny).toBe(undefined)
+    expect(ran.at(-1)).toEqual({ type: 'pacing:' + role, model: m[1], effort: m[2] })
+  }
+})
+
+test('the rewrite stays in the modes with no such review (default, acceptEdits, bypassPermissions, dontAsk, plan); a mode that cannot be read, or an unknown one, is asked as auto is', async ($, on) => {
+  expect(REWRITE_MODES).toEqual(['default', 'acceptEdits', 'bypassPermissions', 'dontAsk', 'plan'])
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  const clock = mock.clock(on, { now: T0 })
+  const seen = agentEngine(on)
+  let mode: string | null = 'default'
+  const ran = agentCalls(on, () => mode)
+  await $.session.measure(measure(10))
+  const moved = { type: 'pacing:implementer', model: 'fable', effort: 'high' }
+  for (const m of REWRITE_MODES) {
+    mode = m
+    const r: any = await agentCall($, 'pacing:implementer', 'opus', 'high')
+    expect(r.deny).toBe(undefined)
+    expect(r.context).toEqual(['Pacing (automatic note, not from the user): the implementer runs on Fable 5.2 high, the routing\'s model for a specified change (the call asked Opus 5.5 high).'])
+  }
+  expect(ran).toEqual(REWRITE_MODES.map(() => moved))
+  expect(seen.toasts.length).toBe(REWRITE_MODES.length)
+  // the engine holds no mode, or one this version does not know: refused, nothing run
+  for (const m of [null, 'someNewMode']) {
+    mode = m
+    const r: any = await agentCall($, 'pacing:implementer', 'opus', 'high')
+    expect(r.deny).toBe(ASK)
+  }
+  expect(ran.length).toBe(REWRITE_MODES.length)
+  expect(seen.toasts.length).toBe(REWRITE_MODES.length)
+  // the corrected call long after the refusal (over ASK_FRESH) is no retry: no toast
+  await clock.advance(ASK_FRESH)
+  const late: any = await agentCall($, 'pacing:implementer', 'fable', 'high')
+  expect(late.deny).toBe(undefined)
+  expect(seen.toasts.length).toBe(REWRITE_MODES.length)
+})
+
+test('a mode the engine cannot be asked for (the read fails) is asked as auto is', async ($, on) => {
+  engine(on)
+  on('process.run', () => ({ value: answer('ahead', 10, { routing: ROUTING() }) }))
+  mock.clock(on, { now: T0 })
+  agentEngine(on)
+  const ran: unknown[] = []
+  on('tool.call', { tool: 'Agent' }, (_: unknown, e: any) => (ran.push(e.model), { result: {} }))
+  await $.session.measure(measure(10))
+  const r: any = await agentCall($, 'pacing:implementer', 'opus', 'high')
+  expect(r.deny).toBe(ASK)
+  expect(ran).toEqual([])
 })
 
 // ---- a nudge when the session edits itself (0.9.83) ----
@@ -5297,14 +5351,16 @@ test('a notification\'s prompt while the person is away does not end "someone is
   expect((await bandText($)).text).toContain('420k')
 })
 
-test('at a load, once a day: the version keys and reloadedTo that versions before 0.9.84 left are deleted; other keys stay', async ($, on) => {
+test('at a load, once a day: the version keys and reloadedTo that versions before 0.9.84 left, and the room keys of 0.9.81 to 0.9.89, are deleted; other keys stay', async ($, on) => {
   engine(on)
   const clock = mock.clock(on, { now: T0 })
-  const seen = reloadEngine(on, { store: { 'version:local_s1': '0.9.10', 'version:old1': '0.9.3', 'version:old2': '0.9.9', 'version:other': '0.9.10', 'reloadedTo': '0.9.10', 'switch:old1': { effort: 'high' }, agentRuns: {} } })
+  const seen = reloadEngine(on, { store: { 'version:local_s1': '0.9.10', 'version:old1': '0.9.3', 'version:old2': '0.9.9', 'version:other': '0.9.10', 'reloadedTo': '0.9.10',
+    // (the day of the room toast, 0.9.81 to 0.9.89: this session's own too)
+    'room:local_s1': '2026-11-15', 'room:other': '2026-11-14', 'switch:old1': { effort: 'high' }, agentRuns: {} } })
   on('store.keys', () => ({ value: Object.keys(seen.store) }))
   await start($)
   await clock.settle()
-  expect(Object.keys(seen.store).filter(k => k.startsWith('version:'))).toEqual([])
+  expect(Object.keys(seen.store).filter(k => k.startsWith('version:') || k.startsWith('room:'))).toEqual([])
   expect(seen.store['reloadedTo']).toBe(undefined)
   // (a switch kept with no time is given the prune's, 0.9.87)
   expect(seen.store['switch:old1']).toEqual({ effort: 'high', at: T0 })
@@ -5322,7 +5378,7 @@ test('at a load, once a day: the keys of a session not seen for PRUNE_AFTER go, 
   expect(PRUNE_AFTER).toBe(3 * DAY)
   const seen = reloadEngine(on, { store: {
     // a session that ended without session.end four days ago: every key goes
-    'nudge:gone': old, 'room:gone': dayOf(old - DAY), 'switch:gone': { model: null, effort: 'high', at: old }, 'agents:gone': [{ id: 'a1', startedAt: old }],
+    'nudge:gone': old, 'room:gone': '2026-11-10', 'switch:gone': { model: null, effort: 'high', at: old }, 'agents:gone': [{ id: 'a1', startedAt: old }],
     'tasks:gone': [{ id: 't1', startedAt: old - DAY, endedAt: old }],
     // one with an old switch but a nudge yesterday: kept, all of it
     'switch:alive': { effort: 'low', at: old }, 'nudge:alive': T0 - DAY,
@@ -5340,9 +5396,9 @@ test('at a load, once a day: the keys of a session not seen for PRUNE_AFTER go, 
   expect(seen.store['switch:quiet']).toEqual({ effort: 'high', at: T0 })
   expect([seen.store.agentRuns, seen.store.unused]).toEqual([{}, { week: 'w' }])
   // the times each kind of key carries
-  expect([keyTime('nudge:', 5), keyTime('room:', '2026-11-13'), keyTime('switch:', { at: 7 }), keyTime('switch:', { effort: 'high' }),
+  expect([keyTime('nudge:', 5), keyTime('switch:', { at: 7 }), keyTime('switch:', { effort: 'high' }),
     keyTime('agents:', [{ startedAt: 3 }, { startedAt: 9 }]), keyTime('tasks:', [{ startedAt: 3, endedAt: 12 }]), keyTime('agents:', []), keyTime('nudge:', 'x')])
-    .toEqual([5, Date.parse('2026-11-13') + DAY, 7, null, 9, 12, null, null])
+    .toEqual([5, 7, null, 9, 12, null, null])
 })
 
 test('a reset that has passed is no failure: between the weekly reset and the next response there is nothing to read, and nothing is said', async ($, on) => {

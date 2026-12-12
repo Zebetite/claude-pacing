@@ -3,8 +3,8 @@ import { AGENT_PANE_ID, agentStatusText } from './agentview.mjs';
 import { ICON, TOAST_LONG, levelIcon, CACHE_TTL, unattended, PANE_ID, levelStepText, levelToastText, LEVEL_RANK, levelToastDue, REDRAW_AFTER, redraw, idOf, tierMix, spentUsd, ASK_AGAIN, fullReadingAsk, HEAD_MAX, levelPhrase, tokensText, timeText, ROOM_CLAUSE, budgetText, budgetWords, costText, LINE_MAX, LINE_MAX_NARROW, NARROW, lineMaxOf, MSG_MAX, REFRESH_EVERY, SETTLE_EVERY, POLL_EVERY, WATCH_FOR, chars, roleOf, modelLabel, dur, runOn, paneShown, HELD_SWITCH_AT, MODEL_SAY_GAP, heldFar } from './common.mjs';
 import { CONFIG_FRESH, configStale, configOf, compactAskOn, readingArgv, storedReading, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, limitsNow, runReading, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine, takeReading, noticesOn, switchOn, enforceOn } from './meters.mjs';
 import { RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure } from './card.mjs';
-import { effortNow, keepSwitch, restoreSwitch, commandFailed, noteSet, EFFORT_ORDER, SWITCH_LARGE, switchOffer, dayOf, roomDue, READ_BACK_LAG, later, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText, runSwitch } from './switch.mjs';
-import { leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, detail, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, liveAgents, settleAgents, freeSlot, keepUnder, keptAgents, keepAgents, restoreAgents, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, startTick, idleAt, stopTickOf, redrawLine, pollSessions, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, spentOf, recordArgv, freshOf, freshNote, recordAgent, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows, noteTask, endTask, restoreTasks } from './agents.mjs';
+import { effortNow, keepSwitch, restoreSwitch, commandFailed, noteSet, EFFORT_ORDER, SWITCH_LARGE, switchOffer, READ_BACK_LAG, later, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText, runSwitch } from './switch.mjs';
+import { leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, detail, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, liveAgents, settleAgents, freeSlot, keepUnder, keptAgents, keepAgents, restoreAgents, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, startTick, idleAt, stopTickOf, redrawLine, pollSessions, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, modeNow, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, recordAgent, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows, noteTask, endTask, restoreTasks } from './agents.mjs';
 import { SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, breakdownNow, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, AUTO_COMPACT_STEP, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactText, autoCompactFailedText, autoCompactArgv, autoCompactCheck, autoCompactPress, compactNow, afterCompaction } from './compact.mjs';
 import { PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, FIVE_HOLD, modelIdOf, modelArrow, finishedText, stepBarOf, paneModel, learnSurfaces, openPane, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, retryPane, PANE_WATCH_EVERY, reopenPane, stopPaneWatch, watchPane, viewDeniedText, av, followAgent, openAgent, AGENT_PANE_TITLE } from './panes.mjs';
 import { EDIT_TOOLS, SHELL_TOOLS, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_GAP, workFile, turnCount, nudgeBy, workNudge, workNote } from './nudge.mjs';
@@ -88,15 +88,16 @@ async function versionOnDisk($) { try { return versionOf(await $.fs.read($.plugi
 // only in the session it is typed in, so a reload in one session drops no
 // other session's row.
 // The store's keys under a session's id (the model and effort last set, its
-// running agents, its background tasks, the day of its room toast, its
-// nudge; `version:` from 0.9.31 to 0.9.83): nothing deleted them, so the
+// running agents, its background tasks, its nudge; `version:` from 0.9.31
+// to 0.9.83, `room:` from 0.9.81 to 0.9.89): nothing deleted them, so the
 // store gained one or more per session for good. An ending session's go
-// (session.end). Once a day at a load: every `version:` key and the
-// `reloadedTo` key earlier versions left (a session still on one may write
-// them again until it reloads), and the pane's old `panelClosed` (0.9.85).
+// (session.end). Once a day at a load: every `version:` and `room:` key
+// and the `reloadedTo` key earlier versions left (a session still on one
+// may write them again until it reloads), and the pane's old `panelClosed`
+// (0.9.85).
 // And (0.9.87) the other keys of a session that ended without session.end
 // (a closed app, a crash): a session whose keys all carry a time older than
-// PRUNE_AFTER (keyTime: the nudge's time, the room toast's day, the newest
+// PRUNE_AFTER (keyTime: the nudge's time, the newest
 // start or end in its agents or tasks, the switch's `at`) loses them all;
 // never this session's own. The engine lists no sessions to a module, so
 // their times are all it has: a switch: key kept before 0.9.87 has none,
@@ -108,12 +109,14 @@ export const PRUNE_AFTER = 3 * 24 * 3600000;
 export const keyTime = (prefix, v) => {
   const n = x => (typeof x === 'number' && Number.isFinite(x) ? x : null);
   if (prefix === 'nudge:') return n(v);
-  if (prefix === 'room:') { const t = typeof v === 'string' ? Date.parse(v) : NaN; return Number.isFinite(t) ? t + 24 * 3600000 : null; }
   if (prefix === 'switch:') return v && typeof v === 'object' ? n(v.at) : null;
   if (Array.isArray(v)) { const ts = v.flatMap(x => (x && typeof x === 'object' ? [n(x.startedAt), n(x.endedAt)] : [])).filter(t => t !== null); return ts.length ? Math.max(...ts) : null; }
   return null;
 };
-const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', 'room:', 'nudge:'];
+// the day of a toast that is no more (0.9.81 to 0.9.89: the model above the
+// ladder has room); its keys go as `version:` keys do
+const ROOM_OLD = 'room:';
+const SESSION_KEYS = ['version:', 'switch:', 'agents:', 'tasks:', ROOM_OLD, 'nudge:'];
 const RELOADED_OLD = 'reloadedTo';
 // the pane's closed mark under the name earlier versions gave it (PANE_CLOSED now)
 const PANEL_CLOSED_OLD = 'panelClosed';
@@ -132,7 +135,7 @@ async function pruneKeys($) {
     let me = null;
     try { me = await $.session.id(); } catch { me = null; }
     for (const key of keys) {
-      if (key.startsWith('version:') || key === RELOADED_OLD || key === PANEL_CLOSED_OLD) { await $.store.delete(key); continue; }
+      if (key.startsWith('version:') || key.startsWith(ROOM_OLD) || key === RELOADED_OLD || key === PANEL_CLOSED_OLD) { await $.store.delete(key); continue; }
       const prefix = SESSION_KEYS.find(p => key.startsWith(p));
       const id = prefix ? key.slice(prefix.length) : null;
       if (!id || id === me) continue;
@@ -275,11 +278,9 @@ export const register = on => {
   // store, and the slow timer that draws their times again
   const tasks = new Map();
   const tk = { tasks, timer: null, kept: { prefix: 'tasks:', busy: null, due: false, list: () => [...tasks.values()] } };
-  // the switch the band offers now, and every suggestion offered already;
-  // the day the room toast was last said (roomDue)
+  // the switch the band offers now, and every suggestion offered already
   let sw = null;
   const switchSeen = new Set();
-  const rm = { day: null };
   // what the session did itself this turn (see "a nudge when the session
   // does an agent's work itself"): its edits, the output it read, its
   // longest run, whether the line was said in it; and when the line was
@@ -344,25 +345,40 @@ export const register = on => {
   // another model or effort, with a hidden line for the session after the
   // call's result, and a toast while pacing's pane is not in view (0.9.81,
   // as the agents' other toasts: `/pacing notify off` quiets it).
+  // In auto mode, and where the mode cannot be read, the call is refused
+  // with the model and effort to send it with (0.9.90, see "the routing
+  // asked for, not rewritten, in auto mode"); `asks` holds, by role, what
+  // was asked for and the toast due once the corrected call runs.
+  const asks = new Map();
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
     const key = 'call:' + (e.tool_use_id || '');
     let moved = null;
     try {
       const role = e.agentId ? null : pacingRole(e.subagent_type);
       if (role && reading && reading.routing && reading.level !== 'stop' && await enforceOn($)) {
-        const age = (await $.clock.now()) - Date.parse(reading.routing.at);
+        const now = await $.clock.now(), age = now - Date.parse(reading.routing.at);
         if (age >= 0 && age < ROUTING_FRESH) {
           const routing = { ...reading.routing, session: { model: here.model || modelNow(), effort: here.effort || await effortNow($, ss) } };
           const asked = { model: e.model, effort: e.effort };
           const x = enforcedOf(role, e.model, e.effort, routing);
+          const due = asks.get(role);
+          asks.delete(role);
           if (x) {
-            e = { ...e, model: x.model, effort: x.effort };
-            moved = enforcedNote(role, x, asked, routing);
             // the toast only where the call's own choice changes: another model, or an
             // effort it named; an effort it left out, filled in, is the session's line only
             const ran = shortModel(asked.model) || (AGENT_MODEL[role] === 'inherit' ? shortModel(routing.session.model) : AGENT_MODEL[role]);
-            if ((ran !== x.model || (asked.effort && asked.effort !== x.effort)) && (await noticesOn($)) && !(await paneShown($, st))) $.ui.toast(enforcedToast(role, x, asked, routing));
-          }
+            const toast = ran !== x.model || (asked.effort && asked.effort !== x.effort) ? enforcedToast(role, x, asked, routing) : null;
+            if (REWRITE_MODES.includes(await modeNow($))) {
+              e = { ...e, model: x.model, effort: x.effort };
+              moved = enforcedNote(role, x, asked, routing);
+              if (toast && (await noticesOn($)) && !(await paneShown($, st))) $.ui.toast(toast);
+            } else if (!enforcedOf(role, x.model, x.effort, routing)) {
+              // asked for only where the corrected call passes as it is: never a second refusal of it
+              asks.set(role, { model: x.model, effort: x.effort, toast, at: now });
+              return { deny: enforcedAsk(role, x, asked, routing) };
+            }
+          } else if (due && due.toast && now - due.at < ASK_FRESH && shortModel(e.model) === due.model && e.effort === due.effort
+            && (await noticesOn($)) && !(await paneShown($, st))) $.ui.toast(due.toast);
         }
       }
     } catch { /* the call goes as it was asked */ }
@@ -1226,11 +1242,10 @@ export const register = on => {
         const o = (await switchOn($)) ? switchOffer(reading, model, here.effort || await effortNow($, ss), contextTokens) : null;
         if (!o || o.say || (sw && sw.key !== o.key)) { if (sw) { sw = null; redraw($); } }
         if (o && o.say) {
-          // once per suggestion (room in the per-model meter: once a day),
-          // and no two advice toasts (this one or the level's) within
-          // MODEL_SAY_GAP
+          // once per suggestion, and no two advice toasts (this one or
+          // the level's) within MODEL_SAY_GAP
           const t = lastTurnAt ?? Date.now();
-          if (t - rd.said.at >= MODEL_SAY_GAP && (o.kind === 'room' ? await roomDue($, rm, t) : !switchSeen.has(o.key))) {
+          if (t - rd.said.at >= MODEL_SAY_GAP && !switchSeen.has(o.key)) {
             switchSeen.add(o.key);
             rd.said.at = t;
             $.ui.toast(o.icon + ' ' + o.text, { timeoutMs: TOAST_LONG });
@@ -1361,8 +1376,8 @@ export {
   CONFIG_FRESH, readingArgv, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine,
   PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, AUTO_COMPACT_OWN_TEXT, AUTO_COMPACT_OFF_TEXT, FIVE_HOLD, modelIdOf, modelArrow, finishedText, stepBarOf, paneModel, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, viewDeniedText, AGENT_PANE_TITLE,
   RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure,
-  leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, freeSlot, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, idleAt, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, spentOf, recordArgv, freshOf, freshNote, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows,
-  commandFailed, SWITCH_LARGE, switchOffer, dayOf, READ_BACK_LAG, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText,
+  leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, freeSlot, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, idleAt, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows,
+  commandFailed, SWITCH_LARGE, switchOffer, READ_BACK_LAG, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText,
   EDIT_TOOLS, SHELL_TOOLS, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_GAP, workFile, nudgeBy, workNudge,
   measureWhy, usageText,
   statusText, tierName, fullText, lineOf, SHARED_EVERY, liveLeft, sharedOf,

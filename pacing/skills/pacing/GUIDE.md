@@ -450,7 +450,6 @@ has no colour of its own:
 | 📦 | a new version waits for `/reload-plugins` |
 | 🗜️ | the session was compacted |
 | 💤 | the session's cache lapsed in a pause |
-| 💡 | Fable has room this week: said to a session on another model, once a day at most (`💡 Fable has room this week: a switch to Fable 5.2 high for this session uses it.`); not with `/pacing switch off` |
 
 A start, a switch and a compaction stay 4 seconds; the
 others stay 15, and holding the pointer over a toast keeps it. A row
@@ -478,7 +477,9 @@ in the desktop app the model menu alone sets a session's model. It comes
 only when the session runs on Fable and Fable is out, or held 20 points
 or more over its budget line, as in `🔴 Pick Opus 5.5 high in the model
 menu: Fable 5.2 is out until the reset.` (`⚠️` when Fable is held). Each
-recommendation is said once, and no two within two hours.
+recommendation is said once, and no two within two hours. No toast and
+no row offers a switch to Fable: while Fable has room, hard tasks go to
+Fable subagents by themselves.
 
 **Less effort is offered in a row above the prompt**, with **Switch** and
 **Not now**: when the session runs on the recommended model at more
@@ -552,6 +553,14 @@ in a line you do not see, and while the pane is hidden a toast says so
 (`🔁 implementer moved to Fable 5.2 high, as the routing says (asked:
 Opus 5.5 high)`). A call for xhigh on the routing's own model is left as
 it is: the session's choice for a very hard task.
+
+In auto mode Claude Code reviews a call before the plugin hears it, and
+refuses one that was changed after the review. So there the plugin
+changes nothing: it refuses the call with one line that names the model
+and effort to send it with, and the session sends it again so. You see
+one refused call, then the agent starts, and the toast comes then. The
+same holds where the plugin cannot tell which permission mode the
+session is in.
 What each may run on:
 
 | agent | runs on |

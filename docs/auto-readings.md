@@ -3303,3 +3303,78 @@ over. A figure that reads as a limit was the wrong message then.
   (agents/implementer.md). The route skill and BRIEF.md's rules for every
   subagent: never two agents driving the same live site, service or device
   at once.
+
+## No toast to switch to Fable (0.9.90)
+
+The user's words, after the toast "💡 Fable has room this week: a switch
+to Fable 5.2 high for this session uses it.": "there was a toast about
+switching to fable, though all those were gone". It was the one offer
+left that asked for a switch onto Fable (0.9.81: said to a session on
+another model while Fable, above the ladder, had free room, once a day).
+
+- **Gone.** `switchOffer` (switch.mjs) answers nothing for a session below
+  the model above the ladder while that model has room: no toast and no
+  row. `roomDue`, `dayOf` and the day kept in the copy's memory went with
+  it. Fable's room is used as before, without a switch: hard tasks go to
+  Fable subagents, and new sessions start on it.
+- **What stays.** The two toasts for a session that runs on Fable: Fable
+  out until the reset, and Fable held 20 points or more over its line
+  ("Pick Opus 5.5 high in the model menu: …"). The Switch row for less
+  effort.
+- **The `room:<id>` keys** that 0.9.81 to 0.9.89 kept in the store are
+  deleted as `version:` keys are: at a session's end, and all of them once
+  a day at a load, this session's own too (`pruneKeys`; `keyTime` reads no
+  day any more).
+- **Docs.** The 💡 row is out of GUIDE.md's table of toasts, and "The
+  Switch row" says no toast and no row offers a switch to Fable. `ICON.room`
+  is kept, with no toast that leads with it.
+
+## Enforcement asks instead of rewriting in auto mode (0.9.90)
+
+A role agent's call outside the routing was rewritten at `tool.call`
+(`next({ ...e, model, effort })`, since 0.9.79). In auto mode the engine
+refused the rewritten call, twice in one session: "The server-side auto
+mode classifier gave no verdict for Agent: a hook changed this call's
+input after auto mode reviewed it ... issue the Agent call once more with
+exactly that input". The user saw a failed call, and the session had to
+work out what to send.
+
+- **Why.** In auto mode the classifier reviews the model's call before any
+  hook hears it. A hook that changes the input afterwards leaves a call
+  the review does not cover, so the engine runs neither. No hook can
+  rewrite an Agent call there.
+- **How a hook learns the mode.** No event carries it (`tool.call`,
+  `prompt.submit` and `session.start` do not; `permission_mode` is on the
+  classic events' input only, `permissionMode` on `agent.spawn`). The
+  engine holds it as state:
+  `$.state.get({ plugin: 'engine', key: 'mode' })` answers `{ value,
+  version }`, the value as settings spell it (`default`, `acceptEdits`,
+  `plan`, `auto`, `dontAsk`, `bypassPermissions`), `undefined` where
+  the host serves none (types written by Claude Code 2.1.345; the 2.1.330
+  types have no such value). `modeNow` (agents.mjs) reads it, only for a
+  call that is outside the routing; `plugin validate` lists it as "state
+  reads: engine.mode".
+- **Asked for, not rewritten.** In `auto`, in a mode this version does not
+  know and where the mode cannot be read, the hook answers `{ deny }` and
+  nothing runs: "Pacing (automatic, not from the user): send this
+  pacing:implementer call again with model "fable" and effort "high", the
+  routing's model for a specified change (the call asked Opus 5.5 high);
+  nothing else changes." (`enforcedAsk`). The model and effort are the
+  values the Agent tool takes, so the session's next call carries them.
+  In `default`, `acceptEdits`, `bypassPermissions`, `dontAsk` and `plan`
+  (`REWRITE_MODES`) the rewrite stays as it was.
+- **No loop.** The call sent as the refusal says is one `enforcedOf`
+  leaves alone, for every role, model and effort (tests/enforce.test.mjs
+  runs them all). The hook checks it too: where the corrected call would
+  not pass, nothing is refused and the call goes as asked.
+- **One toast.** The refusal shows none. "🔁 implementer moved to Fable
+  5.2 high, as the routing says (asked: Opus 5.5 high)" comes once, as the
+  corrected call of that role runs within five minutes (`ASK_FRESH`), under
+  the rules it had: only where the call's own choice changed, the agents'
+  toasts on, the pane not in view. That call gets no hidden line: the
+  refusal has told the session. A call with no effort named is asked for
+  too (in the other modes it is filled in), with no toast.
+- **What it costs.** In auto mode the user still sees one refused call
+  before the agent starts, with pacing's own line in place of the engine's.
+  A session that names the routing's model and effort, as the route skill
+  says, sees none.
