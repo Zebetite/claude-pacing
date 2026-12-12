@@ -99,11 +99,15 @@ Sample figures
 (on the organization library's page, open them under `images/` in the
 file list: the page shows a README's pictures as their descriptions):
 
-![The pacing pane: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, five agents at work with step bars (a Fable 5.2 high subagent among them), and one agent's task list in the background tasks](images/pane-agents.png)
+![The pacing pane in the Sci Fi layout: 9h 30m left today, within budget; the week at 55% against a budget line of 73%, Fable 5.2 at 52%, five agents at work with step bars (a Fable 5.2 high subagent among them), and one agent's task list in the background tasks](images/scifi-agents.png)
 
-![The pacing pane within budget: the week at 38% with 14h left today, Fable 5.2 at 44% under its budget line of 57%, two agents at work with step bars](images/pane-within.png)
+![The same in the Modern layout: 9h 30m left today, within budget; the week at 55%, Fable 5.2 at 52%, the context at 183k of 750k, five agents at work with step bars](images/modern-agents.png)
 
-![The pacing pane with the week over its budget line: the week at 77% against a line of 73%, 4 points over it, 1h 40m over today's budget, Fable 5.2 at 68% under its line, two agents at work with step bars](images/pane-week-over.png)
+![The Sci Fi layout with the week over its budget line: 1h 40m over today, close to budget at 4 points over; the week at 77% against a line of 73%, Fable 5.2 at 68% and held for hard tasks, the context at 312k, two agents at work](images/scifi-week-over.png)
+
+![The same in the Modern layout: 1h 40m over today, close to budget at 4 points over; the week at 77%, Fable 5.2 at 68%, the context at 312k, two agents at work](images/modern-week-over.png)
+
+![A new install's welcome in the Sci Fi layout: this week 38 % used against a budget line of 57 % today, the Sci Fi and Modern layout buttons, and Got it](images/scifi-welcome.png)
 
 ## What is in the plugin
 

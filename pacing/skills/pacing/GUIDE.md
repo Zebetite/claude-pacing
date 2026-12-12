@@ -401,9 +401,8 @@ look stops, until you type `/pacing-pane`. From the top:
 - **Context**: how full the session's context is and where it compacts
   by itself ("183k, compacts at 300k"), its bar measured against that
   point; with auto-compact left to Claude Code, its own point where known,
-  and with it off, the size alone. From 300 000 tokens a **Compact**
-  button. `/pacing autocompact` sets the point (see Commands). The
-  terminal shows the words and the command instead.
+  and with it off, the size alone. `/pacing autocompact` sets the point
+  (see Commands).
 - **Agents at work**: each running agent as a small robot with its task
   (a check mark in its place once it is done);
   a click anywhere on its words or its time opens its
@@ -781,8 +780,7 @@ agents of its own.
 **Bulky reading.** Bulky reading (logs, test output, many files) goes to
 the reader agent for the same reason: what the agent reads never enters
 the session's context. When the session grows large anyway, the plugin
-offers to compact it (the offer to compact above, the pane's Compact
-button).
+offers to compact it (the offer to compact above).
 
 **What fills the context.** `/pacing-status` ends with the session's
 context: the total against the window and the point where it compacts by

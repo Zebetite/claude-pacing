@@ -7,7 +7,7 @@ import { RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, 
 import { effortNow, keepSwitch, restoreSwitch, commandFailed, noteSet, EFFORT_ORDER, SWITCH_LARGE, switchOffer, READ_BACK_LAG, later, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText, runSwitch } from './switch.mjs';
 import { leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, detail, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, liveAgents, settleAgents, freeSlot, keepUnder, keptAgents, keepAgents, restoreAgents, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, startTick, idleAt, stopTickOf, redrawLine, pollSessions, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, modeNow, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, recordAgent, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows, noteTask, endTask, restoreTasks } from './agents.mjs';
 import { SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, breakdownNow, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText, autoCompactCheck, compactNow, afterCompaction } from './compact.mjs';
-import { PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, pickLayout, learnSurfaces, openPane, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, retryPane, PANE_WATCH_EVERY, reopenPane, stopPaneWatch, watchPane, viewDeniedText, av, followAgent, openAgent, AGENT_PANE_TITLE, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, claimWelcome, endWelcome } from './panes.mjs';
+import { PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, pickLayout, learnSurfaces, openPane, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, retryPane, PANE_WATCH_EVERY, reopenPane, stopPaneWatch, watchPane, viewDeniedText, av, followAgent, openAgent, AGENT_PANE_TITLE, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, claimWelcome, endWelcome } from './panes.mjs';
 import { EDIT_TOOLS, SHELL_TOOLS, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, NUDGE_GAP, workFile, turnCount, nudgeBy, workNudge, workNote } from './nudge.mjs';
 import { statusText, tierName, fullText, lineOf, SHARED_EVERY, liveLeft, sharedOf, takeShared } from './status.mjs';
 import { scriptOut, measureWhy, usageText, statusAnswer } from './commands.mjs';
@@ -273,17 +273,14 @@ export const register = on => {
   // the last breakdown of the context (see "what fills the session's context")
   let ctxNow = null;
   const forget = () => { offer = null; offered = {}; ctxNow = null; };
-  // a compaction (the engine's, a typed /compact or the pane's) under way:
-  // the pane's Compact reads Compacting…
-  let compactingNow = false;
   // what afterCompaction resets and sets: the offers and pause timers, and
   // the context the pane draws
   const cs = { reset: () => { forget(); clearTimers(); },
     take: bd => { ctxNow = bd; if (typeof bd.totalTokens === 'number') contextTokens = bd.totalTokens; } };
   // what a press's work reads and writes (see "what the band's buttons do");
   // `waited` calls off the toast that a queued /compact waits, set while one
-  // is queued; `compacting`: a compaction the band's or the pane's button
-  // asked for is under way (claimCompact; compactNow clears it)
+  // is queued; `compacting`: a compaction the band's Compact now asked for
+  // is under way (claimCompact; compactNow clears it)
   // working: whether a turn of the session runs (prompt.submit to
   // turn.complete), for the toast that /compact waits (typedCompact)
   const pr = { ss, here, waited: null, compacting: false, working: false,
@@ -642,8 +639,7 @@ export const register = on => {
     return agentRow ? Box({ flexDirection: 'column', children: [offerRow, agentRow] }) : offerRow;
   });
 
-  // A /compact, typed or a press's (the band's, the pane's, run as if
-  // typed): the offers start over, the agents are counted again from the
+  // A /compact, typed or a press's (the band's, run as if typed): the offers start over, the agents are counted again from the
   // engine's list (none without it), and the pane shows the size after it.
   // Heard at the command, not at session.compact or at a compaction's row
   // (session.append): an organization's plugin ahead of pacing passes both
@@ -653,14 +649,13 @@ export const register = on => {
   // (auto) is seen at the next measure (compactedBetween).
   on('command.run', { command: 'compact' }, async ($, e, next) => {
     // Heard while a turn runs, the command is queued behind it: the queued
-    // one's toast stays, and the pane says Compacting… only once it runs.
+    // one's toast stays, and the pane's size is read only once it runs.
     const now = !pr.working;
-    // The pane first shows the size it compacts at, with Compacting… (the
-    // user's word, 0.9.50: "update the context value first to show 400k"),
-    // then the size after it.
+    // The pane first shows the size it compacts at (the user's word, 0.9.50:
+    // "update the context value first to show 400k"), then the size after
+    // it; no "Compacting…" (0.9.93: the pane's Compact button went).
     if (now) {
       if (pr.waited) { pr.waited(); pr.waited = null; }
-      compactingNow = true;
       try {
         const u = await $.session.usage();
         const c = u && u.context;
@@ -669,7 +664,7 @@ export const register = on => {
       redraw($);
     }
     let r;
-    try { r = await next(e); } finally { compactingNow = false; redraw($); }
+    try { r = await next(e); } finally { redraw($); }
     // a press reads the context itself once its /compact has run (its
     // caller's afterCompaction); a failed /compact changed nothing
     if (!commandFailed(r) && !pr.compacting) {
@@ -935,7 +930,7 @@ export const register = on => {
         words: finishedWords(f.a, f.state), prog: '', time: dur(f.endedAt - f.a.startedAt),
         model: f.a.model || null, effort: f.a.effort || null, on: runOn(f.a), bar: null, full: fullOf(f.a, true), slot: f.a.slot }))],
       bd: ctxNow, now, busy: rd.running || loading, failing: readingsFail(rd.health),
-      tasks: taskRows(tasks.values(), now), tasksOpen: st.tasksOpen, tokens: contextTokens, compacting: pr.compacting || compactingNow, autoCompact, session, welcome,
+      tasks: taskRows(tasks.values(), now), tasksOpen: st.tasksOpen, autoCompact, session, welcome,
       // each running agent's own task list, in the Background tasks frame;
       // folded until the person opens it (st.todoOpen)
       todos: runningAgents().filter(a => Array.isArray(a.todo) && a.todo.length).map(a => ({ id: a.id,
@@ -1013,9 +1008,6 @@ export const register = on => {
       else if (how === 'stale' && !rd.running) refreshPane(false);
     }
     paneDrawnAt = now;
-    // Compact, in the Context section: the row's Compact now (compactNow),
-    // one at a time; the pause's timers end with it, as at the row's press
-    const size = typeof contextTokens === 'number' ? contextTokens : ctxNow && ctxNow.totalTokens;
     // the auto-compact setting, for where the session compacts; the layout
     let autoCompact = null, layout = layoutOf(null, st);
     // Models this session: hidden unless `/pacing models on` (the user's
@@ -1039,7 +1031,6 @@ export const register = on => {
       // the transcript in the main view where the surface lets it move, else
       // in pacing's own pane (openAgent)
       onAgent: (id, words) => openAgent($, id, words),
-      onCompact: () => { if (!claimCompact()) return; clearTimers(); redraw($, true); later($, async () => { if (await compactNow($, pr, { tokens: size })) await afterCompaction($, cs); }); },
       onWelcome: () => { fi.gone = true; redraw($, true); later($, () => endWelcome($, fi)); },
       // a layout pressed in the welcome: the pane in it at once (pickLayout);
       // the one drawn marked from the start, not only after a press
@@ -1415,7 +1406,7 @@ export {
   SUGGEST_AT, URGE_AT, OFFER_STEP, COMPACT_INSTRUCTIONS, offerLevel, COMPACT_DROP, compactedBetween, offerDue, pauseDue, offerText, LAPSE_LEAD, nowText, compactedText, compactFailedText, contextLines, contextAt, AUTO_COMPACT_DEFAULT, AUTO_COMPACT_MIN, AUTO_COMPACT_MAX, autoCompactOf, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, autoCompactFailedText,
   CONFIG_FRESH, readingArgv, USAGE_TOOL, AGENT_GAP, textsOf, usageOf, FAIL_SAY, readingsFail, failedText, FAILED_NOTE, staleLine,
   FIRST_LOOKS, FIRST_LOOK_AGAIN, firstOf, firstArgv, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree,
-  PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, PANE_COMPACT_AT, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, viewDeniedText, AGENT_PANE_TITLE,
+  PANE_FRESH, PANE_BACK, paneBack, REFRESH_STALE, PREM_STALE, staleIn, PANE_TITLE, PANE_WAIT_TEXT, PANE_CLOSED, closedByPerson, compactPointOf, resetDayText, FIVE_HOLD, TONE_WORDS, modelIdOf, modelArrow, finishedText, finishedWords, stepBarOf, paneModel, layoutArgv, layoutOf, paneTooNarrow, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, viewDeniedText, AGENT_PANE_TITLE,
   RUNS_KEPT, RUNS_NEEDED, EST_CAP, median, estimateOf, keepRuns, stepOf, CARD_ROWS, STEP_MAX, SAID_MAX, ingOf, underText, callsWith, callsText, saidOf, feedCall, feedSaid, partOf, todoOf, partText, progFigure,
   leftOf, usualText, TASK_MAX, TASK_MIN, taskOf, FULL_MAX, briefOf, fullOf, countText, runningText, subagentsText, agentPart, startedText, doneText, backgroundText, AT_WORK, freeSlot, SESSIONS_TOOL, sessionList, sessionRows, workingSessions, startedBy, shortTitle, sessionStartedText, sessionDoneText, idleAt, roleFor, shortModel, ROUTING_FRESH, AGENT_MODEL, pacingRole, enforcedOf, enforcedNote, enforcedToast, REWRITE_MODES, ASK_FRESH, enforcedAsk, spentOf, recordArgv, freshOf, freshNote, TASK_DONE_FOR, TASK_EVERY, taskStarted, taskEnded, taskRows,
   commandFailed, SWITCH_LARGE, switchOffer, READ_BACK_LAG, RUN_WAIT, COMPACT_RUN_WAIT, switchWaitText, COMPACT_WAIT_TEXT, switchedText,

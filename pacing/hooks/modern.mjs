@@ -13,9 +13,9 @@
 // accent for the week's usage, Fable in its own colour, the 5-hour window
 // neutral; green, amber and red only for the level. The agents, the
 // background tasks and the welcome behave as in Sci Fi (pane.mjs kitOf,
-// agentKit, tasksRows, welcomeRows, compactRow).
+// agentKit, tasksRows, welcomeRows).
 
-import { LEVEL_COLORS, PALETTE, toneColor, DONE_MARK, barText, stepsText, memo, kitOf, agentKit, tasksRows, welcomeRows, compactRow } from './pane.mjs';
+import { LEVEL_COLORS, PALETTE, toneColor, DONE_MARK, barText, stepsText, memo, kitOf, agentKit, tasksRows, welcomeRows } from './pane.mjs';
 
 // the colours of the Modern layout: the week's accent, Fable's own, the
 // 5-hour window's neutral, the context's; the tracks, the hairlines and the
@@ -24,10 +24,11 @@ export const MODERN = { week: '#38bdf8', premium: '#a78bfa', five: '#94a3b8', co
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const num = n => (Math.round(n * 100) / 100).toString();
 const W = 480;
-// A solid rounded bar, 8 px high, filled to `pct` in `color` on a grey
+// A solid rounded bar, 10 px high (8 until 0.9.93, the user's word: "make
+// modern bars a little taller"), filled to `pct` in `color` on a grey
 // track; with a budget line (`line`, a share of 100) a tick across it and
 // its label (`label`, "line") over it, clamped inside the drawing.
-export const BAR_H = 8;
+export const BAR_H = 10;
 export const solidBarSvg = memo('solid', (pct, color, line = null, label = 'line') => {
   const top = line === null ? 0 : 14, h = top + BAR_H + (line === null ? 0 : 2);
   const fill = clamp(pct, 0, 100) / 100 * W;
@@ -43,10 +44,12 @@ export const solidBarSvg = memo('solid', (pct, color, line = null, label = 'line
     + (fill > 0 ? '<rect x="0" y="' + top + '" width="' + num(Math.max(BAR_H, fill)) + '" height="' + BAR_H + '" rx="' + BAR_H / 2 + '" fill="' + color + '"/>' : '')
     + tick + '</svg>';
 });
-// an agent's progress: a thin bar, 4 px, `k` (0 to 1) of it lit
-export const thinBarSvg = memo('thin', (k, color) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="4" viewBox="0 0 ' + W + ' 4">'
-  + '<rect x="0" y="0" width="' + W + '" height="4" rx="2" fill="' + MODERN.track + '"/>'
-  + (k > 0 ? '<rect x="0" y="0" width="' + num(Math.max(4, clamp(k, 0, 1) * W)) + '" height="4" rx="2" fill="' + color + '"/>' : '') + '</svg>');
+// an agent's progress: a thin bar, THIN_H px (4 until 0.9.93, the user's
+// word: "make agent modern bars taller"), `k` (0 to 1) of it lit
+export const THIN_H = 8;
+export const thinBarSvg = memo('thin', (k, color) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + THIN_H + '" viewBox="0 0 ' + W + ' ' + THIN_H + '">'
+  + '<rect x="0" y="0" width="' + W + '" height="' + THIN_H + '" rx="' + THIN_H / 2 + '" fill="' + MODERN.track + '"/>'
+  + (k > 0 ? '<rect x="0" y="0" width="' + num(Math.max(THIN_H, clamp(k, 0, 1) * W)) + '" height="' + THIN_H + '" rx="' + THIN_H / 2 + '" fill="' + color + '"/>' : '') + '</svg>');
 // the line between two sections
 export const hairSvg = memo('hair', () => '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="1" viewBox="0 0 ' + W + ' 1" preserveAspectRatio="none"><rect width="' + W + '" height="1" fill="' + MODERN.hair + '"/></svg>');
 
@@ -96,17 +99,16 @@ export const modernView = (t, m, o = {}) => {
     }), { rowGap: 1, minWidth: 0 }));
   }
 
-  // the context, against where it compacts (panes.mjs compactPointOf)
-  const compact = compactRow(k, m, o);
+  // the context, against where it compacts (panes.mjs compactPointOf); no
+  // Compact button (0.9.93, the user's word: "remove the compact button")
   if (m.context) {
     const c = m.context;
     sections.push(col([
       between(Text({ weight: 'medium', children: 'Context' }), Text({ tabular: true, weight: 'semibold', color: MODERN.context, children: c.used })),
       c.pct != null ? bar(c.pct, MODERN.context, null, 'Context ' + Math.round(c.pct) + '% of the way to where it compacts') : null,
       c.at ? between(cap('compacts at ' + c.at), c.left ? cap(c.left + ' left') : null) : null,
-      compact,
     ], { minWidth: 0 }));
-  } else if (m.contextNote) sections.push(col([Text({ weight: 'medium', children: 'Context' }), cap(k.shown(m.contextNote), { wrap: 'wrap' }), compact], { minWidth: 0 }));
+  } else if (m.contextNote) sections.push(col([Text({ weight: 'medium', children: 'Context' }), cap(k.shown(m.contextNote), { wrap: 'wrap' })], { minWidth: 0 }));
 
   // the agents: the small robot (a check mark once done), the words and the
   // time, a thin bar of its progress, and its model and what it does now

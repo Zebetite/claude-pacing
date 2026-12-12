@@ -51,13 +51,9 @@ export const closedByPerson = e => !!e && e.id === PANE_ID && !!e.origin && e.or
 // today in plain words with the level, the meters with the budget line, the
 // session's models, the agents running (`running`: a text each, or
 // { text, id } where a press on the row opens that agent's transcript), how
-// full the context is, and the background tasks (`tasks`, taskRows).
-// `compact`: whether the Context section offers to compact, 'offer' from
-// PANE_COMPACT_AT tokens (`tokens`: the session's size at its last measure,
-// else the breakdown's total), 'running' while one runs (`compacting`).
-// The figure is the user's, and lower than the row's SUGGEST_AT on purpose:
-// the pane's button is there for whoever looks, the row is what interrupts.
-export const PANE_COMPACT_AT = 300000;
+// full the context is, and the background tasks (`tasks`, taskRows). No
+// Compact button (0.9.93, the user's word: "remove the compact button"):
+// the offer to compact is the band's row.
 // Where the session compacts by itself, in tokens, for the Context section
 // (0.9.91, the user's word: "auto compact settings not in layout and text
 // saying when it compacts"; the − and + went from the pane): `autoCompact`,
@@ -216,12 +212,9 @@ export const stepBarOf = (a, now) => {
 // `welcome`: a new install's welcome, its lines (welcomeOf), or null.
 // `autoCompact`: the setting, for where the session compacts
 // (compactPointOf). `tasksOpen`: Background tasks open (folded at first).
-export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], tokens = null, compacting = false, autoCompact = null, session = null, todos = [], welcome = null, tasksOpen = false } = {}) => {
-  const m = { level: 'ok', levelText: '', tone: 'ok', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, tasksOpen: !!tasksOpen, todos, compact: null };
+export const paneModel = ({ j = null, mix = [], running = [], bd = null, now = Date.now(), busy = false, failing = false, tasks = [], autoCompact = null, session = null, todos = [], welcome = null, tasksOpen = false } = {}) => {
+  const m = { level: 'ok', levelText: '', tone: 'ok', budget: null, meters: [], notes: [], mix, running, context: null, contextNote: '', empty: '', tasks, tasksOpen: !!tasksOpen, todos };
   if (Array.isArray(welcome) && welcome.length) m.welcome = welcome;
-  const size = typeof tokens === 'number' ? tokens : bd && typeof bd.totalTokens === 'number' ? bd.totalTokens : null;
-  if (compacting) m.compact = 'running';
-  else if (size !== null && size >= PANE_COMPACT_AT) m.compact = 'offer';
   if (j) {
     // The top area is the week alone (the user's word: do not mix the weekly
     // meter and Fable's there): its level before the per-model meter's

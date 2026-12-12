@@ -526,9 +526,6 @@ export const frameSvg = memo('frame', (kind = 'week', bottom = false, accent = H
 //   context { used, text, tokens, max, pct, at, left } | null, contextNote:
 //     its size, measured against where it compacts (max, at; none where
 //     that is not known: pct null)
-//   compact 'offer' | 'running' | null: a Compact button in the Context
-//     section (o.onCompact), reading "Compacting…" while one runs; on the
-//     terminal a line of text in its place
 //   todos [{ id, title, items: [{ text, status }], open }]: each running
 //     agent's own task list, first in Background tasks, folded unless open
 //   tasks [{ kind, what, state, time }]: the background tasks, the last
@@ -541,8 +538,8 @@ export const frameSvg = memo('frame', (kind = 'week', bottom = false, accent = H
 //   welcome [text] | absent: a new install's welcome, first in the pane: its
 //     lines, the two layouts to pick (o.onLayout) and a Got it button
 //     (o.onWelcome), on every surface
-// `o`: surface, placement, onRefresh, onAgent(id), onCompact, onTodo(id),
-// onTasks, onWelcome, onLayout(name), picked (the layout pressed in the
+// `o`: surface, placement, onRefresh, onAgent(id), onTodo(id), onTasks,
+// onWelcome, onLayout(name), picked (the layout pressed in the
 // welcome), now (ms: where the animations stand, see phased; absent in a
 // still picture).
 // The pane has two layouts (0.9.91, the user's word: "graphics should be a
@@ -614,14 +611,6 @@ export const welcomeRows = (k, m, o) => [
     { columnGap: 1, alignItems: 'center', marginTop: 1, minWidth: 0 }),
   k.row([k.small('pacing-pane-welcome', 'Got it', o.onWelcome || (() => {}))], { minWidth: 0 }),
 ];
-
-// A Compact button in the Context section from a size worth cutting
-// (m.compact). A second press while one runs does nothing (o.onCompact sees
-// to that); the terminal gets the words, since /compact is typed there. A
-// line of room above it (the user's word, 0.9.50).
-export const compactRow = (k, m, o) => (!m.compact ? null
-  : o.surface === 'terminal' ? k.cap(m.compact === 'running' ? 'Compacting…' : '/compact cuts it.')
-  : k.row([k.small('pacing-pane-compact', m.compact === 'running' ? 'Compacting…' : 'Compact', o.onCompact || (() => {}))], { marginTop: 1 }));
 
 // An agent's row: its presses and its hover card, the same in both layouts.
 // Nothing here may draw past the pane (the user's word): every Box gives
@@ -853,8 +842,8 @@ export const paneView = (t, m, o = {}) => {
   // (0.9.91, the user's word: "auto compact settings not in layout and text
   // saying when it compacts"; the − and + went, the setting stays in
   // /pacing autocompact and /pacing setup), and one bar measured against
-  // that point; where it is not known, the size alone. Then Compact.
-  const compact = compactRow(k, m, o);
+  // that point; where it is not known, the size alone. No Compact button
+  // (0.9.93, the user's word: "remove the compact button").
   if (m.context) {
     const c = m.context;
     // its own green up to CONTEXT_WARM tokens, then blending to red at the
@@ -870,9 +859,8 @@ export const paneView = (t, m, o = {}) => {
         : hasSvg ? t.Svg({ source: barSvg([{ pct: c.pct, color: CONTEXT_FILL }], null, 480, BAR_H, false, warm), alt })
         : bar([{ pct: c.pct, color: ctone }], null, alt),
       c.at ? cap('compacts at ' + c.at) : null, // (0.9.91, the user's word: no "left" figure in Sci Fi; Modern says "117k left")
-      compact,
     ]));
-  } else if (m.contextNote) sections.push(panel('context', [head('Context', ACCENTS.context), cap(m.contextNote), compact]));
+  } else if (m.contextNote) sections.push(panel('context', [head('Context', ACCENTS.context), cap(m.contextNote)]));
 
   if (m.running && m.running.length) {
     const a = agentKit(k, m, o);

@@ -1,249 +1,150 @@
 # claude-pacing
 
-**Get more done with Claude: faster, on fewer tokens, and with a week
-that lasts.**
+**Pacing is a Claude Code plugin that hands each task to a subagent on
+the model it needs, and paces your weekly plan with a daily budget line
+so the week lasts until the reset.**
 
-**You ask Claude as usual, and pacing does the rest.** It plans the work
-and hands each task to a subagent in the role that fits
-it, on the model and effort that task needs. While the subagents work,
-the session stays free: you can go on talking to it and start the next
-task without waiting. As each task finishes, its result comes back to
-you in the same chat. There are no agents to start, models to pick or
-settings to switch, and your work gets done sooner on fewer tokens.
+| Sci Fi (the default) | Modern |
+|---|---|
+| <img src="docs/images/scifi-agents.png" width="340" alt="The pacing pane in the Sci Fi layout, with sample figures: 9h 30m left today, within budget; the week at 55% against a budget line of 73%, Fable 5.2 at 52%, the 5-hour window at 46%, the context at 183k, five agents at work with their models and step bars, and one agent's task list in the background tasks"> | <img src="docs/images/modern-agents.png" width="340" alt="The same sample in the Modern layout: 9h 30m left today, within budget; the week at 55% against a line of 73%, Fable 5.2 at 52%, the 5-hour window at 46%, the context at 183k of 750k, five agents at work with their models and step bars"> |
+| Within budget: 9h 30m left today, five agents at work. | The same figures, drawn flat. |
+| <img src="docs/images/scifi-week-over.png" width="340" alt="The Sci Fi layout with the week over its budget line, with sample figures: 1h 40m over today, close to budget at 4 points over; the week at 77% against a line of 73%, Fable 5.2 at 68% and kept for hard tasks, the 5-hour window at 71%, the context at 312k, two agents at work"> | <img src="docs/images/modern-week-over.png" width="340" alt="The same sample in the Modern layout: 1h 40m over today, close to budget at 4 points over; the week at 77% against a line of 73%, Fable 5.2 at 68%, the 5-hour window at 71%, the context at 312k, two agents at work"> |
+| Close to budget: the week 4 points over its line. | The same figures, drawn flat. |
 
-- **The right role for each task.** A *reader* takes the bulky reading
-  (logs, searches, unfamiliar code), an *implementer* makes the change, a
-  *verifier* runs the tests and builds, a *researcher* looks things up.
-  Each keeps notes per project, so the next agent of its role starts
-  with what the last one learned. An agent is kept only while the next
-  task builds on its last; otherwise a fresh one is cheaper.
-- **The right model for each job.** Fable 5.2 takes the hardest tasks
-  as a subagent, more of them the more room its own meter has; while
-  that room is large and the week is ahead, it runs the session too.
-  Otherwise Opus 5.5 high runs the session. Routine work goes to Opus
-  5.5 medium, bulky output and unfamiliar code to Sonnet 5.5, logs,
-  searches and plain test runs to Haiku 5.5.
-- **Faster.** Independent parts of a task run side by side, your session
-  takes the next task while the last one is still at work, and bulky
-  output stays out of its context, so every turn stays quick.
-- **Fewer tokens.** Easy work runs on cheaper models, an agent is kept
-  only where that costs less than a fresh one, and a large session is
-  offered a compact at the right moment.
-- **A week that lasts.** A day-by-day budget watches the weekly allowance:
-  while there is room, the strong models do more; when the week runs
-  fast, more work moves down the tiers, so it doesn't run out before the
-  reset.
-
-Everything is on view in a status line and a pane beside the chat. The
-tiers, models and efforts are yours to change.
-
-<p>
-<img src="docs/images/pane-agents.png" width="260" alt="The pacing pane with sample figures: the week at 55% with 9h 30m left today, Fable 5.2 at 52% under its budget line, the 5-hour window at 46%, the context at 18%, five agents at work with their models and step bars (a Fable 5.2 high subagent among them), and the background tasks with one agent's task list opened">
-<img src="docs/images/pane-within.png" width="260" alt="The pacing pane with sample figures: the week at 38% with 14h left today, Fable 5.2 at 44% under its budget line of 57%, the 5-hour window at 18%, the context at 10% with the auto-compact window, two agents at work with their models and step bars">
-<img src="docs/images/pane-week-over.png" width="260" alt="The pacing pane with the week over its budget line: the week at 77% against a line of 73%, 4 points over it, 1h 40m over today's budget, Fable 5.2 at 68% under its line, the 5-hour window at 71%, the context at 31% with a Compact button, two agents at work with their models and step bars">
-</p>
-
-The pacing pane, with sample figures.
-
-## Who it is for
-
-Anyone on a Claude plan with weekly usage limits who
-runs into them, or wants a stronger model without running out. It does
-most in the Claude desktop app, where it reads every usage meter by
-itself and shows the pane. In a plain terminal session it has the weekly
-meter and the 5-hour window, and carries the per-model figure over from
-the last full reading.
-
-It needs Node.js 18 or later on the PATH of the shell Claude Code uses.
-
-## What you will see after installing
-
-- **A status line** under the prompt after every turn, such as
-  `Budget: 2h 10m left today · usage: Weekly 36% Fable 40%`: how long what
-  today's budget still allows will last at your pace (`Budget: 2h 10m
-  today, room in the week` while the week's trend leaves some of it
-  unused), then the weekly meters.
-- **A pane beside the chat** in the desktop app (the pictures above): the
-  time left today, the meters, the agents at work with a bar for their
-  steps, the session's context and where it compacts, in a Sci Fi or a
-  Modern layout. A click on
-  an agent opens its transcript in a pane of its own.
-- **Short messages.** A toast when the budget gets more than 5 points
-  over its line or the week is nearly used, and now and then a row above the prompt that
-  offers to compact a large session or to switch to less effort. A
-  session that runs on Fable gets a toast that recommends Opus 5.5 high
-  when Fable is out, or 20 points or more over its line. Nothing is
-  compacted or switched without your click.
-- **Work handed to subagents.** Claude says in one line which agent it
-  started, on which model, and for what, and gives you the result in the
-  same session. Independent parts of a task go to several agents at once,
-  so the work is done sooner.
-- **Two settings written for you.** The recommended model and effort
-  for *new* sessions go into `~/.claude/settings.json` (on Windows also
-  into the desktop app's default for new local sessions): after a
-  reading you ask for, and after one the plugin takes by itself when
-  that default moves onto Fable or off it. `/pacing next off` turns
-  that off.
-  Everything else the plugin keeps is in `~/.claude/pacing`.
-
-The plugin lives in [`pacing/`](pacing/); its [README](pacing/README.md)
-has the details, its [GUIDE](pacing/skills/pacing/GUIDE.md) the rules.
+The pictures are drawn by the pane's own code with sample figures.
 
 ## What it does
 
-- **Tiers of models.** By default the ladder is Opus 5.5 high, Opus 5.5
-  medium and Sonnet 5.5 medium, with Fable 5.2 high above it. Fable
-  takes hard tasks as subagents, more of them the more room its own
-  meter has, and none once that meter is over its line or used up. With
-  free room (its meter 20 points or more under its line, less in the
-  week's first days while the line is under 40 %, or 10 under
-  and set to go unused at the reset), judgment work with a clear
-  deliverable goes to a Fable subagent by default.
-- **Fable or Opus for the session.** While Fable's meter has that free
-  room and the week has room too (10 points under its line, or set to
-  leave allowance unused), so that specified changes go to Fable, Fable
-  5.2 high is the default for new sessions; otherwise it is Opus 5.5
-  high. The default moves onto Fable once a day at most and leaves it as
-  soon as that ends; once on, specified changes stay with Fable while the
-  week is 7 points under its line or its trend still leaves 5 unused, so
-  one point on the meter does not move them off and back. A session on
-  Fable is told to move to Opus 5.5 high when Fable's room ends, with a
-  toast from 20 points over its line.
-- **Work handed out.** The session keeps judgment and quick work. A
-  specified change of several files or more than a few minutes goes to
-  an implementer subagent at every level: on Opus 5.5 high, and on
-  Fable only while the week itself has 10 points of room or allowance
-  set to go unused. Routine work goes to Opus 5.5 medium, and at high
-  effort while the week's trend would leave 20 points or more unused
-  and specified changes stay on Opus;
-  xhigh is for a very hard task only, never a routine step up. The number of
-  tiers and each tier's model and effort are yours to set (`/pacing set
-  1 fable high` brings back the older ladder with Fable as tier 1).
-- **A budget line for every day.** The weekly meter is compared with a
-  budget line that steps up at midnight. Up to 5 points past it, the
-  routing stays as it is; further past it, nearly all work moves down
-  the tiers. The level is the meter's own distance from the line, in the
-  pane, the toasts and the reports alike; the logged trend is a figure
-  beside it. Fable's meter is paced on the same budget line, with its own
-  trend, and decides how much work goes to Fable.
-- **A status line after every turn:**
+- **Hands work to subagents on the right model.** You ask Claude as
+  usual. A *reader* takes logs, searches and unfamiliar code, an
+  *implementer* makes specified changes, a *verifier* runs tests and
+  builds, a *researcher* looks things up. Each runs on the model and
+  effort its task needs, and independent parts run side by side. The
+  session stays free while they work, and their results come back to
+  the same chat.
+- **Paces the weekly plan.** A budget line says how much of the week
+  may be used by now; it steps up at midnight. While you are under it,
+  the strong models do more. Once you are well over it, most work moves
+  to cheaper models, so the week does not run out before the reset.
+- **Shows it all in a pane.** In the desktop app a pane beside the chat
+  shows the time left today, the weekly meters, the context and the
+  agents at work, in a Sci Fi or a Modern layout. A status line after
+  every turn gives the same in one line:
 
   ```
   Budget: 2h 10m left today · usage: Weekly 36% Fable 40%
   ```
 
-  What is left under today's budget line, as the time it lasts at your
-  pace (`Budget: 40m over today` past the line; `room in the week` after
-  it while the week's trend leaves some of the week unused), then the
-  weekly meters. While
-  subagents run, their count comes first (`⏳ 2 Subagents running`).
-  `/pacing-status` gives it in words, with how this session's use splits
-  over the models and what fills the session's context.
-- **A pacing pane**, open beside the chat from the session's start and
-  in one of two layouts: Sci Fi, drawn as a ship's console (the
-  default), or Modern, flat sections and solid bars (`/pacing layout
-  modern`, or a button in the welcome). It shows the time left today to
-  stay on budget, the meters, the agents at work as small robots (a check
-  mark once done) with their model and a bold bar of their steps, the
-  background tasks folded to one row, the context and where it compacts,
-  and the models. A click on an agent opens its
-  transcript: in the terminal in the main view, in the desktop app in an
-  "Agent transcript" pane that follows the agent while it runs.
-  `/pacing-pane` reopens the pane; with no view of the session attached
-  yet, it waits and opens when one is. Past
-  its budget line, Fable's own meter gets an `OVER` tag; on every bar
-  the stretch over the line blends to yellow by 5 points over, then
-  orange and red the further over (Fable's meter is yellow only at 20
-  points over, red from 80); the context bar turns from green to red
-  past 300k tokens. The pane comes from readings the plugin
-  takes by itself after a turn, on a Claude Code version with hooks
-  modules; older versions run the rest of the plugin as before. The
-  pictures at the top are drawn by the pane's own code with sample
-  figures (`node scripts/pane-images.mjs` makes them again); the desktop
-  app's type and spacing differ a little.
-- **Four role agents.** A reader for logs and searches (Haiku 5.5 by
-  default) and for unfamiliar code (the lowest tier, never above it), a
-  verifier for tests and checks, an implementer for specified edits, and
-  a researcher for documentation. The plugin holds each to the routing's
-  model and effort: a call that asks another is moved to it before the
-  agent starts (in auto mode, where Claude Code refuses a changed call,
-  the call is refused with the model and effort to send it with, and the
-  session sends it again). A session over 150k tokens of context that in one turn
-  edits 6 files or makes 15 edits itself is told once to hand such a
-  change to the implementer, which keeps its context small; one that
-  reads over 20 000 characters of output in one result (50 000 in all)
-  or runs a command for over a minute, to hand that to the reader or the
-  verifier at less cost
-  (`/pacing enforce off` turns both off). Each
-  leaves notes per project for the next agent of its role. An agent is kept while the next task builds on
-  its last, and replaced after five tasks or 150 000 tokens; the
-  verifier and the researcher start fresh by default, and so does any
-  role whose records show that fresh is cheaper. Several
-  run at once on independent parts of a task, so it is done sooner; never
-  two on the same files, and the session gives you the combined result.
-- **A long session kept affordable.** From 400 000 tokens a row offers
-  to compact it; a handover is written only when a new session is the only way.
-- **A quiet start line.** "Pacing: within budget." when all is normal;
-  the last reading in full only when something needs saying. It asks
-  you to switch model only when Fable is out until the reset.
-- **A switch that knows what it costs.** A session on Fable is
-  recommended Opus 5.5 high when Fable's room ends. The recommendation
-  says what the change costs in a large session, since a new model
-  stores it all again: compact first.
-- **Room left over.** The pane and `/pacing-status` say when the week
-  would end with allowance unused: it does not carry over.
-- **Weekly summaries** with `/pacing week`.
+- **Quiet by default.** A new install shows no toasts about subagents
+  and no offers to compact. You get a toast when the budget gets more
+  than 5 points over its line or the week is nearly used. Nothing is
+  compacted or switched without your click.
 
 ## Install
 
-This repository is a Claude Code plugin marketplace with one plugin. In a
-Claude Code session:
+This repository is a plugin marketplace. In a Claude Code session:
 
 ```
 /plugin marketplace add Zebetite/claude-pacing
 /plugin install pacing@claude-pacing
 ```
 
+Members of the organization that publishes it can also add it from the
+organization library
+([pacing](https://claude.ai/customize/plugins/plugin_01AqcaqNavX5Wrc7JesKwf4P)):
+
+```
+/plugin install pacing@claudeai-organization-library
+```
+
+It needs Node.js 18 or later on the PATH of the shell Claude Code uses.
+It does most in the Claude desktop app, where it reads every usage meter
+by itself and shows the pane. In a plain terminal it has the weekly meter
+and the 5-hour window.
+
+## The first run
+
 Nothing to set up: the first session start creates `~/.claude/pacing`
-with the default ladder. The pane shows your budget, `/pacing-help` the
-five commands you need, and `/pacing:pacing setup` changes the models.
+with the default models. In the first session the pane shows a welcome
+with the week's figure:
 
-**First run.** A new install starts quiet: no toasts about subagents, no
-offers to compact, no nudge to hand work over (`/pacing:pacing setup`
-turns them on with one question); the status line, the pane and the
-toast when Fable is out or far over its line stay. In the first session
-the pane shows a welcome once, with the week's figure: "This week: 36 %
-used, the budget line is at 47 % today." At the first reading the ladder
-is fitted to your plan: `premium none` where its usage has no per-model
-meter. An install from before 0.9.91 keeps every setting it has.
+<img src="docs/images/scifi-welcome.png" width="340" alt="A new install's welcome in the Sci Fi layout, with sample figures: this week 38 % used, the budget line at 57 % today, the Layout buttons Sci Fi and Modern, and Got it; under it 14h left today, within budget">
 
-Updates: turn on auto-update for this marketplace under `/plugin` →
-Marketplaces (it is off by default for marketplaces you add yourself), or
-run `/plugin marketplace update claude-pacing` and `claude plugin update
-pacing@claude-pacing`. A running session then shows a row above the prompt
-that says to type `/reload-plugins` or open a new session, with **Not now**.
+- Pick a layout with its buttons, or later with
+  `/pacing:pacing layout modern` or `/pacing:pacing layout scifi`.
+- `/pacing:pacing setup` changes the models and turns the notices on
+  with one question.
+- `/pacing-guide` shows the whole guide; `/pacing-help` the five
+  commands you need.
 
-The plugin reads the weekly meters on your plan's usage card. If the card
-has no meter for one model (no "Weekly · Fable" or similar line), run
-`/pacing:pacing premium none` once.
+At the first reading the models are fitted to your plan: a plan whose
+usage card has no per-model meter (no "Weekly · Fable" line) gets
+`premium none`.
+
+## How it decides
+
+Each reading compares the weekly meter with today's budget line. The
+distance sets the band, in the same words in the pane, the toasts and
+the reports:
+
+| band | the weekly meter | the work |
+|---|---|---|
+| within budget | at or under the line | as usual: the session keeps judgment and quick work |
+| close to budget | up to 5 points over | no change |
+| over budget | 5 to 10 points over | nearly all work goes to cheaper models |
+| far over budget | more than 10 points over | as over budget |
+| the week is nearly used | at 95 % or more | wrap up |
+
+By default the session runs on Opus 5.5 high, routine work goes to Opus
+5.5 medium, and bulky work to Sonnet 5.5 or Haiku 5.5. Fable 5.2 takes
+hard tasks as subagents, more of them the more room its own meter has
+under the same budget line, and none once that meter is over it. The
+models, efforts and number of tiers are yours to change.
+
+**The figures are estimates.** The meters come from your plan's usage
+card. The time left today is what today's budget still allows, at your
+recent pace. What the agents saved is priced from the tokens they used.
+In a terminal the per-model figure is carried over from the last full
+reading.
+
+## Settings written for you
+
+The recommended model and effort for *new* sessions go into
+`~/.claude/settings.json` (on Windows also into the desktop app's
+default for new local sessions). `/pacing:pacing next off` turns that
+off. Everything else pacing keeps is in `~/.claude/pacing`.
+
+## Updates
+
+Turn on auto-update for this marketplace under `/plugin` → Marketplaces
+(it is off by default for marketplaces you add yourself), or run
+`/plugin marketplace update claude-pacing` and
+`claude plugin update pacing@claude-pacing`. A running session then
+shows a row that says to type `/reload-plugins` or open a new session.
+
+## More detail
+
+- [The plugin's README](pacing/README.md): what is in the plugin, file
+  by file.
+- [The guide](pacing/skills/pacing/GUIDE.md): every rule, band and
+  command (also `/pacing-guide` in a session).
+- [The design log](docs/auto-readings.md): why each part works as it
+  does, release by release.
 
 ## Tests
 
-`npm test` (or `node --test tests/*.test.mjs`) in this folder runs the
-tests in `tests/`.
-They need nothing installed. Each script runs in a child process whose
-home folder is a new temp folder, so the tests never read or change your
-own `~/.claude`. The `tests/` folder is outside the plugin and is not
-published with it.
-
-The hooks module for automatic readings has its own test, which runs
-under Claude Code's test kit: `claude plugin test pacing`.
+`npm test` (or `node --test tests/*.test.mjs`) runs the tests in
+`tests/`. They need nothing installed, and each script runs with a new
+temp folder as its home, so your own `~/.claude` is never touched. The
+hooks module has its own test under Claude Code's test kit:
+`claude plugin test pacing`. `node scripts/pane-images.mjs` draws the
+pictures above again.
 
 ## Releases
 
 Each release is a commit that bumps `version` in
 `pacing/.claude-plugin/plugin.json`; the marketplace entry carries no
-version of its own, so that number is the one users see.
+version of its own.
 
 ## Licence
 

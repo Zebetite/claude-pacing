@@ -3,8 +3,12 @@
 // in for the desktop app's elements, and shot with a headless Chrome or
 // Edge. Nothing is read or measured.
 //
-//   node scripts/pane-images.mjs            writes docs/images/pane-*.png,
-//                                           and copies them to pacing/images
+//   node scripts/pane-images.mjs            writes the samples in PICTURES in
+//                                           both layouts to docs/images, as
+//                                           scifi-<sample>.png and
+//                                           modern-<sample>.png (the welcome
+//                                           in Sci Fi alone), and copies them
+//                                           to pacing/images
 //   node scripts/pane-images.mjs --html <file.html> [--before <pane.mjs>]
 //                                           writes every sample in both
 //                                           layouts, Sci Fi and Modern, side by
@@ -186,7 +190,7 @@ const SHOTS = [
   },
   {
     // the week itself 4 over its line: close to budget, amber; Fable held;
-    // a large session: Compact, with pacing's auto-compact at 400k
+    // a large session, with pacing's auto-compact at 400k
     name: 'pane-week-over',
     m: model({ j: { all: 77, line: 73.3, premium: 68, premiumLabel: 'Fable 5.2', premiumHeld: true, five: 71, level: 'over', weekLevel: 'over' }, left: -1 - 2 / 3, tokens: 312000, autoCompact: 400000,
       running: [
@@ -215,6 +219,13 @@ const WELCOME = [false, true].map(none => ({
   m: { ...SHOTS[1].m, running: [], tasks: [], ...(none ? { meters: SHOTS[1].m.meters.filter(x => !x.loud) } : {}),
     welcome: paneModel({ welcome: welcomeLines(38, 57.1, none) }).welcome },
 }));
+// The pictures a normal run writes (0.9.93, for the README): each sample in
+// the layouts it names, as <layout>-<sample>.png with the sample's name
+// past 'pane-'; the welcome in Sci Fi alone, the default, with its layout
+// buttons
+const LAYOUTS = { scifi: paneView, modern: modernView };
+const PICTURES = [[SHOTS[0], ['scifi', 'modern']], [SHOTS[2], ['scifi', 'modern']], [WELCOME[0], ['scifi']]]
+  .flatMap(([s, keys]) => keys.map(key => ({ ...s, key, file: key + '-' + s.name.replace(/^pane-/, '') })));
 // the stress sample: many agents, long tasks and tags, a path, a URL, a
 // word of 200 letters, a finished run
 const LONG = 'x'.repeat(200);
@@ -291,15 +302,15 @@ const crop = png => {
 };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pane-images-'));
 const W = stress ? 360 : 400, H = stress ? 3200 : 2200;
-for (const s of stress ? [STRESS] : SHOTS) {
+for (const s of stress ? [{ ...STRESS, key: 'scifi', file: STRESS.name }] : PICTURES) {
   // (no Refresh: the app shows it only while a figure is stale, 0.9.66)
-  const body = paneView(t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: null });
+  const body = LAYOUTS[s.key](t, s.m, { surface: 'desktop', placement: 'dock', onRefresh: null, picked: s.key });
   // (the pane's own width; in the stress shot what is drawn past it shows on red)
   const html = '<!doctype html><meta charset="utf-8"><body style="margin:0;background:' + (stress ? '#7f1d1d' : '#1f1f1e') + ';color:#e5e7eb;font-family:system-ui,Segoe UI,sans-serif">'
     + '<div id="pane" style="width:' + (W - 32) + 'px;padding:16px;background:#1f1f1e">' + body.html + '</div></body>';
-  const file = path.join(tmp, s.name + '.html');
+  const file = path.join(tmp, s.file + '.html');
   fs.writeFileSync(file, html);
-  const png = stress ? path.resolve(stress) : path.join(out, s.name + '.png');
+  const png = stress ? path.resolve(stress) : path.join(out, s.file + '.png');
   fs.mkdirSync(path.dirname(png), { recursive: true });
   execFileSync(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
     '--window-size=' + (stress ? W + 160 : W) + ',' + H, '--screenshot=' + png, pathToFileURL(file).href], { stdio: 'ignore' });
@@ -312,4 +323,4 @@ if (stress) process.exit(0);
 // plugin's README and not images from other sites
 const shipped = path.join(root, 'pacing', 'images');
 fs.mkdirSync(shipped, { recursive: true });
-for (const s of SHOTS) fs.copyFileSync(path.join(out, s.name + '.png'), path.join(shipped, s.name + '.png'));
+for (const s of PICTURES) fs.copyFileSync(path.join(out, s.file + '.png'), path.join(shipped, s.file + '.png'));

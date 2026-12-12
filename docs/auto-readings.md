@@ -3555,3 +3555,30 @@ smallest Text size the app's panes have, so the words could not shrink; the
 user then: "perhaps make progressbars a little bigger". pane.mjs `BAR_CH` and
 `BAR_H`: the Sci Fi bars' cells 18 high in a 38 drawing (from 14 in 34), for
 the meters, the loud per-model bar and the context. Modern is unchanged.
+
+## Taller bars in Modern (0.9.93)
+
+The user: "yes make modern bars a little taller". modern.mjs `BAR_H`: the
+solid bars 10 px high (from 8), for the meters, the context and the
+transcript's shares. Then: "make agent modern bars taller": the agents'
+thin bars 8 px (`THIN_H`, from 4; "make them 8px").
+
+The user: "make a public README with screenshots of both layouts". README.md
+rewritten as the repository's front page: the pitch and Sci Fi and Modern
+side by side first, then what it does, install (the marketplace for
+everyone, the organization library for its members), the first run, how it
+decides. scripts/pane-images.mjs writes `<layout>-<sample>.png`
+(scifi-agents, modern-agents, scifi-week-over, modern-week-over,
+scifi-welcome) to docs/images and pacing/images; the pane-*.png pictures are
+gone.
+
+The user: "remove the compact button". The pane's Compact, and its
+"Compacting…" while one ran, are gone from both layouts: pane.mjs
+`compactRow`, panes.mjs `PANE_COMPACT_AT` and the model's `compact` (and
+its `tokens` and `compacting`), the pane's `onCompact` and the
+`compactingNow` flag in readings.mjs. The offer to compact is the band's
+row alone (Compact now, `/pacing compact on|off`), which still runs
+compact.mjs `compactNow` one at a time (`claimCompact`). The Context
+section still says the size and where it compacts, read again before and
+after a typed /compact, and follows the engine's own compaction at the
+next measure.

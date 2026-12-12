@@ -6,7 +6,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { overBy, PROG_CELLS, OUT_FILL, AGENT_HOVER, CARD_FILL, CARD_EDGE, CARD_TEXT, CARD_DIM, CARD_ADD, CARD_DEL, PALETTE, agentTranscriptView, stepsSvg, stepsText, STEPS_MAX, STEPS_H, FRAMES, frameSvg, barSvg, overShade, overText, OVER_CALM, OVER_RED, ORANGE, YELLOW, HUD, breakable, BREAK_AT, PREM_CALM, PREM_YELLOW, PREM_RED, premShade, premText, LEVEL_COLORS, barText, robotSvg, checkSvg, ROBOT_SIZE, DONE_MARK, TONE_COLORS, TONE_STOPS, toneShade, LAYOUT_NAMES, toneColor, rulerSvg, drawingId, builtCount, buildsDone, MEMO_MAX, phased, phaseOf, paneView, ACCENTS, CONTEXT_WARM, CONTEXT_FILL, CONTEXT_KEEP, contextShade, contextWarmAt, contextTone, SUCCESS_HEX, DIM_HEX, BUDGET_LINE, OVER_KEEP, kept, sweepAt } from './pane.mjs'
 import { modernView, solidBarSvg, thinBarSvg, hairSvg, MODERN, BAR_H } from './modern.mjs'
-import { firstOf, FIRST_LOOKS, FIRST_LOOK_AGAIN, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, PANE_COMPACT_AT, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, compactPointOf, TONE_WORDS, finishedWords, layoutOf, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
+import { firstOf, FIRST_LOOKS, FIRST_LOOK_AGAIN, WELCOME_FITTED, welcomeLines, welcomeOf, welcomeFree, FULL_MAX, briefOf, fullOf, underText, ingOf, callsWith, callsText, saidOf, feedCall, feedSaid, CARD_ROWS, SAID_MAX, STEP_MAX, freeSlot, tierMix, tierName, AT_WORK, idleAt, sessionList, progFigure, pauseDue, unattended, statusText, fullText, HEAD_MAX, levelPhrase, offerText, nowText, COMPACT_INSTRUCTIONS, LINE_MAX, LINE_MAX_NARROW, lineMaxOf, READ_BACK_LAG, commandFailed, spentOf, recordArgv, MSG_MAX, TASK_MAX, agentPart, roleOf, startedText, doneText, backgroundText, estimateOf, median, keepRuns, RUNS_KEPT, stepOf, switchOffer, switchedText, countText, sessionRows, workingSessions, versionOf, reloadText, RELOAD_CHECK_EVERY, RELOAD_AFTER_TURN, usageOf, USAGE_TOOL, roleFor, shortModel, freshOf, freshNote, usageText, measureWhy, partOf, partText, ICON, TOAST_LONG, levelIcon, sessionStartedText, sessionDoneText, compactedText, compactFailedText, sharedOf, SHARED_EVERY, liveLeft, timeText, budgetWords, costText, SWITCH_LARGE, COMPACT_DROP, compactedBetween, contextLines, PANE_ID, PANE_CLOSED, closedByPerson, paneModel, PANE_TITLE, RUN_WAIT, COMPACT_WAIT_TEXT, COMPACT_RUN_WAIT, paneTooNarrow, todoOf, staleIn, REFRESH_STALE, PREM_STALE, FAIL_SAY, failedText, staleLine, FAILED_NOTE, PRUNED, PRUNE_AFTER, keyTime, AGENT_GAP, switchWaitText, leftOf, usualText, budgetText, tokensText, spentUsd, CONFIG_FRESH, textsOf, taskStarted, taskEnded, taskRows, TASK_DONE_FOR, FIVE_HOLD, levelToastText, levelStepText, levelToastDue, HELD_SWITCH_AT, MODEL_SAY_GAP, viewDeniedText, SESSIONS_TOOL, AUTO_COMPACT_DEFAULT, compactPointOf, TONE_WORDS, finishedWords, layoutOf, autoCompactOf, autoCompactFailedText, AUTO_COMPACT_BUFFER, autoCompactBuffer, autoCompactWindow, autoCompactHas, stepBarOf, modelArrow, modelIdOf, finishedText, contextAt, AGENT_PANE_TITLE, PANE_WAIT_TEXT, REDRAW_AFTER, PANE_BACK, paneBack, PANE_RETRY_EVERY, PANE_RETRY_FOR, PANE_WATCH_EVERY, enforcedOf, enforcedAsk, REWRITE_MODES, ASK_FRESH, workNudge, nudgeBy, workFile, NUDGE_GAP, NUDGE_FILES, NUDGE_EDITS, NUDGE_CONTEXT, NUDGE_OUT, NUDGE_TURN_OUT, NUDGE_RUN, ROUTING_FRESH } from './readings.mjs'
 import { AGENT_PANE_ID, AGENT_LAST, AGENT_READ_GAP } from './agentview.mjs'
 // Sci Fi's context since 0.9.91: the size, then "compacts at Nk" under the bar;
 // joined back as "<size>, compacts at Nk" for the tests that follow it
@@ -960,7 +960,7 @@ test('Compact now in the desktop app: the direct call is refused, so /compact ru
   await $.turn.complete(turn('claude-fable-5-2', 1))
   const said = toasts.length
   const ui = await $.ui.mount(BAND)
-  // the next turn runs (the pane's Compact can be pressed meanwhile)
+  // the next turn runs
   await $.prompt.submit({ text: 'and on', asUser: true })
   // the press is back with nothing run yet
   await ui.press({ key: 'pacing-compact' })
@@ -6650,113 +6650,33 @@ test('an agent keeps its colour and robot as another ends: of three the first en
   expect((await drawn()).rows).toEqual([['ag2', lit(1)], ['ag3', lit(2)], ['ag4', lit(3)], ['ag5', lit(0)]])
 })
 
-// ---- Compact, in the pane's Context section ----
+// ---- no Compact in the pane (0.9.93) ----
 
-// the engine beneath: a compaction that answers when the test lets it
-const paneCompact = (on: any) => {
-  const seen = { compacts: [] as string[], toasts: [] as string[], release: () => {} }
-  const held = new Promise<void>(r => { seen.release = r })
+// The user's word, 0.9.93: "remove the compact button". The offer to
+// compact is the band's row (Compact now); the pane says the size alone.
+test('the pane has no Compact button and no "Compacting…" in either layout, on any surface, however large the session', async ($, on) => {
+  const bd = { ...BREAKDOWN, totalTokens: 900000, rawMaxTokens: 783000, maxTokens: 783000, modelWindow: 1000000, autocompactSource: 'settings' }
+  for (const view of [paneView, modernView]) for (const surface of ['desktop', 'terminal']) for (const m of [paneModel({ bd, autoCompact: 750000 }), paneModel({ bd, autoCompact: 'off' }), paneModel({ tokens: 900000 } as any)]) {
+    const all = nodes(view(TABLE, m, { surface }))
+    expect(all.filter(n => n.props && /compact/i.test(String(n.props.key ?? ''))).map(n => n.props.key)).toEqual([])
+    const words = all.flatMap(n => [n.props && n.props.label, n.type === 'Text' ? n.props.children : null]).filter(x => typeof x === 'string')
+    expect(words.filter((x: string) => /^Compact$|Compacting…|\/compact cuts it/.test(x))).toEqual([])
+  }
+  expect('compact' in paneModel({ bd })).toBe(false)
+  // drawn live, a large session: no Compact
+  engine(on)
+  big(on)
+  mock.clock(on, { now: T0 })
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
   on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (seen.toasts.push(e.text), { value: undefined }))
-  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
-  on('session.compact', async (_: unknown, e: any) => {
-    seen.compacts.push(e.instructions)
-    await held
-    return { messages: [{ role: 'assistant', text: 'the summary', toolUses: [] }], tokensBefore: 300000, tokensAfter: 40000 }
-  })
-  return seen
-}
-const compactButton = async (ui: any) => (await ui.findAll({ type: 'Button' })).find((b: any) => (b.key ?? b.props?.key) === 'pacing-pane-compact')
-
-test('the pane offers Compact from 300 000 tokens, not at 299 999; its press compacts with the instructions, and a second press while it runs does nothing', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  const seen = paneCompact(on)
-  await $.session.measure(measure(10, [], 299999))
-  let ui = await $.ui.mount(PANE)
-  expect(await compactButton(ui)).toBeFalsy()
-  await ui.unmount()
-  await $.session.measure(measure(10, [], 300000))
-  ui = await $.ui.mount(PANE)
-  const button = await compactButton(ui)
-  expect(button.label ?? button.props?.label).toBe('Compact')
-  // (no row above the prompt at this size: the pane's button alone)
-  expect((await bandText($)).text).toBe(undefined)
-  await ui.press({ key: 'pacing-pane-compact' })
-  await ui.press({ key: 'pacing-pane-compact' })
-  await clock.advance(1)
-  expect(seen.compacts).toEqual([COMPACT_INSTRUCTIONS])
-  await ui.unmount()
-  // while it runs the button says so, and a press on it is nothing
-  ui = await $.ui.mount(PANE)
-  const running = await compactButton(ui)
-  expect(running.label ?? running.props?.label).toBe('Compacting…')
-  await ui.press({ key: 'pacing-pane-compact' })
-  await clock.advance(1)
-  expect(seen.compacts.length).toBe(1)
-  await ui.unmount()
-  seen.release()
-  await clock.advance(1)
-  await clock.settle()
-  expect(seen.toasts).toEqual(['🗜️ compacted from 300k to 40k tokens.'])
-  // compacted: the session is small again, and the button is gone
-  ui = await $.ui.mount(PANE)
-  expect(await compactButton(ui)).toBeFalsy()
-  await ui.unmount()
-  // grown again: offered again, and a press compacts again
-  await $.session.measure(measure(10, [], 310000))
-  ui = await $.ui.mount(PANE)
-  await ui.press({ key: 'pacing-pane-compact' })
-  await clock.advance(1)
-  await ui.unmount()
-  expect(seen.compacts.length).toBe(2)
-  expect(PANE_COMPACT_AT).toBe(300000)
-})
-
-test('Compact in the pane, as drawn: in the Context section with or without a breakdown; on the terminal a line of text', () => {
-  expect(paneModel({ tokens: 300000 }).compact).toBe('offer')
-  expect(paneModel({ tokens: 299999 }).compact).toBe(null)
-  expect(paneModel({}).compact).toBe(null)
-  expect(paneModel({ tokens: 120000, compacting: true }).compact).toBe('running')
-  // without a measure yet, the breakdown's own total
-  const bd = { totalTokens: 310000, maxTokens: 1000000, percentage: 31, categories: [] }
-  expect(paneModel({ bd }).compact).toBe('offer')
-  // the measure where there is one (after a compaction it is the smaller)
-  expect(paneModel({ bd, tokens: 40000 }).compact).toBe(null)
-  const keys = (m: any, surface: string) => nodes(paneView(TABLE, m, { surface })).filter(n => n.type === 'Button').map(n => n.props.key + ': ' + (n.props.label ?? [n.props.children].flat().map((c: any) => (c && c.props ? c.props.children : c)).join('')))
-  expect(keys(paneModel({ bd }), 'desktop')).toEqual(['pacing-pane-compact: Compact', 'pacing-pane-refresh: Refresh'])
-  expect(keys(paneModel({ tokens: 300000 }), 'desktop')).toEqual(['pacing-pane-compact: Compact', 'pacing-pane-refresh: Refresh'])
-  expect(keys(paneModel({ bd, compacting: true }), 'desktop')).toEqual(['pacing-pane-compact: Compacting…', 'pacing-pane-refresh: Refresh'])
-  expect(keys(paneModel({ bd, tokens: 40000 }), 'desktop')).toEqual(['pacing-pane-refresh: Refresh'])
-  // the terminal: no button, the words
-  expect(keys(paneModel({ bd }), 'terminal')).toEqual(['pacing-pane-refresh: Refresh'])
-  const words = (m: any) => nodes(paneView(TABLE, m, { surface: 'terminal' })).filter(n => n.type === 'Text').map(n => n.props.children)
-  expect(words(paneModel({ bd }))).toContain('/compact cuts it.')
-  expect(words(paneModel({ bd, compacting: true }))).toContain('Compacting…')
-  expect(words(paneModel({ bd, tokens: 40000 }))).not.toContain('/compact cuts it.')
-})
-
-test('the pane\'s Compact where the direct call is refused: /compact as if typed, the row\'s own way', async ($, on) => {
-  engine(on)
-  big(on)
-  const clock = mock.clock(on, { now: T0 })
-  const toasts: string[] = [], runs: string[] = []
-  on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
-  on('fs.read', () => ({ value: '{}' }))
-  on('ui.invalidate', () => ({ value: undefined }))
-  on('ui.toast', (_: unknown, e: any) => (toasts.push(e.text), { value: undefined }))
-  on('session.compact', () => { throw new Error('pacing: $.session.compact: not available in a headless (-p / SDK) session yet') })
-  on('command.run', (_: unknown, e: any) => (runs.push('/' + e.command + ' ' + e.args), { text: '' }))
-  await $.session.measure(measure(10, [], 350000))
+  await $.session.measure(measure(10, [], 900000))
   const ui = await $.ui.mount(PANE)
-  await ui.press({ key: 'pacing-pane-compact' })
-  await clock.advance(1)
+  const keys = (await ui.findAll({ type: 'Button' })).map((b: any) => String(b.key ?? b.props?.key))
+  const texts = (await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text))
   await ui.unmount()
-  expect(runs).toEqual(['/compact ' + COMPACT_INSTRUCTIONS])
-  expect(toasts).toEqual(['🗜️ compacted.'])
+  expect(keys.filter(k => /compact/i.test(k))).toEqual([])
+  expect(texts.filter(x => /Compacting…|\/compact cuts it/.test(x))).toEqual([])
 })
 
 // a colour of the yellow, orange, red run (the white #f8fafc is not one)
@@ -7173,14 +7093,6 @@ test('the pane\'s context says where it compacts (0.9.91): "183k, compacts at 30
   const off = nodes(paneView(TABLE, paneModel({ bd, autoCompact: 'off' }), { surface: 'desktop' }))
   expect(off.some(n => n.type === 'Svg' && /^Context /.test(String(n.props.alt)))).toBe(false)
   expect(off.filter(n => n.type === 'Text').map(n => n.props.children)).toContain('183k')
-  // Compact: the surface's own button with its label, a line of room above it (0.9.53, 0.9.50)
-  const big = { ...bd, totalTokens: 400000 }
-  for (const view of [paneView, modernView]) {
-    const desk = nodes(view(TABLE, paneModel({ bd: big, tokens: 400000, autoCompact: 750000 }), { surface: 'desktop' }))
-    const b = desk.find(n => n.props && n.props.key === 'pacing-pane-compact')
-    expect([b.type, b.props.label, b.props.plain, b.props.variant, b.props.children]).toEqual(['Button', 'Compact', undefined, 'secondary', undefined])
-    expect(desk.find(n => n.type === 'Box' && [n.props.children].flat().some((c: any) => c && c.props && c.props.key === 'pacing-pane-compact')).props.marginTop).toBe(1)
-  }
 })
 
 test('Claude Code\'s own auto-compact set by /autocompact auto: the pane says where it compacts, from the breakdown, with nothing to press', async ($, on) => {
@@ -7653,62 +7565,63 @@ test('the pane\'s context bar follows each request, not only a turn\'s end; the 
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
     const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
-    const b = await compactButton(ui)
     await ui.unmount()
-    return [used, b ? (b.label ?? b.props?.label) : null]
+    return used
   }
   await $.session.measure(measure(10, [], 378000))
   await clock.settle()
-  expect(await shown()).toEqual(['378k, compacts at 750k', 'Compact'])
+  expect(await shown()).toBe('378k, compacts at 750k')
   // a request later in the same turn: the bar moves with it
   live = 395000
   await $.session.measure(measure(10, [], 395000))
-  expect(await shown()).toEqual(['395k, compacts at 750k', 'Compact'])
+  expect(await shown()).toBe('395k, compacts at 750k')
   // Claude Code compacts by itself: the next request's measure gives the size after it
   live = 23000
   await $.session.measure(measure(10, [], 23000))
   await clock.settle()
-  expect(await shown()).toEqual(['23k, compacts at 750k', null])
+  expect(await shown()).toBe('23k, compacts at 750k')
 })
 
-test('a press on the pane\'s Compact: the size it compacts at with Compacting…, then the size after, never a blank bar', async ($, on) => {
+test('a press on Compact now: the size it compacts at while it runs, then the size after, never a blank bar', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
-  let live = 380000
+  let live = 420000
   on('session.usage', (_: unknown, e: any) => ({ value: { startedAt: 0, context: { tokens: live, window: 1000000, percent: Math.round(live / 10000), ...(e && e.breakdown ? { breakdown: { ...BREAKDOWN, totalTokens: live, percentage: Math.round(live / 10000) } } : {}) }, rateLimits: [] } }))
   on('ui.invalidate', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
   on('env.get', (_: unknown, e: any) => ({ value: e.name === 'USERPROFILE' ? '/home/test' : undefined }))
   on('fs.read', () => ({ value: '{}' }))
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   let release = () => {}
   const held = new Promise<void>(r => { release = r })
   on('session.compact', async () => {
     await held
     live = 41000
-    return { messages: [{ role: 'assistant', text: 'the summary', toolUses: [] }], tokensBefore: 386000, tokensAfter: 41000 }
+    return { messages: [{ role: 'assistant', text: 'the summary', toolUses: [] }], tokensBefore: 426000, tokensAfter: 41000 }
   })
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
     const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
-    const b = await compactButton(ui)
     await ui.unmount()
-    return [used, b ? (b.label ?? b.props?.label) : null]
+    return used
   }
-  await $.session.measure(measure(10, [], 380000))
+  await $.prompt.submit({ text: 'work on', asUser: true })
+  await $.session.measure(measure(10, [], 420000))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
   await clock.settle()
-  expect(await shown()).toEqual(['380k, compacts at 750k', 'Compact'])
-  // grown a little since the last measure: the press shows where it compacts
-  live = 386000
-  const ui = await $.ui.mount(PANE)
-  await ui.press({ key: 'pacing-pane-compact' })
+  expect(await shown()).toBe('420k, compacts at 750k')
+  // grown a little since the last measure: the pane shows the size while it runs
+  live = 426000
+  const ui = await $.ui.mount(BAND)
+  await ui.press({ key: 'pacing-compact' })
   await ui.unmount()
   await clock.advance(1)
-  expect(await shown()).toEqual(['386k, compacts at 750k', 'Compacting…'])
+  expect(await shown()).toBe('426k, compacts at 750k')
   release()
   await clock.advance(1)
   await clock.settle()
-  expect(await shown()).toEqual(['41k, compacts at 750k', null])
+  expect(await shown()).toBe('41k, compacts at 750k')
 })
 
 // ---- compactions pacing does not hear (0.9.65) ----
@@ -7728,7 +7641,7 @@ const paneUsed = async ($: any) => {
   return used
 }
 
-test('the pane\'s Compact with the session idle, the session.compact hook never heard: no toast that it waits, and the pane shows the size after', async ($, on) => {
+test('Compact now with the session idle, the session.compact hook never heard: no toast that it waits, and the pane shows the size after', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -7750,8 +7663,8 @@ test('the pane\'s Compact with the session idle, the session.compact hook never 
   await clock.settle()
   expect(await paneUsed($)).toBe('858k, compacts at 750k')
   const said = toasts.length
-  const ui = await $.ui.mount(PANE)
-  await ui.press({ key: 'pacing-pane-compact' })
+  const ui = await $.ui.mount(BAND)
+  await ui.press({ key: 'pacing-compact' })
   await ui.unmount()
   // a minute of compacting, and nothing said of waiting
   await clock.advance(60000)
@@ -7780,10 +7693,13 @@ test('a /compact queued behind a turn: the toast that it waits is called off whe
   on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
   await $.prompt.submit({ text: 'work on', asUser: true })
   await $.session.measure(measure(10, [], 858000))
+  await $.turn.complete(turn('claude-fable-5-2', 1))
   await clock.settle()
   const said = toasts.length
-  const ui = await $.ui.mount(PANE)
-  await ui.press({ key: 'pacing-pane-compact' })
+  const ui = await $.ui.mount(BAND)
+  // the next turn runs, and Compact now is pressed meanwhile
+  await $.prompt.submit({ text: 'and on', asUser: true })
+  await ui.press({ key: 'pacing-compact' })
   await ui.unmount()
   await clock.advance(1000)
   // the turn ends within the wait: /compact starts now
@@ -8033,7 +7949,7 @@ test('a workflow\'s agents, which no list of the engine names, stay in the line 
 // Pacing hears a compaction at /compact (0.9.66): an organization's plugin
 // ahead of it passes session.compact and session.append on past it, and the
 // engine said so at every compaction.
-test('a typed /compact: the pane shows the size it compacts at with Compacting…, then the size after, read once the command has run; no session.compact or session.append hook', async ($, on) => {
+test('a typed /compact: the pane shows the size it compacts at, then the size after, read once the command has run; no session.compact or session.append hook', async ($, on) => {
   engine(on)
   big(on)
   const clock = mock.clock(on, { now: T0 })
@@ -8049,21 +7965,20 @@ test('a typed /compact: the pane shows the size it compacts at with Compacting�
   const shown = async () => {
     const ui = await $.ui.mount(PANE)
     const used = sciContext((await ui.findAll({ type: 'Text' })).map((x: any) => String(x.text)))
-    const b = await compactButton(ui)
     await ui.unmount()
-    return [used, b ? (b.label ?? b.props?.label) : null]
+    return used
   }
   await $.session.measure(measure(10, [], 380000))
   await clock.settle()
-  expect(await shown()).toEqual(['380k, compacts at 750k', 'Compact'])
+  expect(await shown()).toBe('380k, compacts at 750k')
   live = 400000
   const run = $.command.run({ command: 'compact', args: '' })
   await clock.advance(1)
-  expect(await shown()).toEqual(['400k, compacts at 750k', 'Compacting…'])
+  expect(await shown()).toBe('400k, compacts at 750k')
   done()
   await run
-  // the size after it at once, no Compact offer, and no measure needed
-  expect(await shown()).toEqual(['23k, compacts at 750k', null])
+  // the size after it at once, and no measure needed
+  expect(await shown()).toBe('23k, compacts at 750k')
 })
 
 test('a terminal draws the week\'s budget line on its bar as ┃, as the per-model bar\'s', () => {
@@ -8296,7 +8211,7 @@ test('Modern: the same model, flat; the figure with its level\'s chip, the meter
   expect(svgs.some(n => String(n.props.source).includes('filter='))).toBe(false)
   expect(svgs.filter(n => n.props.alt === 'A divider').length).toBe(4)
   // the bars: solid, rounded, BAR_H high; the week's an accent of its own, Fable's its own, the 5-hour neutral
-  expect(BAR_H).toBe(8)
+  expect(BAR_H).toBe(10)
   const barOf = (alt: RegExp) => String(svgs.find(n => alt.test(String(n.props.alt))).props.source)
   expect(barOf(/^Weekly/)).toContain(MODERN.week)
   expect(barOf(/^Fable 5.2/)).toContain(MODERN.premium)

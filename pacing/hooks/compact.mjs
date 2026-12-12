@@ -249,7 +249,7 @@ async function typedCompact($, pr) {
 // inside a turn" (seen live), while a typed /compact works there. So
 // /compact runs as if typed; only where that fails too does a toast give the
 // engine's reason and /compact go in the box. Whether a compaction ran. The
-// one place for it: Compact now and Compact, then switch both come here.
+// one place for it: the band's Compact now comes here.
 async function compactTyped($, pr, err) {
   try { await typedCompact($, pr); return true; } catch (err2) {
     let filled = false;
@@ -258,12 +258,12 @@ async function compactTyped($, pr, err) {
     return false;
   }
 }
-// Compact now, for the offer `shown` ({ tokens }: the band's row, or the
-// pane's Compact button): the compaction, and a toast with the sizes.
+// Compact now, for the offer `shown` ({ tokens }: the band's row): the
+// compaction, and a toast with the sizes.
 // Whether it ran as a typed /compact, which hands back no sizes: the
 // caller reads the context again (afterCompaction).
 // `pr.compacting` is set by the press that asked (see register: one at a
-// time) and cleared here, however it ends; the pane's button reads it.
+// time) and cleared here, however it ends.
 export async function compactNow($, pr, shown) {
   try {
     let r;
